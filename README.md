@@ -9,6 +9,7 @@ Upload pictures, documents, spreadsheets, archives or whole folders; burrow sort
 
 [![CI](https://github.com/Wolfi-OwO/burrow/actions/workflows/ci.yml/badge.svg)](https://github.com/Wolfi-OwO/burrow/actions/workflows/ci.yml)
 [![Security](https://github.com/Wolfi-OwO/burrow/actions/workflows/security.yml/badge.svg)](https://github.com/Wolfi-OwO/burrow/actions/workflows/security.yml)
+[![Container scan (Trivy)](https://github.com/Wolfi-OwO/burrow/actions/workflows/container-scan.yml/badge.svg)](https://github.com/Wolfi-OwO/burrow/actions/workflows/container-scan.yml)
 [![Release](https://img.shields.io/github/v/release/Wolfi-OwO/burrow?label=release&color=blue)](https://github.com/Wolfi-OwO/burrow/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![codecov](https://codecov.io/gh/Wolfi-OwO/burrow/graph/badge.svg)](https://codecov.io/gh/Wolfi-OwO/burrow)
