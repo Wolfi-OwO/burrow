@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import { EditShareDialog, ShareDialog, ShareRow } from '../components/ShareDialog.tsx';
-import { Spinner } from '../components/ui.tsx';
+import { RowSkeletons } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
 import type { Share } from '../lib/types.ts';
 
@@ -44,7 +44,7 @@ export function SharesPage(): ReactNode {
                 <h2 id="by-me" className="section-h">
                     Shared by me
                 </h2>
-                {mine.isLoading ? <Spinner /> : null}
+                {mine.isLoading ? <RowSkeletons label="Loading your shares" /> : null}
                 {mine.data && mine.data.shares.length === 0 ? (
                     <div className="empty">
                         <Share2 size={26} aria-hidden="true" />

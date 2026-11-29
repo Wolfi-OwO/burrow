@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 
 import { UnsortAll } from '../components/UnsortAll.tsx';
-import { Spinner, ProtectedImage, useToast } from '../components/ui.tsx';
+import { Spinner, ProtectedImage, useToast, RowSkeletons } from '../components/ui.tsx';
 import { CategorySelect } from '../components/CategorySelect.tsx';
 import { api } from '../lib/api.ts';
 import { ago } from '../lib/format.ts';
@@ -256,11 +256,7 @@ export function ReviewPage(): ReactNode {
                 ) : null}
             </section>
 
-            {review.isLoading ? (
-                <p className="muted">
-                    <Spinner /> Loading
-                </p>
-            ) : null}
+            {review.isLoading ? <RowSkeletons label="Loading the review" /> : null}
             {review.data?.files.length === 0 ? (
                 <div className="empty">
                     <Check size={36} aria-hidden="true" />
