@@ -4414,7 +4414,12 @@ input[type='radio'] {
 /* Skeletons: the shape of the content, a slow sheen, and a soft swap when the real thing arrives. */
 .skeleton {
     display: block;
-    background: linear-gradient(100deg, var(--surface-2) 30%, var(--surface) 50%, var(--surface-2) 70%);
+    background: linear-gradient(
+        100deg,
+        var(--surface-2) 30%,
+        var(--surface) 50%,
+        var(--surface-2) 70%
+    );
     background-size: 200% 100%;
     border-radius: 8px;
     animation: skeleton-sheen 1.6s linear infinite;
