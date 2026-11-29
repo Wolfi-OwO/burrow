@@ -3,7 +3,7 @@ import { SearchX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
-import { Spinner, ProtectedImage } from '../components/ui.tsx';
+import { ProtectedImage, RowSkeletons } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
 import { formatBytes } from '../lib/format.ts';
 import type { CategoryNode, FileItem } from '../lib/types.ts';
@@ -66,11 +66,7 @@ export function SearchPage(): ReactNode {
                     Back to the drive
                 </Link>
             </header>
-            {result.isLoading ? (
-                <p className="muted">
-                    <Spinner /> Searching
-                </p>
-            ) : null}
+            {result.isLoading ? <RowSkeletons label="Searching" /> : null}
             {result.data?.empty ? (
                 <div className="empty">
                     <SearchX size={36} aria-hidden="true" />

@@ -15,6 +15,38 @@ export function Spinner(): ReactNode {
     return <Loader2 className="spin" size={18} aria-label="Loading" />;
 }
 
+/** Placeholder shaped like the content that is loading, so the page does not jump when it arrives. */
+export function CardSkeletons({ count = 8 }: { count?: number }): ReactNode {
+    return (
+        <div className="grid skeleton-grid" role="status" aria-label="Loading files">
+            {Array.from({ length: count }, (_, i) => (
+                <div
+                    className="skeleton-card"
+                    key={i}
+                    style={{ animationDelay: `${String(i * 40)}ms` }}
+                >
+                    <span className="skeleton skeleton-thumb" />
+                    <span className="skeleton skeleton-line" />
+                    <span className="skeleton skeleton-line short" />
+                </div>
+            ))}
+        </div>
+    );
+}
+
+export function RowSkeletons({ count = 4, label }: { count?: number; label: string }): ReactNode {
+    return (
+        <div className="skeleton-rows" role="status" aria-label={label}>
+            {Array.from({ length: count }, (_, i) => (
+                <div className="skeleton-row" key={i}>
+                    <span className="skeleton skeleton-dot" />
+                    <span className="skeleton skeleton-line" />
+                </div>
+            ))}
+        </div>
+    );
+}
+
 interface Toasts {
     say: (message: string) => void;
 }

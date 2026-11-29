@@ -26,7 +26,8 @@ import { previewable } from '../components/FilePreview.tsx';
 import { Lightbox } from '../components/Lightbox.tsx';
 import { UnzipDialog } from '../components/UnzipDialog.tsx';
 import { ShareDialog } from '../components/ShareDialog.tsx';
-import { Spinner, ProtectedImage, useToast } from '../components/ui.tsx';
+import { GettingStarted } from '../components/GettingStarted.tsx';
+import { Spinner, ProtectedImage, useToast, CardSkeletons } from '../components/ui.tsx';
 import { CategorySelect } from '../components/CategorySelect.tsx';
 import { api, downloadExport, fetchBlob } from '../lib/api.ts';
 import { formatBytes } from '../lib/format.ts';
@@ -413,11 +414,10 @@ export function DrivePage(): ReactNode {
                     onClose={() => setSharingDrive(false)}
                 />
             ) : null}
-            {filesQuery.isLoading ? (
-                <p className="muted" style={{ marginTop: 24 }}>
-                    <Spinner /> Loading files
-                </p>
+            {category === undefined && tree.data ? (
+                <GettingStarted categories={tree.data.categories} />
             ) : null}
+            {filesQuery.isLoading ? <CardSkeletons /> : null}
             {files.data && files.data.files.length === 0 ? (
                 <div className="empty">
                     <h2>
