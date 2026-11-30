@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 
 import { App } from './App.tsx';
+import { SkipLink } from './components/SkipLink.tsx';
 import { ToastProvider } from './components/ui.tsx';
 import { AuthProvider } from './lib/auth.tsx';
 import { EventsProvider } from './lib/events.tsx';
@@ -20,6 +21,7 @@ if (!root) throw new Error('#root is missing');
 createRoot(root).render(
     <StrictMode>
         <QueryClientProvider client={client}>
+            <SkipLink />
             <BrowserRouter>
                 <ToastProvider>
                     <AuthProvider>
