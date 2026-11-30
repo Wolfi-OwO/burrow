@@ -88,7 +88,7 @@ export function GatePage(): ReactNode {
                     </p>
                 </div>
             </div>
-            <div className="gate-pane">
+            <main className="gate-pane">
                 <ThemeToggle className="gate-theme" />
                 <div className="gate-card2">
                     <div>
@@ -207,7 +207,7 @@ export function GatePage(): ReactNode {
                             : 'I already have an account'}
                     </button>
                 </div>
-            </div>
+            </main>
         </div>
     );
 }
