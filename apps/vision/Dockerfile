@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 # Stage 1 exports the models once. It needs torch; the runtime image never sees it.
-FROM python:3.11-slim AS export
+FROM python:3.15-slim AS export
 WORKDIR /export
 COPY requirements-export.txt .
 RUN pip install --no-cache-dir -r requirements-export.txt
 COPY scripts/export_models.py scripts/export_models.py
 RUN python scripts/export_models.py --out /export/models
 
-FROM python:3.11-slim AS runtime
+FROM python:3.15-slim AS runtime
 # OS packages and the packaging tools that ship in the base image are upgraded so the image scan only reports what the app itself adds.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
  && pip install --no-cache-dir --upgrade pip setuptools wheel \
