@@ -74,7 +74,7 @@ export function GatePage(): ReactNode {
 
     return (
         <div className="gate-split">
-            <div className="gate-art">
+            <aside className="gate-art" aria-label="About burrow">
                 <GateArt />
                 <div className="claim">
                     <div className="row" style={{ gap: 10 }}>
@@ -87,7 +87,7 @@ export function GatePage(): ReactNode {
                         things into them.
                     </p>
                 </div>
-            </div>
+            </aside>
             <main className="gate-pane">
                 <ThemeToggle className="gate-theme" />
                 <div className="gate-card2">
