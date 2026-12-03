@@ -43,6 +43,10 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
+      # The Python minor of the base image is a runtime upgrade, not a patch: onnxruntime and the other wheels lag
+      # behind it (3.15-slim had no onnxruntime at all and broke the image build). Move it by hand once they exist.
+      - dependency-name: python
+        update-types: [version-update:semver-minor]
 
   - package-ecosystem: docker
     directory: /apps/api
