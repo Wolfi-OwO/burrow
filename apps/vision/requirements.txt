@@ -5,3 +5,6 @@ onnxruntime==1.32.0
 numpy==2.4.6
 pillow==13.0.0
 tokenizers==0.23.3
+# fastapi 0.165 calls opentelemetry's _logs.get_logger positionally, which 1.46 made keyword-only: every request, /health
+# included, answers 500. Hold 1.45 (the version in the running image) until a fastapi release works with 1.46.
+opentelemetry-api==1.45.2
