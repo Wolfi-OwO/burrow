@@ -15,8 +15,8 @@
     "database:migrate": "node --env-file-if-exists=.env scripts/run-migrations.mjs"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1181.0",
-    "@aws-sdk/lib-storage": "^3.1181.0",
+    "@aws-sdk/client-s3": "^3.1183.0",
+    "@aws-sdk/lib-storage": "^3.1183.0",
     "@simplewebauthn/server": "^14.1.0",
     "argon2": "^0.45.2",
     "cors": "^2.8.5",
