@@ -1,7 +1,8 @@
 import type { RequestHandler } from 'express';
 import type { Request, Response } from 'express';
 
-import { asyncHandler, UnauthorizedError } from '../lib/errors.ts';
+import { asyncHandler, ForbiddenError, UnauthorizedError } from '../lib/errors.ts';
+import { config } from '../config/index.ts';
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from '../lib/refresh-cookie.ts';
 import { toAccount } from '../lib/account-view.ts';
 import { configuredProviders } from '../lib/oauth-providers.ts';
@@ -16,7 +17,13 @@ function respond(res: Response, tokens: SessionTokens, status = 200): void {
 
 const agent = (req: Request): string | null => req.header('user-agent')?.slice(0, 200) ?? null;
 
+/** Test mode has no accounts to create or sign into: the session below is the only way in. */
+function refuseInTestMode(): void {
+    if (config.testMode) throw new ForbiddenError('Sign-in is switched off in test mode.');
+}
+
 export const register = asyncHandler(async (req, res) => {
+    refuseInTestMode();
     const { username, password, displayName } = req.body as {
         username: string;
         password: string;
@@ -30,6 +37,7 @@ export const register = asyncHandler(async (req, res) => {
 });
 
 export const login = asyncHandler(async (req, res) => {
+    refuseInTestMode();
     const { username, password, legacyPassword } = req.body as {
         username: string;
         password: string;
@@ -39,6 +47,11 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 export const refresh = asyncHandler(async (req, res) => {
+    // The page asks for a session on every load; in test mode that is always the test user, cookie or not.
+    if (config.testMode) {
+        respond(res, await authService.startTestSession(agent(req)));
+        return;
+    }
     const token = readRefreshCookie(req);
     if (!token) throw new UnauthorizedError('No session.');
     try {

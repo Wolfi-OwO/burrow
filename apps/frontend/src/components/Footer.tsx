@@ -7,6 +7,8 @@ interface BuildInfo {
     revision?: string;
     buildDate?: string;
     repositoryUrl?: string;
+    /** Set by the server in test mode: nobody signs in, everybody is the test user. */
+    testMode?: boolean;
 }
 
 /** The status page lives on its own subdomain of the same registrable domain, like in the other apps. */
@@ -82,6 +84,14 @@ export function Footer(): ReactNode {
                     <span className="nowrap footer-rights">All Rights Reserved.</span>
                 </p>
                 <div className="footer-build">
+                    {build.data?.testMode ? (
+                        <span
+                            className="test-mode-pill"
+                            title="Sign-in is off: everyone is the test user."
+                        >
+                            Test mode
+                        </span>
+                    ) : null}
                     {build.data ? <BuildChip info={build.data} /> : null}
                 </div>
                 <ul className="footer-links" aria-label="Legal and contact">

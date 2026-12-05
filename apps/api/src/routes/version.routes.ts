@@ -12,5 +12,6 @@ versionRouter.get(['/api/info', '/api/version'], (_req, res) => {
     res.json({
         ...config.buildInfo,
         ...(config.uploadOrigin ? { uploadOrigin: config.uploadOrigin } : {}),
+        ...(config.testMode ? { testMode: true } : {}),
     });
 });

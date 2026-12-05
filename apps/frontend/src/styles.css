@@ -2220,6 +2220,21 @@ html[data-theme='dark'] .theme-toggle .sun {
 .build-chip-link:hover .build-chip {
     border-color: var(--accent);
 }
+/* Shown only when the server runs in test mode, so nobody mistakes a no-login build for a real deployment. */
+.test-mode-pill {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font:
+        600 12px/20px ui-monospace,
+        monospace;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: top;
+}
 .build-chip svg {
     width: 14px;
     height: 14px;
