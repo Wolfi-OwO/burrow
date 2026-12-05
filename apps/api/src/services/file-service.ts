@@ -75,9 +75,8 @@ async function unpack(
     const files: FileRecord[] = [];
     let skipped = 0;
     const store = async (path: string, size: number, name: string): Promise<void> => {
-        const { file } = await fileService.upload(userId, path, size, name, '');
         // Unpacked into the folder the upload was started from, like a single file would be.
-        if (categoryId !== null) await fileRepository.setCategory(userId, file.id, categoryId);
+        const { file } = await fileService.upload(userId, path, size, name, '', categoryId);
         files.push(file);
     };
     const summary = await extractZip(
@@ -134,6 +133,7 @@ export const fileService = {
         size: number,
         originalName: string,
         claimedMime: string,
+        categoryId: number | null = null,
     ): Promise<UploadResult> {
         stagedPath = resolve(stagedPath);
         if (!stagedPath.startsWith(resolve(config.storage.dir) + sep))
@@ -154,7 +154,10 @@ export const fileService = {
                 name: cleanFileName(originalName),
                 mime,
                 size,
+                categoryId,
             });
+            // The INSERT already filed it; this only teaches the sorter the folder's new example.
+            if (categoryId !== null) await fileRepository.setCategory(userId, file.id, categoryId);
             // Read before the staged file is removed. Photos from a phone carry where and when they were taken.
             const exif = mime.startsWith('image/') ? await readExif(stagedPath) : null;
             if (exif) {
