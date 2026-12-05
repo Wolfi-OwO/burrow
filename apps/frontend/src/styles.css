@@ -1835,6 +1835,7 @@ a.btn {
     grid-template-columns: minmax(0, 1.1fr) minmax(360px, 480px);
 }
 .gate-art {
+    order: -1;
     position: relative;
     overflow: hidden;
     container-type: size;
