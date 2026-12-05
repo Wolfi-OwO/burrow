@@ -11,6 +11,11 @@ export const config = {
     /** HTTP port the API listens on. */
     port: Number(process.env.PORT) || 8080,
     nodeEnv: process.env.NODE_ENV ?? 'development',
+    /**
+     * Test mode: nobody signs in, every request is the one fixed test user. For trying the app on a laptop or in a
+     * preview without accounts; validateConfig refuses it in production, so it can never open a real deployment.
+     */
+    testMode: process.env.TEST_MODE === 'true',
     /** pino level: trace/debug/info/warn/error/fatal/silent. */
     logLevel: process.env.LOG_LEVEL ?? 'info',
     /** Gates GET /metrics; mandatory in production (see validateConfig). */
@@ -237,6 +242,9 @@ export function validateConfig(): void {
         throw new Error(
             `JWT_SECRET must be at least ${String(MIN_JWT_SECRET_LENGTH)} characters — generate one with \`openssl rand -base64 48\`.`,
         );
+    }
+    if (config.testMode && config.nodeEnv === 'production') {
+        throw new Error('TEST_MODE=true is not allowed in production: it switches sign-in off.');
     }
     if (config.corsAllowedOrigins.length === 0) {
         throw new Error(

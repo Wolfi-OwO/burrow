@@ -55,6 +55,9 @@ async function startSession(user: User, userAgent: string | null): Promise<Sessi
     };
 }
 
+/** The one account test mode signs everybody in as. */
+const TEST_USERNAME = 'test-user';
+
 export const authService = {
     /**
      * Creates an account. Registration is open to everyone and every account is equal: there is no owner.
@@ -104,6 +107,22 @@ export const authService = {
                 'Invalid username or password.',
                 await userRepository.anyLegacyPassword(),
             );
+        return startSession(user, userAgent);
+    },
+
+    /**
+     * Test mode only: opens a session for the fixed test user, creating the account on first use. The account has no
+     * password at all, so it cannot be signed into by any other route.
+     */
+    async startTestSession(userAgent: string | null): Promise<SessionTokens> {
+        const user =
+            (await userRepository.findByUsername(TEST_USERNAME)) ??
+            (await userRepository.create({
+                username: TEST_USERNAME,
+                passwordHash: null,
+                displayName: 'Test user',
+                role: 'user',
+            }));
         return startSession(user, userAgent);
     },
 
