@@ -100,15 +100,33 @@ async function recordExamples(
 export const fileRepository = {
     /** Creates a file row for an already stored blob. */
     async create(
-        input: { userId: string; blobSha256: string; name: string; mime: string; size: number },
+        input: {
+            userId: string;
+            blobSha256: string;
+            name: string;
+            mime: string;
+            size: number;
+            /** Filed into this folder by the same INSERT, so no reader ever sees the file unfiled in between. */
+            categoryId?: number | null;
+        },
         db: Queryable = getPool(),
     ): Promise<FileRecord> {
         const { rows } = await db.query(
-            `INSERT INTO files (user_id, blob_sha256, name, mime, size) VALUES ($1, $2, $3, $4, $5)
+            `INSERT INTO files (user_id, blob_sha256, name, mime, size, category_id, status, classified_at)
+             VALUES ($1, $2, $3, $4, $5, $6::bigint,
+                     CASE WHEN $6::bigint IS NULL THEN 'unsorted' ELSE 'sorted' END,
+                     CASE WHEN $6::bigint IS NULL THEN NULL ELSE now() END)
              RETURNING id, user_id, blob_sha256, name, mime, size, category_id, status, suggested_category_id,
                        confidence, nsfw_score, classified_at, created_at, latitude, longitude, place, place_score,
                        taken_at`,
-            [input.userId, input.blobSha256, input.name, input.mime, input.size],
+            [
+                input.userId,
+                input.blobSha256,
+                input.name,
+                input.mime,
+                input.size,
+                input.categoryId ?? null,
+            ],
         );
         return toRecord(rows[0] as DatabaseRow);
     },

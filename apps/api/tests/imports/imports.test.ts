@@ -211,13 +211,15 @@ describe('importing a link into the drive', () => {
                 name: string;
                 categoryId: number | null;
             }[];
-            // The file is stored first and filed into the folder in a second step, so it can be listed for a moment
-            // without its folder: wait for the final state instead of judging the first sighting.
-            const found = files.find((f) => f.name === 'table.csv' && f.categoryId === folder);
-            if (found) return;
+            const found = files.find((f) => f.name === 'table.csv');
+            if (found) {
+                // Filed by the same INSERT that created it: never listed first and moved a moment later.
+                assert.equal(found.categoryId, folder);
+                return;
+            }
             await new Promise((resolve) => setTimeout(resolve, 100));
         }
-        assert.fail('the imported file never landed in the chosen folder');
+        assert.fail('the imported file never showed up');
     });
 
     it('unpacks a zip from a link like an uploaded one', async () => {
