@@ -1,0 +1,748 @@
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource-variable/fraunces/full.css';
+
+/* Soft Burrow: a warm, quiet room. Oat and clay by day, deep moss-charcoal by night, one dusty clay accent for what needs
+   a decision. Surfaces are told apart by tone and a soft shadow, not by hard rules; corners are generous. Every colour is a
+   token, light and dark swap them, so nothing hard-codes a hue. Hairlines stay at low contrast on purpose; controls that
+   must be found (inputs, buttons) use --line-strong so they still clear 3:1. */
+:root {
+    --bg: #f6f3ee;
+    --surface: #fdfbf8;
+    --surface-2: #efebe4;
+    --text: #25211c;
+    --muted: #6a6358;
+    --line: #e6e0d6;
+    --line-strong: #8f877a;
+    --accent: #b4542f;
+    --on-accent: #fffaf5;
+    --live: #3f7a4b;
+    --danger: #b03a22;
+    --footer-h: 0px;
+    --mast-h: 60px;
+    --r: 10px;
+    --r-s: 7px;
+    --r-l: 14px;
+    --font-display: 'Fraunces Variable', Georgia, serif;
+    --font-body: 'Geist Variable', system-ui, sans-serif;
+    --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+    /* One curve for every transition in the product, so the page settles as a single movement. */
+    --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
+    --dur: 180ms;
+    /* Soft depth instead of rules: raised things float a little, pressed things sink into a tinted well. */
+    --inset: inset 0 0 0 1px var(--line);
+    --carved: color-mix(in srgb, var(--surface) 70%, var(--surface-2));
+    --raise: 0 1px 2px color-mix(in srgb, #3a2c1c 8%, transparent);
+    --pop: 0 16px 40px -16px color-mix(in srgb, #3a2c1c 34%, transparent), 0 0 0 1px var(--line);
+    color-scheme: light;
+}
+html[data-theme='dark'] {
+    --bg: #15171a;
+    --carved: color-mix(in srgb, var(--surface-2) 62%, #2b2118);
+    --surface: #1d2024;
+    --surface-2: #262a2f;
+    --text: #eceae4;
+    --muted: #a6a79f;
+    --line: #2c3035;
+    --line-strong: #72766f;
+    --accent: #e58b69;
+    --on-accent: #2a1409;
+    --live: #8fd09a;
+    --danger: #f19b84;
+    --raise: 0 0 0 1px var(--line);
+    --pop: 0 20px 48px -16px #000, 0 0 0 1px var(--line);
+    color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+html {
+    /* One step below the browser default: the interface is dense and the pictures are the content. */
+    font-size: 14.5px;
+}
+body {
+    margin: 0;
+    padding-bottom: var(--footer-h);
+    background: var(--bg);
+    color: var(--text);
+    font: 400 1rem/1.5 var(--font-body);
+    -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.15;
+    margin: 0;
+    letter-spacing: -0.015em;
+    font-variation-settings:
+        'opsz' 72,
+        'SOFT' 100,
+        'WONK' 0;
+}
+h1 {
+    font-size: 2.35rem;
+}
+h2 {
+    font-size: 1.35rem;
+}
+h3 {
+    font-size: 1rem;
+    font-family: var(--font-body);
+    font-weight: 650;
+    letter-spacing: 0;
+}
+p {
+    margin: 0;
+}
+a {
+    color: inherit;
+}
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--accent) 70%, transparent);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+.sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* utilities the colour panel relies on */
+.mono {
+    font-family: var(--font-mono);
+}
+.muted {
+    color: var(--muted);
+}
+.small {
+    font-size: 0.8125rem;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--r-s);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.875rem;
+    letter-spacing: 0.01em;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: var(--raise);
+    transition:
+        transform var(--dur) var(--ease),
+        filter var(--dur) var(--ease),
+        box-shadow var(--dur) var(--ease);
+}
+.btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+.btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: var(--inset);
+}
+.btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.btn.ghost {
+    background: transparent;
+    color: var(--text);
+    box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.btn.danger {
+    background: var(--danger);
+}
+.btn.sm {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+}
+.tool {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    color: var(--muted);
+    transition:
+        background var(--dur),
+        color var(--dur);
+}
+.tool:hover {
+    background: var(--surface-2);
+    color: var(--text);
+}
+.spin {
+    animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.field {
+    display: grid;
+    gap: 6px;
+}
+.field label {
+    font-size: 0.8125rem;
+    font-weight: 650;
+    color: var(--muted);
+}
+.input {
+    width: 100%;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-s);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    outline-offset: 2px;
+    transition: box-shadow var(--dur) var(--ease);
+}
+textarea.input {
+    padding: 12px 14px;
+    min-height: 96px;
+    resize: vertical;
+}
+.input::placeholder {
+    color: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+.error {
+    color: var(--danger);
+    font-size: 0.875rem;
+    font-weight: 550;
+}
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: var(--r-s);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px currentColor;
+    font: 500 0.76rem/1.5 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.chip.live {
+    color: var(--live);
+}
+.chip.warn {
+    color: var(--danger);
+}
+
+/* ---- shell: masthead on top, the category index on the left ---- */
+.shell {
+    display: grid;
+    grid-template-columns: var(--rail-w, 300px) minmax(0, 1fr);
+    grid-template-rows: var(--mast-h) minmax(0, 1fr);
+    min-height: calc(100vh - var(--footer-h));
+}
+.mast {
+    grid-column: 1 / -1;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 clamp(16px, 3vw, 40px);
+    background: var(--bg);
+    box-shadow: inset 0 -1px 0 var(--text);
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: 10px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+}
+.brand svg {
+    width: 30px;
+    height: 30px;
+}
+/* The tabs are one control: a ruled strip where the page you are on is the inverted block. */
+.tabs {
+    display: flex;
+    align-items: center;
+    padding: 3px;
+    gap: 2px;
+    border-radius: var(--r);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+.tabs a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: var(--r-s);
+    text-decoration: none;
+    color: var(--muted);
+    font-weight: 550;
+    font-size: 0.9375rem;
+    transition:
+        background var(--dur) var(--ease),
+        color var(--dur) var(--ease);
+}
+.tabs a:hover {
+    color: var(--text);
+    background: var(--surface-2);
+}
+.tabs a.active {
+    background: var(--text);
+    color: var(--bg);
+}
+.tabs .count {
+    font: 600 0.76rem/1 var(--font-mono);
+    padding: 3px 6px;
+    border-radius: var(--r-s);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+/* Search is the one thing everyone does from every page, so it sits in the bar and takes whatever room is left. */
+.mast-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 220px;
+    max-width: 460px;
+    margin-left: auto;
+}
+.mast-search svg {
+    position: absolute;
+    left: 12px;
+    color: var(--muted);
+    pointer-events: none;
+}
+.mast-search input {
+    width: 100%;
+    height: 38px;
+    padding: 0 40px 0 38px;
+    border: 0;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9375rem;
+    transition: box-shadow var(--dur) var(--ease);
+}
+.mast-search input::placeholder {
+    color: var(--muted);
+}
+.mast-search input:focus {
+    outline: none;
+    box-shadow:
+        inset 0 0 0 1.5px var(--text),
+        0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.mast-search kbd {
+    position: absolute;
+    right: 10px;
+    min-width: 22px;
+    padding: 2px 6px;
+    border-radius: var(--r-s);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font: 500 0.75rem/1.3 var(--font-mono);
+    color: var(--muted);
+    text-align: center;
+}
+.mast-search input:focus ~ kbd {
+    opacity: 0;
+}
+.mast-search-open {
+    display: none;
+}
+.mast-upload {
+    flex: none;
+}
+.usermenu {
+    position: relative;
+    flex: none;
+}
+.usermenu-trigger {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px 3px 3px;
+    border: 0;
+    border-radius: var(--r);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--line);
+    cursor: pointer;
+    color: var(--muted);
+    transition: box-shadow var(--dur) var(--ease);
+}
+.usermenu-trigger:hover,
+.usermenu-trigger[aria-expanded='true'] {
+    box-shadow: inset 0 0 0 1px var(--text);
+    color: var(--text);
+}
+.usermenu .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-s);
+    background: var(--surface-2);
+    font: 600 0.875rem var(--font-body);
+    color: var(--text);
+}
+.usermenu-pop {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 40;
+    min-width: 220px;
+    display: grid;
+    padding: 6px;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: var(--pop);
+    animation: pop-in 140ms var(--ease);
+}
+@keyframes pop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+.usermenu-who {
+    display: grid;
+    padding: 8px 10px 10px;
+    margin-bottom: 4px;
+    box-shadow: inset 0 -1px 0 var(--line);
+}
+.usermenu-pop a,
+.usermenu-pop button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 38px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--r-s);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+}
+.usermenu-pop a:hover,
+.usermenu-pop button:hover,
+.usermenu-pop a:focus-visible,
+.usermenu-pop button:focus-visible {
+    background: var(--surface-2);
+}
+/* Mid widths: only the open page keeps its word, the others shrink to icons. */
+@media (max-width: 1180px) {
+    .tabs a:not(.active) .tab-label {
+        display: none;
+    }
+    .tabs a:not(.active) {
+        padding: 0 11px;
+    }
+}
+.rail {
+    position: sticky;
+    top: var(--mast-h);
+    height: calc(100vh - var(--mast-h) - var(--footer-h));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 22px 16px 18px clamp(16px, 3vw, 40px);
+    box-shadow: inset -1px 0 0 var(--line);
+}
+.rail-title {
+    font: 500 0.76rem/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.main {
+    padding: 34px clamp(16px, 3vw, 44px) 120px;
+    min-width: 0;
+}
+.page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 26px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+}
+.page-head p {
+    color: var(--muted);
+    margin-top: 6px;
+}
+.searchbar {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 460px;
+}
+.searchbar svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    translate: 0 -50%;
+    color: var(--muted);
+}
+.searchbar .input {
+    padding-left: 42px;
+}
+
+/* ---- the burrow: category tree as nested tunnel rooms ---- */
+.tree {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin: 0 -6px;
+    padding: 6px;
+    flex: 1;
+    min-height: 0;
+}
+.tree-bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: var(--raise);
+}
+.tree-bulk .small {
+    flex: 1 1 100%;
+    color: var(--muted);
+}
+.tree-actions .btn.on {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.room .pick-box {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-right: 2px;
+    accent-color: var(--accent);
+}
+.room.picked {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.room.implied {
+    opacity: 0.6;
+}
+.room {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 8px 7px 10px;
+    border-radius: var(--r-s);
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+    transition: background var(--dur) var(--ease);
+}
+.room:hover {
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+.room.active {
+    background: var(--surface);
+    box-shadow: var(--inset);
+    font-weight: 650;
+}
+.room.drop {
+    background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    box-shadow: 0 0 0 2px var(--accent);
+}
+.room .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.room .n {
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+.room .acts {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    translate: 0 -50%;
+    display: inline-flex;
+    padding: 1px 3px;
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--raise);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur) var(--ease);
+}
+.room:hover .acts,
+.room:focus-within .acts {
+    opacity: 1;
+    pointer-events: auto;
+}
+.room:hover .n,
+.room:focus-within .n {
+    opacity: 0;
+}
+@media (hover: none) {
+    .room .acts {
+        position: static;
+        translate: none;
+        opacity: 1;
+        pointer-events: auto;
+        background: none;
+        box-shadow: none;
+    }
+}
+.room .acts .tool {
+    width: 26px;
+    height: 26px;
+}
+.tunnel {
+    margin-left: 15px;
+    padding-left: 8px;
+    border-left: 2px dotted var(--line);
+}
+.tree-actions {
+    display: flex;
+    gap: 8px;
+}
+.tree-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+}
+.tree-toggle {
+    display: none;
+}
+
+/* ---- the hole: the drop zone ---- */
+.hole {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    grid-auto-flow: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-radius: var(--r);
+    background: transparent;
+    border: 1.5px dashed color-mix(in srgb, var(--text) 22%, var(--line));
+    color: var(--muted);
+    cursor: pointer;
+    width: 100%;
+    transition:
+        border-color var(--dur) var(--ease),
+        background var(--dur) var(--ease);
+}
+.hole:hover,
+.hole.over {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.hole strong {
+    color: var(--text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+.uploads {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+}
+.upload-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: var(--r-s);
+    background: var(--surface);
+    font-size: 0.875rem;
+}
+.upload-row .grow {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---- files ---- */
+.crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+.crumbs b {
+    color: var(--text);
+    font-weight: 650;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    gap: 22px 18px;
+    margin-top: 22px;
+}
+.card {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 7px;
+    padding: 0;
+    background: transparent;
+    text-align: left;
+    border: 0;
+    cursor: pointer;
+}

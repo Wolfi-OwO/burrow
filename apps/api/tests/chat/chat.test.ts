@@ -8,7 +8,7 @@ import { config } from '../../src/config/index.ts';
 import { getPool } from '../../src/database/connection.ts';
 import type { Category } from '../../src/models/category.model.ts';
 import { descend } from '../../src/services/classification-service.ts';
-import { svgProblem } from '../../src/services/chat-service.ts';
+import { svgProblem } from '../../src/services/chat-actions.ts';
 import { api, base, closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
 
 after(closeServer);

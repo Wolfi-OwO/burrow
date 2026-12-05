@@ -1,0 +1,277 @@
+/* The sorter's confidence as the largest thing on the row: it is the number the decision hangs on. */
+.conf {
+    display: grid;
+    justify-items: end;
+    font: 560 2.6rem/0.9 var(--font-display);
+    font-variation-settings: 'opsz' 144;
+    letter-spacing: -0.03em;
+    font-feature-settings: 'tnum';
+}
+.conf small {
+    font: 500 0.625rem/1 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 6px;
+}
+.panel {
+    padding: 18px;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: var(--raise);
+    display: grid;
+    gap: 12px;
+}
+
+/* ---- gate (login) ---- */
+.gate {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: radial-gradient(
+        120% 90% at 20% 0%,
+        color-mix(in srgb, var(--accent) 18%, var(--bg)),
+        var(--bg) 60%
+    );
+}
+.gate-card {
+    width: min(420px, 100%);
+    padding: 32px;
+    border-radius: calc(var(--r) * 1.4);
+    background: var(--surface);
+    box-shadow: var(--raise);
+    display: grid;
+    gap: 18px;
+}
+.gate-card .mark {
+    width: 64px;
+    height: 64px;
+}
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+}
+.divider::before,
+.divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+}
+.oauth-row {
+    display: grid;
+    gap: 8px;
+}
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--surface);
+    box-shadow: var(--inset);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    color: var(--muted);
+    overflow: hidden;
+    flex: none;
+}
+.avatar.lg {
+    width: 96px;
+    height: 96px;
+    font-size: 2rem;
+}
+.row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    max-width: min(380px, calc(100vw - 32px));
+    z-index: 40;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: var(--text);
+    color: var(--bg);
+    box-shadow: var(--raise);
+    font-weight: 600;
+    animation: slide var(--dur) var(--ease);
+}
+.modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: color-mix(in srgb, var(--text) 40%, transparent);
+}
+.modal {
+    width: min(480px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    padding: 24px;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: var(--pop);
+    display: grid;
+    gap: 16px;
+}
+
+@media (max-width: 880px) {
+    .shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: var(--mast-h) auto minmax(0, 1fr);
+    }
+    .mast {
+        gap: 10px;
+    }
+    .brand {
+        margin-right: auto;
+    }
+    .mast-search {
+        display: none;
+    }
+    .mast-search-open {
+        display: inline-grid;
+    }
+    /* Typing a search takes the whole bar: the field replaces the brand and the buttons until it loses focus. */
+    .mast.searching .mast-search {
+        display: flex;
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        max-width: none;
+        margin: 0;
+        padding: 10px 16px;
+        background: var(--bg);
+    }
+    .mast.searching .mast-search svg {
+        left: 28px;
+    }
+    .mast.searching .mast-search input {
+        height: 100%;
+    }
+    .mast-upload span {
+        display: none;
+    }
+    .mast-upload {
+        width: 38px;
+        padding: 0;
+        justify-content: center;
+    }
+    .usermenu-chevron {
+        display: none;
+    }
+    .tabs {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 30;
+        height: calc(60px + env(safe-area-inset-bottom));
+        padding: 0 0 env(safe-area-inset-bottom);
+        gap: 0;
+        border-radius: 0;
+        background: var(--bg);
+        box-shadow: inset 0 1px 0 var(--text);
+    }
+    .tabs a,
+    .tabs a:not(.active) {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        height: auto;
+        align-self: stretch;
+        padding: 0 2px;
+        border-radius: 0;
+        font-size: 0.76rem;
+        background: transparent;
+        color: var(--muted);
+    }
+    .tabs a:not(.active) .tab-label {
+        display: inline;
+    }
+    .tabs a.active {
+        background: transparent;
+        color: var(--text);
+    }
+    .tabs a.active::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        left: 22%;
+        right: 22%;
+        height: 3px;
+        background: var(--accent);
+    }
+    .tabs .count {
+        position: absolute;
+        top: 7px;
+        left: calc(50% + 6px);
+    }
+    .rail {
+        position: static;
+        height: auto;
+        gap: 10px;
+        padding: 12px 16px;
+        box-shadow: inset 0 -1px 0 var(--line);
+    }
+    .rail-title,
+    .rail-resizer {
+        display: none;
+    }
+    .tree-toggle {
+        display: inline-flex;
+        justify-self: start;
+    }
+    .tree-wrap {
+        display: none;
+        flex: none;
+    }
+    .tree-wrap.open {
+        display: flex;
+    }
+    .tree {
+        max-height: 46vh;
+    }
+    .main {
+        padding-bottom: 150px;
+    }
+    .card.lead {
+        grid-column: span 2;
+        grid-row: span 1;
+    }
+    .card.lead .thumb {
+        aspect-ratio: 2 / 1;
+        height: auto;
+    }
+    .review-item {
+        grid-template-columns: 22px 80px 1fr;
+    }
+    .review-item .thumb {
+        width: 80px;
+    }
+    .review-item .acts {
+        grid-column: 1 / -1;
+    }
+}
+@media (max-width: 640px) {
+    .hole {
+        grid-auto-flow: row;
+        gap: 4px;
+    }
+    .review-item .conf {
+        grid-column: 3;
+        justify-items: start;
+    }
+}

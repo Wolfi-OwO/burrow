@@ -1,0 +1,256 @@
+/* The first specimen of a listing is shown large, like the plate that opens a catalogue chapter. */
+.card.lead {
+    grid-column: span 2;
+    grid-row: span 2;
+}
+.acc {
+    font: 500 0.76rem/1 var(--font-mono);
+    letter-spacing: 0.1em;
+    color: var(--muted);
+}
+.card.sel .acc,
+.card:hover .acc {
+    color: var(--accent);
+}
+.card.sel {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+.thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: var(--r);
+    background: var(--surface-2);
+    box-shadow: var(--inset);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    color: var(--muted);
+}
+.card.lead .thumb {
+    aspect-ratio: auto;
+    min-height: 0;
+    height: 100%;
+}
+.thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* Specimen plate: pictures rest in a warm, low-saturation tone and wake to full colour on hover or selection. */
+    filter: grayscale(0.55) sepia(0.25) contrast(1.05);
+    transition:
+        filter 420ms var(--ease),
+        transform 600ms var(--ease);
+}
+html[data-theme='dark'] .thumb img {
+    filter: grayscale(0.55) sepia(0.25) contrast(1.02) brightness(0.86);
+}
+.thumb::after {
+    /* Halftone screen over the plate; it thins out on hover, the way the specimen is "developed". */
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+        color-mix(in srgb, var(--text) 38%, transparent) 0.9px,
+        transparent 1.1px
+    );
+    background-size: 4px 4px;
+    mix-blend-mode: multiply;
+    opacity: 0.32;
+    transition: opacity 420ms var(--ease);
+}
+html[data-theme='dark'] .thumb::after {
+    mix-blend-mode: soft-light;
+}
+.card:hover .thumb img,
+.card.sel .thumb img,
+.card:focus-visible .thumb img {
+    filter: none;
+    transform: scale(1.025);
+}
+.card:hover .thumb::after,
+.card.sel .thumb::after,
+.card:focus-visible .thumb::after {
+    opacity: 0.06;
+}
+.card .fname {
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.card .meta {
+    font: 400 0.75rem/1.2 var(--font-mono);
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+.empty {
+    display: grid;
+    place-items: center;
+    gap: 8px;
+    padding: 56px 16px;
+    text-align: center;
+    color: var(--muted);
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    margin-top: 18px;
+}
+.empty h2 {
+    color: var(--text);
+}
+
+.details {
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: min(400px, 100vw);
+    z-index: 20;
+    padding: 22px;
+    overflow: auto;
+    background: var(--surface);
+    box-shadow: var(--pop);
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    animation: slide var(--dur) var(--ease);
+}
+@keyframes slide {
+    from {
+        transform: translateX(24px);
+        opacity: 0;
+    }
+}
+.details .preview {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--r);
+    background: var(--surface-2);
+    box-shadow: var(--inset);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+}
+.details .preview img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+.kv {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 6px 12px;
+    font-size: 0.875rem;
+}
+.kv dt {
+    color: var(--muted);
+}
+.kv dd {
+    margin: 0;
+    word-break: break-word;
+}
+
+/* ---- review ---- */
+.review-list {
+    display: grid;
+    gap: 14px;
+}
+.review-item {
+    display: grid;
+    grid-template-columns: 22px 120px minmax(0, 1fr) auto auto;
+    gap: 16px;
+    align-items: center;
+    padding: 12px;
+    cursor: pointer;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: var(--raise);
+}
+.review-item .thumb {
+    width: 120px;
+}
+/* A long name (a bare id has no spaces to break at) is cut with an ellipsis instead of wrapping over the figures. */
+.review-item .fname-line {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.review-item .acts {
+    flex-wrap: wrap;
+}
+/* When the buttons no longer fit beside the name, they take their own line under it. */
+@media (max-width: 1500px) {
+    .review-item {
+        grid-template-columns: 22px 120px minmax(0, 1fr) auto;
+    }
+    .review-item .acts {
+        grid-column: 3 / -1;
+        justify-content: flex-start !important;
+    }
+}
+@media (max-width: 640px) {
+    .review-item {
+        grid-template-columns: 22px 88px minmax(0, 1fr);
+    }
+    .review-item .thumb {
+        width: 88px;
+    }
+    .review-item .conf {
+        grid-column: 3;
+        justify-self: start;
+        grid-row: 2;
+    }
+    .review-item .acts {
+        grid-column: 1 / -1;
+    }
+}
+.review-item.selected {
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
+.review-item .pick-box {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+}
+.bulk-bar {
+    position: sticky;
+    top: 70px;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: var(--raise);
+}
+.meter {
+    height: 4px;
+    border-radius: 0;
+    background: var(--surface-2);
+    box-shadow: var(--inset);
+    overflow: hidden;
+    width: 160px;
+}
+.meter i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: inherit;
+}
+.kicker {
+    margin: 0 0 8px !important;
+    font: 500 0.76rem/1 var(--font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent) !important;
+}

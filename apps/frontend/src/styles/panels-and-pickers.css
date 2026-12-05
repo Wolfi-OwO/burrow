@@ -1,0 +1,266 @@
+/* Upload panel: fixed in the corner so it follows you across pages. */
+.upload-tray {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--footer-h) + 16px);
+    z-index: 40;
+    width: min(420px, calc(100vw - 32px));
+    max-height: 50vh;
+    overflow: auto;
+    padding: 12px;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: var(--pop);
+}
+.upload-tray header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+}
+.upload-tray .uploads {
+    margin-top: 0;
+}
+.upload-tray .upload-row {
+    background: var(--surface-2);
+    flex-wrap: wrap;
+}
+.upload-tray .upload-row .bar {
+    flex-basis: 100%;
+}
+
+/* One scrollbar everywhere: thin, no arrow buttons, a quiet thumb that follows the theme. The standard properties
+   replace the browser's chunky bars in Chromium and Firefox alike. */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+}
+
+.notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 16px 0;
+    padding: 12px 16px;
+    border-radius: var(--r-s);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: 0.9rem;
+}
+
+/* On wide screens the assistant fills the window and only the conversation scrolls; the page itself stays put. */
+@media (min-width: 881px) {
+    .shell:has(.chat-page) {
+        height: calc(100vh - var(--footer-h));
+        min-height: 0;
+        overflow: hidden;
+    }
+    .main:has(.chat-page) {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+        padding-bottom: 20px;
+    }
+    .chat-page {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .chat-page .page-head {
+        flex: none;
+        margin-bottom: 14px;
+    }
+    .chat-page .chat {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+    }
+    .chat-page .chat-log {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .chat-page .chat-compose {
+        position: static;
+        flex: none;
+    }
+}
+
+.linklike {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+/* The pictures an assistant card is about: a short strip so the person can see what the search found before saying yes. */
+.chat-card-thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+.chat-card-thumbs img {
+    width: 52px;
+    height: 52px;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: var(--raise);
+}
+
+/* The shared folder picker (components/CategorySelect.tsx). */
+.catsel {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text);
+}
+.catsel:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+.catsel-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.catsel-text.catsel-placeholder {
+    color: var(--muted);
+}
+.catsel-list {
+    position: fixed;
+    z-index: 80;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--r-s);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--pop);
+}
+.catsel-opt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding-right: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.catsel-opt.active {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.catsel-opt.chosen .catsel-label {
+    font-weight: 650;
+}
+.catsel-elbow {
+    color: var(--muted);
+}
+.catsel-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Ticking cards for a bulk action, and the tag that is dragged along (components/FileCard.tsx). */
+.card-slot {
+    position: relative;
+    display: grid;
+}
+.card-slot.lead {
+    grid-column: span 2;
+    grid-row: span 2;
+}
+.card-slot > .card {
+    min-width: 0;
+}
+.card-pick {
+    /* On the picture, not on the number above it: that row is about 0.76rem plus the card's 7px gap tall. */
+    position: absolute;
+    top: calc(0.76rem + 7px + 8px);
+    left: 8px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    /* A white ring on a soft dark disc reads on a light picture and on a dark one. */
+    background: rgb(0 0 0 / 0.32);
+    box-shadow:
+        inset 0 0 0 2px #fff,
+        0 1px 5px rgb(0 0 0 / 0.45);
+    color: #fff;
+    cursor: pointer;
+    opacity: 0;
+    transition:
+        opacity 120ms var(--ease),
+        background-color 120ms var(--ease);
+}
+.card-slot:hover .card-pick,
+.card-pick:focus-visible,
+.card-slot.picked .card-pick,
+.grid.picking .card-pick {
+    opacity: 1;
+}
+.card-slot.picked .card-pick {
+    background: var(--accent);
+}
+.card-slot.picked .thumb {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+@media (hover: none) {
+    .card-pick {
+        opacity: 1;
+    }
+}
+.drag-tag {
+    position: fixed;
+    top: -100px;
+    left: -100px;
+    max-width: 240px;
+    padding: 8px 12px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-ink, #fff);
+    font: 600 0.875rem/1.2 var(--font-sans, system-ui);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---- crafted pass: shape, depth and type ----
+   Three radii on purpose (--r-s 7px for controls, --r 10px for pictures and rows, --r-l 14px for panels and dialogs);
+   only counts, chips and avatars are round. Surfaces are separated by tone and a hairline, not by shadow, so a dark page
+   does not read as a pile of floating slabs. Shadows are kept for what really floats: menus and dialogs. */
+html {
+    font-variant-numeric: lining-nums;
+}
+.meta,
+.n,
+.count,
+.conf,
+.small,
+.kinds .n {
+    font-variant-numeric: tabular-nums lining-nums;
+}

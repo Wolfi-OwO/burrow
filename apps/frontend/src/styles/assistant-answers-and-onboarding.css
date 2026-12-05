@@ -1,0 +1,249 @@
+/* The assistant's answers: paragraphs, lists, folder trees and step chains instead of one run of text. */
+.chat-bubble.rich {
+    white-space: normal;
+    display: grid;
+    gap: 10px;
+}
+.chat-bubble.rich p {
+    margin: 0;
+}
+.rich-list {
+    margin: 0;
+    padding-left: 1.2em;
+    display: grid;
+    gap: 3px;
+}
+.rich-list .rich-list {
+    margin-top: 3px;
+}
+.rich-tree,
+.rich-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.rich-tree ul {
+    margin-left: 9px;
+    padding-left: 14px;
+    border-left: 1px solid var(--line-strong);
+}
+.rich-tree li {
+    position: relative;
+    padding: 2px 0;
+}
+.rich-tree ul > li::before {
+    content: '';
+    position: absolute;
+    left: -14px;
+    top: 14px;
+    width: 10px;
+    border-top: 1px solid var(--line-strong);
+}
+.rich-node {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 9px;
+    border-radius: var(--r-s);
+    background: var(--carved);
+    box-shadow: var(--inset);
+}
+.rich-node svg {
+    color: var(--accent);
+    flex: none;
+}
+.rich-node small {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.78em;
+    font-variant-numeric: tabular-nums;
+}
+.rich-flow {
+    display: grid;
+    gap: 8px;
+}
+.rich-chain {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.rich-step-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+}
+.rich-step {
+    padding: 4px 11px;
+    border-radius: var(--r-s);
+    background: var(--carved);
+    box-shadow: var(--inset);
+    color: var(--text);
+}
+.rich-code {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--r-s);
+    background: var(--carved);
+    box-shadow: var(--inset);
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    overflow-x: auto;
+}
+
+/* Skeletons: the shape of the content, a slow sheen, and a soft swap when the real thing arrives. */
+.skeleton {
+    display: block;
+    background: linear-gradient(
+        100deg,
+        var(--surface-2) 30%,
+        var(--surface) 50%,
+        var(--surface-2) 70%
+    );
+    background-size: 200% 100%;
+    border-radius: 8px;
+    animation: skeleton-sheen 1.6s linear infinite;
+}
+.skeleton-card {
+    display: grid;
+    gap: 8px;
+    animation: skeleton-in 240ms var(--ease) both;
+}
+.skeleton-thumb {
+    aspect-ratio: 1;
+    border-radius: 12px;
+}
+.skeleton-line {
+    height: 12px;
+    width: 80%;
+}
+.skeleton-line.short {
+    width: 45%;
+}
+.skeleton-rows {
+    display: grid;
+    gap: 14px;
+    margin-top: 16px;
+}
+.skeleton-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.skeleton-row .skeleton-line {
+    flex: 1;
+    width: auto;
+    height: 16px;
+}
+.skeleton-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+}
+@keyframes skeleton-sheen {
+    to {
+        background-position: -200% 0;
+    }
+}
+@keyframes skeleton-in {
+    from {
+        opacity: 0;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .skeleton,
+    .skeleton-card {
+        animation: none;
+    }
+}
+
+/* Getting started: a quiet checklist card that ticks itself from the real drive. */
+.getting-started {
+    margin-top: 18px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface);
+}
+.getting-started header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.getting-started h2 {
+    flex: 1;
+    font-size: 1.05rem;
+}
+.getting-started ol {
+    display: grid;
+    gap: 12px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+.getting-started li {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+}
+.getting-started li > span:last-child {
+    display: grid;
+    gap: 2px;
+}
+.gs-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+    transition:
+        background-color var(--dur) var(--ease),
+        border-color var(--dur) var(--ease);
+}
+.getting-started li.done .gs-mark {
+    background: var(--accent, var(--text));
+    border-color: var(--accent, var(--text));
+    color: var(--surface);
+}
+.getting-started li.done strong {
+    text-decoration: line-through;
+    text-decoration-color: var(--line-strong);
+    color: var(--muted);
+}
+.gs-done {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* Skip link: off screen until it takes keyboard focus. */
+.skip-link {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 1000;
+    transform: translateY(-200%);
+    padding: 10px 16px;
+    border-radius: 8px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+}
+.skip-link:focus {
+    transform: none;
+    outline: 2px solid var(--bg);
+    outline-offset: -4px;
+}
+main:focus {
+    outline: none;
+}

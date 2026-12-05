@@ -1,0 +1,616 @@
+/* The wonky, high-contrast cut is for the page title only; at card-heading size it clots, so h2 gets the text optical size. */
+h1 {
+    font-size: 2.6rem;
+    font-weight: 600;
+    letter-spacing: -0.008em;
+    font-variation-settings:
+        'opsz' 120,
+        'SOFT' 0,
+        'WONK' 1;
+}
+h2 {
+    font-weight: 600;
+    letter-spacing: 0;
+    font-variation-settings:
+        'opsz' 36,
+        'SOFT' 0,
+        'WONK' 0;
+}
+/* Small caps-style labels are set in the text face, not the display face. */
+.section-h,
+.share-h {
+    font-family: var(--font-body);
+    font-variation-settings: normal;
+    letter-spacing: 0.07em;
+}
+/* Lucide's default stroke is 2px; beside 14.5px text it reads heavy and generic. */
+svg.lucide {
+    stroke-width: 1.65;
+}
+.brand-name {
+    font-family: var(--font-display);
+    font-weight: 650;
+    font-size: 1.65rem;
+    letter-spacing: -0.015em;
+    font-variation-settings:
+        'opsz' 144,
+        'SOFT' 0,
+        'WONK' 1;
+}
+.kicker,
+.chip,
+.conf small {
+    font-family: var(--font-body);
+    letter-spacing: 0.01em;
+    text-transform: none;
+}
+.kicker {
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+.rail-title {
+    font: 600 0.6875rem/1 var(--font-body);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.page-head {
+    border-bottom: 0;
+    padding-bottom: 6px;
+}
+
+/* The bar and its navigation are one piece: plain links on the bar, the open page marked by a rule that sits on the bar's own edge. */
+.mast {
+    background: var(--bg);
+    box-shadow: inset 0 -1px 0 var(--line);
+    backdrop-filter: none;
+}
+.tabs {
+    align-self: stretch;
+    padding: 0;
+    gap: 2px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+.tabs a {
+    position: relative;
+    height: auto;
+    align-self: stretch;
+    padding: 0 12px;
+    border-radius: 0;
+    background: none;
+    color: var(--muted);
+}
+.tabs a:hover {
+    background: none;
+    color: var(--text);
+}
+.tabs a.active {
+    background: none;
+    color: var(--text);
+    box-shadow: none;
+}
+.tabs a.active::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+}
+.tabs .count {
+    border-radius: 999px;
+    font-family: var(--font-body);
+}
+.mast-search input {
+    border-radius: var(--r-s);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+.mast-search input:hover {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.mast-search input:focus {
+    background: var(--surface);
+    box-shadow:
+        inset 0 0 0 1.5px var(--accent),
+        0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.mast-search kbd {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--line);
+    border-radius: 4px;
+}
+.usermenu-trigger {
+    border-radius: var(--r-s);
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+.usermenu-trigger:hover,
+.usermenu-trigger[aria-expanded='true'] {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.usermenu .avatar {
+    border-radius: 50%;
+}
+.theme-toggle {
+    border-radius: var(--r-s);
+    box-shadow: inset 0 0 0 1px var(--line);
+    background: none;
+}
+
+/* The category index: a column of its own with one hairline, rows with a bar for the open one, one fine guide line per level. */
+.rail {
+    box-shadow: inset -1px 0 0 var(--line);
+    background: none;
+    border-radius: 0;
+}
+.room {
+    position: relative;
+    border-radius: 6px;
+}
+.room:hover {
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.room.active {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    box-shadow: none;
+    font-weight: 650;
+}
+.room.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+.room .n {
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+.room.active .n {
+    color: var(--text);
+}
+.tunnel {
+    margin-left: 14px;
+    padding-left: 6px;
+    border-left: 1px solid var(--line);
+}
+
+/* Buttons are rectangles with a small radius; filled for the one main action, outlined for the rest. */
+.btn {
+    border-radius: var(--r-s);
+    min-height: 36px;
+    padding: 0 14px;
+    letter-spacing: 0;
+    box-shadow: none;
+}
+.btn.sm {
+    min-height: 32px;
+    padding: 0 12px;
+}
+.btn.ghost {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.btn.ghost:hover:not(:disabled) {
+    filter: none;
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.btn:active:not(:disabled) {
+    box-shadow: none;
+}
+.chip {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 11%, transparent);
+    box-shadow: none;
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+.chips .chip {
+    background: var(--surface-2);
+}
+.kinds button {
+    border: 0;
+    border-radius: var(--r-s);
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--line);
+    min-height: 32px;
+}
+.kinds button:hover {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.kinds button[aria-pressed='true'] {
+    background: var(--text);
+    box-shadow: none;
+}
+.pill,
+.segmented {
+    box-shadow: inset 0 0 0 1px var(--line);
+    background: none;
+}
+.segmented button {
+    border-radius: 5px;
+}
+.segmented button[aria-checked='true'] {
+    background: var(--surface-2);
+    box-shadow: none;
+}
+.searchbar .input,
+select,
+select.input {
+    border-radius: var(--r-s);
+}
+.gate-card2 .input,
+.gate-card2 .btn:not(.ghost),
+.gate-card2 .provider {
+    border-radius: var(--r-s);
+}
+.gate-card2 .input {
+    padding: 0 14px;
+}
+
+/* Dropping files is a secondary action once there are files, so it is one quiet line, not a block. */
+.hole {
+    border: 1px dashed color-mix(in srgb, var(--line-strong) 55%, transparent);
+    border-radius: var(--r-s);
+    background: none;
+    padding: 8px 14px;
+    transition:
+        border-color var(--dur) var(--ease),
+        background var(--dur) var(--ease);
+}
+.hole strong {
+    font-size: 0.8125rem;
+}
+.hole,
+.hole span {
+    font-size: 0.8125rem;
+}
+.hole:hover,
+.hole.over {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    box-shadow: none;
+}
+
+/* Pictures keep their own colours and sit flat on the page with a hairline edge; the one that is hovered zooms inside its frame. */
+.acc {
+    display: none;
+}
+.card {
+    gap: 8px;
+}
+.card.lead,
+.card-slot.lead {
+    grid-column: auto;
+    grid-row: auto;
+}
+.card.lead .thumb {
+    aspect-ratio: 1;
+    height: auto;
+}
+.thumb {
+    border-radius: var(--r);
+    box-shadow: none;
+}
+.thumb img,
+html[data-theme='dark'] .thumb img {
+    filter: none;
+    transition: transform 300ms var(--ease);
+}
+.thumb::after,
+html[data-theme='dark'] .thumb::after {
+    display: none;
+}
+.card:hover .thumb img,
+.card:focus-visible .thumb img {
+    transform: scale(1.035);
+}
+.card.sel {
+    outline: 0;
+}
+.card.sel .thumb {
+    box-shadow:
+        0 0 0 2px var(--bg),
+        0 0 0 4px var(--accent);
+}
+.card .fname {
+    font-weight: 600;
+}
+.card .meta {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+.panel {
+    border-radius: var(--r-l);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+    .card:hover .thumb img {
+        transform: none;
+    }
+}
+
+/* Phones: the tab bar sits at the bottom with one hairline, the open page marked by a bar on its top edge. */
+@media (max-width: 880px) {
+    .tabs {
+        background: var(--bg);
+        border-radius: 0;
+        box-shadow: inset 0 1px 0 var(--line);
+    }
+    .tabs a {
+        height: auto;
+    }
+    .tabs a.active::after {
+        display: none;
+    }
+    .tabs a.active::before {
+        top: -1px;
+        bottom: auto;
+        left: 22%;
+        right: 22%;
+        height: 2px;
+        z-index: auto;
+        border-radius: 0;
+        background: var(--accent);
+    }
+}
+
+/* ---- interface details ---- */
+h1,
+h2,
+.page-head p {
+    text-wrap: balance;
+}
+p {
+    text-wrap: pretty;
+}
+button,
+a,
+.card,
+.room,
+select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+/* A pressed control gives a little (0.96, never below 0.95); transitions list their properties instead of "all". */
+.btn,
+.tool,
+.kinds button,
+.tabs a {
+    transition-property: transform, background-color, color, box-shadow, filter;
+    transition-duration: var(--dur);
+    transition-timing-function: var(--ease);
+}
+.btn:active:not(:disabled),
+.kinds button:active,
+.tool:active {
+    transform: scale(0.96);
+}
+/* Pictures get a pure black or white 10% edge so they sit on the soft surface without bleeding into it. */
+.thumb img {
+    outline: 1px solid oklch(0 0 0 / 0.1);
+    outline-offset: -1px;
+}
+html[data-theme='dark'] .thumb img {
+    outline-color: oklch(1 0 0 / 0.1);
+}
+/* Small round controls keep a 40px hit area even when they look smaller. */
+.tool {
+    position: relative;
+}
+.tool::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+}
+select,
+select.input {
+    background-color: var(--surface);
+    color: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+    .btn:active:not(:disabled),
+    .kinds button:active,
+    .tool:active {
+        transform: none;
+    }
+}
+.modal-bg {
+    background: color-mix(in srgb, #2b2118 38%, transparent);
+    backdrop-filter: blur(6px);
+    overscroll-behavior: contain;
+}
+.modal {
+    border-radius: var(--r-l);
+    overscroll-behavior: contain;
+}
+
+/* Bulk select (components/FileCard.tsx): the file number above the picture is gone, so the tick sits on the picture's corner. */
+.card-slot.lead {
+    grid-column: auto;
+    grid-row: auto;
+}
+.card-pick {
+    top: 10px;
+    left: 10px;
+    width: 24px;
+    height: 24px;
+}
+.card-slot.picked .thumb {
+    outline: 0;
+    box-shadow:
+        0 0 0 2px var(--bg),
+        0 0 0 4px var(--accent);
+}
+.drag-tag {
+    border-radius: var(--r-s);
+    box-shadow: var(--pop);
+}
+input[type='checkbox'],
+input[type='radio'] {
+    accent-color: var(--accent);
+}
+/* The sign-in heading is small for the display cut: a lower optical size keeps its letters apart. */
+.gate-card2 h1 {
+    letter-spacing: 0;
+    font-variation-settings:
+        'opsz' 48,
+        'SOFT' 0,
+        'WONK' 0;
+}
+
+/* ---- public demo: a small simulation of the sorter, no account needed ---- */
+.demo {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px clamp(16px, 3vw, 44px) 80px;
+}
+.demo-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+    margin-bottom: 32px;
+}
+.demo-head h1 {
+    margin: 0 0 12px;
+    font-size: clamp(2rem, 1rem + 3vw, 3.2rem);
+    line-height: 1.05;
+}
+.demo-lead {
+    max-width: 62ch;
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--muted);
+}
+.demo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.demo-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+}
+@media (min-width: 860px) {
+    .demo-grid {
+        grid-template-columns: 220px minmax(0, 1fr);
+    }
+}
+.demo-tree h2 {
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+}
+.demo-tree ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.demo-tree li {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+}
+.demo-tree li.sep {
+    margin-top: 12px;
+    border-top: 1px solid var(--line);
+}
+.demo-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.demo-bar p {
+    margin: 0;
+}
+.demo-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.demo-tile {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 12px;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--line);
+    transition: box-shadow 200ms var(--ease);
+}
+.demo-tile.filed {
+    box-shadow: inset 0 0 0 1.5px var(--live);
+}
+.demo-tile.review {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.demo-pic {
+    display: grid;
+    place-items: end start;
+    aspect-ratio: 4 / 3;
+    padding: 10px;
+    border-radius: calc(var(--r) - 4px);
+    background: linear-gradient(135deg, hsl(var(--h) 38% 36%), hsl(calc(var(--h) + 40) 42% 22%));
+    color: #fff;
+    font-weight: 600;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+.demo-state {
+    margin: 4px 0 0;
+    font-weight: 600;
+}
+.demo-why {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--muted);
+}
+.demo-move {
+    display: grid;
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 0.875rem;
+    color: var(--muted);
+}
+.demo-move select {
+    min-height: 40px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--r-s);
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1.5px var(--line);
+    font: inherit;
+}
+.demo-note {
+    max-width: 62ch;
+    margin: 22px 0 0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+    .demo-tile {
+        transition: none;
+    }
+}
