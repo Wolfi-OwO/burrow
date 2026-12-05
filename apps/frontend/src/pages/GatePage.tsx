@@ -74,20 +74,6 @@ export function GatePage(): ReactNode {
 
     return (
         <div className="gate-split">
-            <aside className="gate-art" aria-label="About burrow">
-                <GateArt />
-                <div className="claim">
-                    <div className="row" style={{ gap: 10 }}>
-                        <Mark size={40} />
-                        <strong className="claim-name">burrow</strong>
-                    </div>
-                    <h2 style={{ marginTop: 18 }}>Your files, sorted while you sleep.</h2>
-                    <p>
-                        A private drive. You dig the rooms, an AI model on your own server files
-                        things into them.
-                    </p>
-                </div>
-            </aside>
             <main className="gate-pane">
                 <ThemeToggle className="gate-theme" />
                 <div className="gate-card2">
@@ -208,6 +194,21 @@ export function GatePage(): ReactNode {
                     </button>
                 </div>
             </main>
+            {/* After the form in the source, so a screen reader meets the page heading first; CSS `order` puts it back on the left. */}
+            <aside className="gate-art" aria-label="About burrow">
+                <GateArt />
+                <div className="claim">
+                    <div className="row" style={{ gap: 10 }}>
+                        <Mark size={40} />
+                        <strong className="claim-name">burrow</strong>
+                    </div>
+                    <h2 style={{ marginTop: 18 }}>Your files, sorted while you sleep.</h2>
+                    <p>
+                        A private drive. You dig the rooms, an AI model on your own server files
+                        things into them.
+                    </p>
+                </div>
+            </aside>
         </div>
     );
 }

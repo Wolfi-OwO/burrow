@@ -211,14 +211,13 @@ describe('importing a link into the drive', () => {
                 name: string;
                 categoryId: number | null;
             }[];
-            const found = files.find((f) => f.name === 'table.csv');
-            if (found) {
-                assert.equal(found.categoryId, folder);
-                return;
-            }
+            // The file is stored first and filed into the folder in a second step, so it can be listed for a moment
+            // without its folder: wait for the final state instead of judging the first sighting.
+            const found = files.find((f) => f.name === 'table.csv' && f.categoryId === folder);
+            if (found) return;
             await new Promise((resolve) => setTimeout(resolve, 100));
         }
-        assert.fail('the imported file never showed up');
+        assert.fail('the imported file never landed in the chosen folder');
     });
 
     it('unpacks a zip from a link like an uploaded one', async () => {
