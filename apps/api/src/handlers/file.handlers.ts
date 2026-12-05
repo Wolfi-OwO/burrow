@@ -85,12 +85,8 @@ export async function ingest(
         staged.size,
         staged.name,
         staged.mime,
+        categoryId,
     );
-    if (categoryId !== null) {
-        await fileRepository.setCategory(userId, result.file.id, categoryId);
-        result.file.categoryId = categoryId;
-        result.file.status = 'sorted';
-    }
     res.status(201).json({ file: result.file, deduplicated: result.deduplicated });
 }
 

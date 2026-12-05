@@ -9,7 +9,6 @@ import { publish } from '../lib/events.ts';
 import { logger } from '../lib/logger.ts';
 import { checkTarget, downloadTo, LinkRefused, nameFromResponse } from '../lib/safe-fetch.ts';
 import { categoryRepository } from '../repository/category.repository.ts';
-import { fileRepository } from '../repository/file.repository.ts';
 import { storageService } from './storage-service.ts';
 import { fileService } from './file-service.ts';
 
@@ -65,9 +64,14 @@ async function run(
             });
             return;
         }
-        const result = await fileService.upload(userId, got.path, got.size, name, got.mime);
-        if (categoryId !== null)
-            await fileRepository.setCategory(userId, result.file.id, categoryId);
+        const result = await fileService.upload(
+            userId,
+            got.path,
+            got.size,
+            name,
+            got.mime,
+            categoryId,
+        );
         publish(userId, {
             type: 'import.done',
             data: { job, name, duplicate: result.deduplicated },
