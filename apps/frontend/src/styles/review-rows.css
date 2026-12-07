@@ -29,11 +29,7 @@
     display: grid;
     place-items: center;
     padding: 24px;
-    background: radial-gradient(
-        120% 90% at 20% 0%,
-        color-mix(in srgb, var(--accent) 18%, var(--bg)),
-        var(--bg) 60%
-    );
+    background: var(--bg);
 }
 .gate-card {
     width: min(420px, 100%);
