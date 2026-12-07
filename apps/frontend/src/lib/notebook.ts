@@ -10,7 +10,8 @@ interface Cell {
     }[];
 }
 
-const join = (v: string | string[] | undefined): string => (Array.isArray(v) ? v.join('') : (v ?? ''));
+const join = (v: string | string[] | undefined): string =>
+    Array.isArray(v) ? v.join('') : (v ?? '');
 const esc = (s: string): string =>
     s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -30,7 +31,10 @@ export async function notebookHtml(json: string): Promise<string> {
             const png = join(o.data?.['image/png']).replace(/\s/g, '');
             if (png) parts.push(`<img alt="Cell output" src="data:image/png;base64,${png}">`);
             else {
-                const text = join(o.text) || join(o.data?.['text/plain']) || (o.ename ? `${o.ename}: ${o.evalue ?? ''}` : '');
+                const text =
+                    join(o.text) ||
+                    join(o.data?.['text/plain']) ||
+                    (o.ename ? `${o.ename}: ${o.evalue ?? ''}` : '');
                 if (text) parts.push(`<pre class="muted"><code>${esc(text)}</code></pre>`);
             }
         }

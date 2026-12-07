@@ -25,7 +25,9 @@ const tar = (): Uint8Array => {
 
 describe('listTar', () => {
     it('lists files, skips directories', async () => {
-        assert.deepEqual(await listTar(new Blob([tar()]), false), [{ name: 'docs/a.txt', size: 5 }]);
+        assert.deepEqual(await listTar(new Blob([tar()]), false), [
+            { name: 'docs/a.txt', size: 5 },
+        ]);
     });
     it('reads gzipped archives', async () => {
         assert.equal((await listTar(new Blob([gzipSync(tar())]), true)).length, 1);
@@ -37,7 +39,11 @@ describe('notebookHtml', () => {
         const nb = JSON.stringify({
             cells: [
                 { cell_type: 'markdown', source: ['# Title'] },
-                { cell_type: 'code', source: ['a < b'], outputs: [{ output_type: 'stream', text: ['ok'] }] },
+                {
+                    cell_type: 'code',
+                    source: ['a < b'],
+                    outputs: [{ output_type: 'stream', text: ['ok'] }],
+                },
             ],
         });
         const html = await notebookHtml(nb);

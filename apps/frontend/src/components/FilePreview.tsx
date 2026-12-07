@@ -181,11 +181,17 @@ async function load(path: string, name: string, mime: string, kind: Kind): Promi
             ]);
             if (blob.size > TEXT_LIMIT * 8)
                 return { kind: 'none', reason: 'This notebook is too large to preview.' };
-            return { kind: 'html', html: DOMPurify.sanitize(await notebookHtml(await blob.text())) };
+            return {
+                kind: 'html',
+                html: DOMPurify.sanitize(await notebookHtml(await blob.text())),
+            };
         }
         case 'tar': {
             const { listTar } = await import('../lib/tar-list.ts');
-            return { kind: 'list', entries: await listTar(blob, !name.toLowerCase().endsWith('.tar')) };
+            return {
+                kind: 'list',
+                entries: await listTar(blob, !name.toLowerCase().endsWith('.tar')),
+            };
         }
         case 'code': {
             const [{ default: hljs }, { default: DOMPurify }] = await Promise.all([
