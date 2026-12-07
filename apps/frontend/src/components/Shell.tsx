@@ -127,7 +127,7 @@ export function Shell(): ReactNode {
                             />
                         </div>
                     </aside>
-                    <main className="main">
+                    <main id="main" className="main">
                         <SortBar />
                         <DuplicateBar />
                         <Outlet />

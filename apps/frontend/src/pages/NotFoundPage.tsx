@@ -39,7 +39,7 @@ export function NotFoundPage(): ReactNode {
                     burrow
                 </Link>
             </header>
-            <main className="prose not-found">
+            <main id="main" className="prose not-found">
                 <EmptyBurrow />
                 <div>
                     <p className="not-found-code">404</p>

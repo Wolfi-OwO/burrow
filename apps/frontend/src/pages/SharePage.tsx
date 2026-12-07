@@ -78,7 +78,7 @@ export function SharePage(): ReactNode {
                     </span>
                 ) : null}
             </header>
-            <main className="share-main">
+            <main id="main" className="share-main">
                 {page.isLoading ? (
                     <p className="muted">
                         <Spinner /> Opening the link
