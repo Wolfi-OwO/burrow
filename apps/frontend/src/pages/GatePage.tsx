@@ -1,10 +1,10 @@
+import { Settle } from '@lucasmarkes/hairline/react';
 import { useQuery } from '@tanstack/react-query';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { BrandIcon } from '../components/BrandIcon.tsx';
-import { GateArt } from '../components/GateArt.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { Mark } from '../components/Masthead.tsx';
 import { Spinner } from '../components/ui.tsx';
@@ -196,7 +196,6 @@ export function GatePage(): ReactNode {
             </main>
             {/* After the form in the source, so a screen reader meets the page heading first; CSS `order` puts it back on the left. */}
             <aside className="gate-art" aria-label="About burrow">
-                <GateArt />
                 <div className="claim">
                     <div className="row" style={{ gap: 10 }}>
                         <Mark size={40} />
@@ -207,6 +206,13 @@ export function GatePage(): ReactNode {
                         A private drive. You dig the rooms, an AI model on your own server files
                         things into them.
                     </p>
+                </div>
+                {/* Crooked file tiles slide into a tree as the pointer comes near: the sorter, drawn. It plays by itself until a hand arrives. */}
+                <div className="gate-figure">
+                    <Settle
+                        play
+                        label="File tiles lying crooked, then sliding into an ordered tree"
+                    />
                 </div>
             </aside>
         </div>
