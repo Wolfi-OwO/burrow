@@ -334,12 +334,11 @@ html[data-theme='dark'] .theme-toggle .sun {
     }
 }
 .not-found-art {
-    width: 160px;
-    height: auto;
+    width: 220px;
 }
 @media (min-width: 640px) {
     .not-found-art {
-        width: 200px;
+        width: 280px;
     }
 }
 .not-found-code {
