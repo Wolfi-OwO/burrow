@@ -68,6 +68,8 @@ function Session(): ReactNode {
             ) : null}
             {/* A signed-out visitor who opens a private page (a bookmarked /search) is sent to sign in; an address
                 that is no page at all says so, for both. */}
+            {/* The root is a page too: a signed-out visitor lands on sign-in, not on "page not found". */}
+            {user ? null : <Route path="/" element={<Navigate to="/login" replace />} />}
             {user
                 ? null
                 : PRIVATE_PATHS.map((path) => (
