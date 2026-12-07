@@ -28,6 +28,7 @@ import { publicShareRouter, shareRouter } from './routes/share.routes.ts';
 import { versionRouter } from './routes/version.routes.ts';
 import { startUploadSweep } from './lib/chunked-upload.ts';
 import { schedulerService } from './services/scheduler-service.ts';
+import { isKnownRoute } from './lib/known-routes.ts';
 
 /**
  * The one startup file: it configures the app at module scope and only listens when run directly, so a test
@@ -112,6 +113,17 @@ const frontendDist = join(dirname(fileURLToPath(import.meta.url)), '..', 'public
 const API_PREFIXES = ['/api', '/health', '/livez', '/readyz', '/metrics'];
 if (existsSync(frontendDist)) {
     app.use(express.static(frontendDist, staticCache(frontendDist)));
+    // RFC 9116. express.static skips dot-directories, and a path with an extension never reaches the fallback below,
+    // so this one file is served by hand.
+    app.get('/.well-known/security.txt', (_req, res, next) => {
+        res.type('text/plain').sendFile(
+            join(frontendDist, '.well-known', 'security.txt'),
+            { dotfiles: 'allow' },
+            (error) => {
+                if (error) next();
+            },
+        );
+    });
     app.get(/.*/, (req, res, next) => {
         // A path with a file extension is an asset, not a client route: a missing one must be a 404, not an HTML
         // page that a stale cache would then try to run as a script.
@@ -122,7 +134,11 @@ if (existsSync(frontendDist)) {
             next();
             return;
         }
-        res.set('Cache-Control', REVALIDATE).sendFile(join(frontendDist, 'index.html'));
+        // Only the paths the app has a page for are a 200. A made-up address gets the same shell with a 404, so
+        // crawlers drop it and the client renders its not-found page.
+        res.status(isKnownRoute(req.path) ? 200 : 404)
+            .set('Cache-Control', REVALIDATE)
+            .sendFile(join(frontendDist, 'index.html'));
     });
 }
 
