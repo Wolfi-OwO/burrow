@@ -407,7 +407,7 @@ html[data-theme='dark'] .theme-toggle .sun {
     margin: 0 0 6px;
     font-family: var(--font-mono);
     font-size: 0.8125rem;
-    color: var(--text-muted, var(--line-strong));
+    color: var(--muted);
 }
 .not-found .btn {
     text-decoration: none;

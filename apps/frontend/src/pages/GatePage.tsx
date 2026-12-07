@@ -74,7 +74,7 @@ export function GatePage(): ReactNode {
 
     return (
         <div className="gate-split">
-            <main className="gate-pane">
+            <main id="main" className="gate-pane">
                 <ThemeToggle className="gate-theme" />
                 <div className="gate-card2">
                     <div>

@@ -168,7 +168,7 @@ export function DemoPage(): ReactNode {
     };
 
     return (
-        <main className="demo">
+        <main id="main" className="demo">
             <header className="demo-head">
                 <div>
                     <p className="kicker">Demo</p>

@@ -56,7 +56,7 @@ export function LegalPage({ doc }: { doc: LegalDocument }): ReactNode {
                     </Link>
                 </nav>
             </header>
-            <main className="prose" dangerouslySetInnerHTML={{ __html: html[doc] }} />
+            <main id="main" className="prose" dangerouslySetInnerHTML={{ __html: html[doc] }} />
         </div>
     );
 }
