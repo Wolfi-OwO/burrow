@@ -36,6 +36,8 @@ type Kind =
     | 'zip'
     | 'geo'
     | 'markdown'
+    | 'notebook'
+    | 'tar'
     | 'code'
     | 'audio'
     | 'video'
@@ -55,6 +57,8 @@ export function kindOf(name: string, mime: string): Kind {
     if (/\.(csv|tsv)$/.test(n)) return 'csv';
     if (/\.(gpx|tcx|kml|geojson)$/.test(n)) return 'geo';
     if (/\.(md|markdown)$/.test(n)) return 'markdown';
+    if (n.endsWith('.ipynb')) return 'notebook';
+    if (/\.(tar|tgz|tar\.gz)$/.test(n)) return 'tar';
     if (n.endsWith('.zip') || mime === 'application/zip') return 'zip';
     if (mime.startsWith('audio/')) return 'audio';
     if (mime.startsWith('video/')) return 'video';
@@ -169,6 +173,25 @@ async function load(path: string, name: string, mime: string, kind: Kind): Promi
             ]);
             const text = await blob.slice(0, TEXT_LIMIT).text();
             return { kind: 'html', html: DOMPurify.sanitize(await marked.parse(text)) };
+        }
+        case 'notebook': {
+            const [{ notebookHtml }, { default: DOMPurify }] = await Promise.all([
+                import('../lib/notebook.ts'),
+                import('dompurify'),
+            ]);
+            if (blob.size > TEXT_LIMIT * 8)
+                return { kind: 'none', reason: 'This notebook is too large to preview.' };
+            return {
+                kind: 'html',
+                html: DOMPurify.sanitize(await notebookHtml(await blob.text())),
+            };
+        }
+        case 'tar': {
+            const { listTar } = await import('../lib/tar-list.ts');
+            return {
+                kind: 'list',
+                entries: await listTar(blob, !name.toLowerCase().endsWith('.tar')),
+            };
         }
         case 'code': {
             const [{ default: hljs }, { default: DOMPurify }] = await Promise.all([
