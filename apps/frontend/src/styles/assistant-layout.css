@@ -380,3 +380,35 @@ html[data-theme='dark'] .theme-toggle .sun {
     border-top: 1px solid var(--line);
     padding: 0 16px env(safe-area-inset-bottom);
 }
+
+/* Not-found page: the empty burrow beside the text on wide screens, stacked above it on narrow ones. */
+.not-found {
+    display: grid;
+    gap: 24px;
+    align-items: center;
+    justify-items: start;
+}
+@media (min-width: 640px) {
+    .not-found {
+        grid-template-columns: 200px 1fr;
+        gap: 40px;
+    }
+}
+.not-found-art {
+    width: 160px;
+    height: auto;
+}
+@media (min-width: 640px) {
+    .not-found-art {
+        width: 200px;
+    }
+}
+.not-found-code {
+    margin: 0 0 6px;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    color: var(--text-muted, var(--line-strong));
+}
+.not-found .btn {
+    text-decoration: none;
+}
