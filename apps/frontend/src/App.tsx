@@ -11,6 +11,7 @@ import { DrivePage } from './pages/DrivePage.tsx';
 import { DuplicatesPage } from './pages/DuplicatesPage.tsx';
 import { GatePage } from './pages/GatePage.tsx';
 import { LegalPage } from './pages/LegalPage.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { OAuthCallbackPage } from './pages/OAuthCallbackPage.tsx';
 import { ProfilePage } from './pages/ProfilePage.tsx';
 import { SharePage } from './pages/SharePage.tsx';
@@ -35,6 +36,9 @@ export function App(): ReactNode {
         </>
     );
 }
+
+/** The pages inside <Shell />, the private drive. Kept in step with the routes below by tests/known-routes.test.ts. */
+const PRIVATE_PATHS = ['/search', '/review', '/assistant', '/duplicates', '/shared', '/profile'];
 
 /** Everything that needs to know whether someone is signed in. */
 function Session(): ReactNode {
@@ -62,7 +66,14 @@ function Session(): ReactNode {
                     <Route path="profile" element={<ProfilePage />} />
                 </Route>
             ) : null}
-            <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
+            {/* A signed-out visitor who opens a private page (a bookmarked /search) is sent to sign in; an address
+                that is no page at all says so, for both. */}
+            {user
+                ? null
+                : PRIVATE_PATHS.map((path) => (
+                      <Route key={path} path={path} element={<Navigate to="/login" replace />} />
+                  ))}
+            <Route path="*" element={<NotFoundPage />} />
         </Routes>
     );
 }

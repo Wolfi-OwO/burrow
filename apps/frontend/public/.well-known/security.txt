@@ -1,0 +1,6 @@
+Contact: mailto:koflerphillip@gmail.com
+Contact: https://github.com/Wolfi-OwO/burrow/security/advisories/new
+Expires: 2027-12-07T00:00:00.000Z
+Preferred-Languages: en, de
+Canonical: https://burrow.woofi-developments.at/.well-known/security.txt
+Policy: https://github.com/Wolfi-OwO/burrow/blob/main/SECURITY.md
