@@ -412,3 +412,7 @@ html[data-theme='dark'] .theme-toggle .sun {
 .not-found .btn {
     text-decoration: none;
 }
+/* .prose a paints links in the accent, which on the filled button is accent text on an accent fill. */
+.not-found .btn:not(.ghost) {
+    color: var(--on-accent);
+}

@@ -16,9 +16,9 @@ function EmptyBurrow(): ReactNode {
             />
             <ellipse
                 cx="80"
-                cy="94"
-                rx="42"
-                ry="14"
+                cy="108"
+                rx="60"
+                ry="9"
                 fill="none"
                 stroke="var(--line-strong)"
                 strokeWidth="2"
