@@ -105,30 +105,28 @@ a.btn {
     order: -1;
     position: relative;
     overflow: hidden;
-    container-type: size;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(8px, 3vh, 32px);
+    padding: clamp(24px, 6vh, 64px) clamp(24px, 5vw, 64px) clamp(16px, 4vh, 40px);
     background: var(--surface-2);
     box-shadow: inset -1px 0 0 var(--line);
 }
-.gate-art svg.cross {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-}
 .gate-art .claim {
-    position: absolute;
-    left: clamp(24px, 5vw, 64px);
-    right: clamp(24px, 5vw, 64px);
-    top: clamp(24px, 6vh, 64px);
-    /* Never wider than just over half the panel, so the text stays clear of the sun in the wide scene. */
-    max-width: min(420px, 55%);
+    max-width: 440px;
 }
 .gate-art .claim h2 {
+    text-wrap: balance;
     font-size: clamp(1.4rem, 2.6vw, 2rem);
 }
 .gate-art .claim p {
     color: color-mix(in srgb, var(--text) 78%, transparent);
     margin-top: 8px;
+}
+.gate-figure {
+    align-self: center;
+    justify-self: center;
+    width: min(100%, 640px, 78vh);
 }
 .gate-pane {
     overflow-y: auto;
@@ -254,30 +252,6 @@ a.btn {
 .legal-links {
     justify-content: center;
 }
-@keyframes drift {
-    0% {
-        offset-distance: 0%;
-        opacity: 0;
-    }
-    8% {
-        opacity: 1;
-    }
-    92% {
-        opacity: 1;
-    }
-    100% {
-        offset-distance: 100%;
-        opacity: 0;
-    }
-}
-.file-chip {
-    fill: var(--surface);
-    stroke: var(--line);
-}
-.drift {
-    offset-rotate: 0deg;
-    animation: drift 9s linear infinite;
-}
 .claim-name {
     font: 650 1.4rem var(--font-display);
 }
@@ -285,48 +259,13 @@ a.btn {
     display: flex;
     align-items: center;
 }
-.gate-art svg.cross-phone {
-    display: none;
-}
 @media (max-width: 860px) {
     .gate-split {
         height: auto;
         grid-template-columns: 1fr;
     }
-    /* On a phone the portrait scene replaces the wide one; the headline sits in the sky, the burrow fills the rest. */
     .gate-art {
-        height: 520px;
         min-height: 0;
-    }
-}
-/* The scene is chosen by the shape of the panel, not the width of the window: a panel of roughly phone proportions gets the
-   portrait scene (headline in the sky, the burrow below it); anything wider or very tall gets the wide scene, which is
-   always shown whole. Cropping a scene to fit made rooms fall off the edge on tablets and short windows. */
-@container (min-aspect-ratio: 3/5) and (max-aspect-ratio: 17/20) {
-    .gate-art svg.cross-desktop {
-        display: none;
-    }
-    .gate-art svg.cross-phone {
-        display: block;
-    }
-    .gate-art .claim {
-        left: 20px;
-        right: 20px;
-        top: 18px;
-        max-width: none;
-    }
-    .gate-art .claim h2 {
-        font-size: 1.55rem;
-        max-width: 15ch;
-    }
-    .gate-art .claim p {
-        max-width: 24ch;
-        font-size: 0.9rem;
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .drift {
-        animation: none;
     }
 }
 
@@ -395,12 +334,11 @@ html[data-theme='dark'] .theme-toggle .sun {
     }
 }
 .not-found-art {
-    width: 160px;
-    height: auto;
+    width: 220px;
 }
 @media (min-width: 640px) {
     .not-found-art {
-        width: 200px;
+        width: 280px;
     }
 }
 .not-found-code {
