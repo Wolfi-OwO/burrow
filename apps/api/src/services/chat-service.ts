@@ -16,7 +16,7 @@ import { HISTORY, TURN_SCHEMA, systemPrompt } from './chat-prompt.ts';
 import type { DriveSummary } from './chat-prompt.ts';
 import { execute, perform } from './chat-actions.ts';
 import type { RawAction } from './chat-actions.ts';
-import { acquire, release } from './chat-queue.ts';
+import { acquire } from './chat-queue.ts';
 
 /** What the page is told while an answer is being made. */
 export type ChatEvent =
@@ -195,7 +195,8 @@ export const chatService = {
             }
         }
 
-        await acquire((position) => emit({ type: 'queued', position }), signal);
+        // Which place in the line is not known across replicas; the page only needs to know it has to wait.
+        const release = await acquire(() => emit({ type: 'queued', position: 1 }), signal);
         try {
             const pool = await categoryRepository.listAll(userId);
             const hints = await chatRepository.hintsByCategory(userId);
@@ -250,7 +251,7 @@ export const chatService = {
             );
             emit({ type: 'done', message });
         } finally {
-            release();
+            await release();
         }
     },
 };

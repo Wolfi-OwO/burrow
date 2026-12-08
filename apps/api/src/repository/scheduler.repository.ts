@@ -18,9 +18,44 @@ export const schedulerRepository = {
     /** Writes down that a "Sort now" run is going, over `total` files, so a restart can resume it. */
     async beginRun(total: number, db: Queryable = getPool()): Promise<void> {
         await db.query(
-            'UPDATE scheduler_state SET run_active = true, run_total = $1, run_started_at = now() WHERE id = 1',
+            'UPDATE scheduler_state SET run_active = true, run_total = $1, run_done = 0, run_started_at = now() WHERE id = 1',
             [total],
         );
+    },
+
+    /** Writes down how many files the current run has decided, for whichever replica is asked about it. */
+    async setProgress(done: number, db: Queryable = getPool()): Promise<void> {
+        await db.query('UPDATE scheduler_state SET run_done = $1 WHERE id = 1', [done]);
+    },
+
+    /** @returns The run as the status page shows it, read from the database so every replica agrees. */
+    async progress(db: Queryable = getPool()): Promise<{
+        running: boolean;
+        total: number;
+        done: number;
+        startedAt: string | null;
+    }> {
+        const { rows } = await db.query(
+            'SELECT run_active, run_total, run_done, run_started_at FROM scheduler_state WHERE id = 1',
+        );
+        const row = rows[0];
+        return {
+            running: row?.run_active === true,
+            total: Number(row?.run_total ?? 0),
+            done: Number(row?.run_done ?? 0),
+            startedAt: row?.run_started_at ? (row.run_started_at as Date).toISOString() : null,
+        };
+    },
+
+    /** @returns Whether some replica holds the scheduler lock right now, i.e. a run is really going. */
+    async lockHeld(db: Queryable = getPool()): Promise<boolean> {
+        const { rows } = await db.query(
+            `SELECT EXISTS (SELECT 1 FROM pg_locks
+                            WHERE locktype = 'advisory' AND granted AND objsubid = 1
+                              AND classid = ($1::bigint >> 32)::oid AND objid = ($1::bigint & 4294967295)::oid) AS held`,
+            [SCHEDULER_LOCK_KEY],
+        );
+        return rows[0]?.held === true;
     },
 
     async endRun(db: Queryable = getPool()): Promise<void> {

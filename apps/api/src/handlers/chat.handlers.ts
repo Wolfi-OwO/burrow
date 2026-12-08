@@ -1,19 +1,20 @@
 import type { Request } from 'express';
 
 import { asyncHandler } from '../lib/errors.ts';
+import { isHeld, tryLock } from '../lib/cluster.ts';
 import { logger } from '../lib/logger.ts';
 import { publish } from '../lib/events.ts';
 import { chatService } from '../services/chat-service.ts';
 
 const uid = (req: Request): string => (req.user as { sub: string }).sub;
 
-/** Accounts whose assistant is answering right now, so a page opened mid-answer knows to wait for it. */
-const working = new Set<string>();
+/** The lock that says an account's assistant is answering right now, on any replica, so a page opened mid-answer waits. */
+const workingLock = (userId: string): string => `chat:working:${userId}`;
 
 export const state = asyncHandler(async (req, res) => {
     res.json({
         ...(await chatService.status()),
-        working: working.has(uid(req)),
+        working: await isHeld(workingLock(uid(req))),
         messages: await chatService.history(uid(req)),
     });
 });
@@ -32,7 +33,7 @@ export const send = asyncHandler(async (req, res) => {
     const { message } = req.body as { message: string };
     const stop = new AbortController();
     const userId = uid(req);
-    working.add(userId);
+    const stopWorking = await tryLock(workingLock(userId));
     res.status(200).set({
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
@@ -56,7 +57,7 @@ export const send = asyncHandler(async (req, res) => {
                     : 'The assistant could not answer. Try again in a moment.',
         });
     } finally {
-        working.delete(userId);
+        await stopWorking?.();
     }
     res.end();
 });

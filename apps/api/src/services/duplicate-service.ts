@@ -1,3 +1,4 @@
+import { tryLock } from '../lib/cluster.ts';
 import { config } from '../config/index.ts';
 import { publish } from '../lib/events.ts';
 import { logger } from '../lib/logger.ts';
@@ -55,8 +56,6 @@ function announceChecked(owners: string[]): void {
     for (const userId of owners) publish(userId, { type: 'duplicates.checked', data: {} });
 }
 
-/** Accounts with a cleanup loop running in this process, so one account never has two. */
-const cleaning = new Set<string>();
 const PERSIST_EVERY = 10;
 const EVENT_EVERY_MS = 250;
 
@@ -73,8 +72,9 @@ export interface CleanStatus {
  * start again after a restart: the groups are looked at again, so what is already gone is not counted twice.
  */
 async function runClean(userId: string, mode: DuplicateMode, total: number): Promise<void> {
-    if (cleaning.has(userId)) return;
-    cleaning.add(userId);
+    // One cleanup loop per account across all replicas: a database lock instead of a set in this process.
+    const unlock = await tryLock(`duplicates:clean:${userId}`);
+    if (!unlock) return;
     try {
         const before = await duplicateRepository.cleanRun(userId);
         const todo = (await duplicateService.groups(userId, mode)).flatMap((g) =>
@@ -116,7 +116,7 @@ async function runClean(userId: string, mode: DuplicateMode, total: number): Pro
             data: { done: 0, total, removed: 0, mode, finished: true, failed: true },
         });
     } finally {
-        cleaning.delete(userId);
+        await unlock();
     }
 }
 
