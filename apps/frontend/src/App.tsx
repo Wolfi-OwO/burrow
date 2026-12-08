@@ -6,6 +6,7 @@ import { RouteSeo } from './components/RouteSeo.tsx';
 import { Shell } from './components/Shell.tsx';
 import { Spinner } from './components/ui.tsx';
 import { useAuth } from './lib/auth.tsx';
+import { AdminPage } from './pages/AdminPage.tsx';
 import { DemoPage } from './pages/DemoPage.tsx';
 import { DrivePage } from './pages/DrivePage.tsx';
 import { DuplicatesPage } from './pages/DuplicatesPage.tsx';
@@ -38,7 +39,15 @@ export function App(): ReactNode {
 }
 
 /** The pages inside <Shell />, the private drive. Kept in step with the routes below by tests/known-routes.test.ts. */
-const PRIVATE_PATHS = ['/search', '/review', '/assistant', '/duplicates', '/shared', '/profile'];
+const PRIVATE_PATHS = [
+    '/search',
+    '/review',
+    '/assistant',
+    '/duplicates',
+    '/shared',
+    '/profile',
+    '/admin',
+];
 
 /** Everything that needs to know whether someone is signed in. */
 function Session(): ReactNode {
@@ -64,6 +73,10 @@ function Session(): ReactNode {
                     <Route path="duplicates" element={<DuplicatesPage />} />
                     <Route path="shared" element={<SharesPage />} />
                     <Route path="profile" element={<ProfilePage />} />
+                    <Route
+                        path="admin"
+                        element={user?.role === 'admin' ? <AdminPage /> : <NotFoundPage />}
+                    />
                 </Route>
             ) : null}
             {/* A signed-out visitor who opens a private page (a bookmarked /search) is sent to sign in; an address

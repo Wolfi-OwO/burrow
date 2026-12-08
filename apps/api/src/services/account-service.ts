@@ -9,6 +9,7 @@ import { getPool } from '../database/connection.ts';
 import { blobStore } from '../lib/blob-store.ts';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../lib/errors.ts';
 import { fileRepository } from '../repository/file.repository.ts';
+import type { User } from '../models/user.model.ts';
 import { userRepository } from '../repository/user.repository.ts';
 
 /** One export per account at a time: it reads every stored byte, so parallel runs would only hurt the drive. */
@@ -171,6 +172,13 @@ export const accountService = {
      * @param userId - The signed-in account.
      * @param input - The username repeated as confirmation, and the password for an account that has one.
      */
+    /** An admin removes an account without its password; the caller has already checked who may do that. */
+    async deleteAccountAsAdmin(userId: string): Promise<void> {
+        const user = await userRepository.findById(userId);
+        if (!user) throw new NotFoundError();
+        await purgeUser(user);
+    },
+
     async deleteAccount(
         userId: string,
         input: { username: string; password?: string; legacyPassword?: string },
@@ -192,32 +200,38 @@ export const accountService = {
             if (!proofOk && !typedOk) throw new ForbiddenError('The password is not correct.');
         }
 
-        const hashes = await getPool().transaction(async (tx) => {
-            const { rows } = await tx.query(
-                'SELECT DISTINCT blob_sha256 AS sha FROM files WHERE user_id = $1',
-                [userId],
-            );
-            const found = new Set<string>(rows.map((r: DatabaseRow) => r.sha as string));
-            if (user.avatarSha256) found.add(user.avatarSha256);
-            // Categories reference their parent with ON DELETE RESTRICT, so take them out deepest first.
-            await tx.query('DELETE FROM files WHERE user_id = $1', [userId]);
-            for (;;) {
-                const { rowCount } = await tx.query(
-                    `DELETE FROM categories c WHERE c.user_id = $1
-                       AND NOT EXISTS (SELECT 1 FROM categories k WHERE k.parent_id = c.id)`,
-                    [userId],
-                );
-                if ((rowCount ?? 0) === 0) break;
-            }
-            await userRepository.remove(userId, tx);
-            return [...found];
-        });
-
-        for (const sha256 of hashes) {
-            if ((await fileRepository.blobReferences(sha256)) === 0) {
-                await getPool().query('DELETE FROM blobs WHERE sha256 = $1', [sha256]);
-                await blobStore.remove(sha256);
-            }
-        }
+        await purgeUser(user);
     },
 };
+
+/** Removes an account, everything it owns, and every stored blob no other account still uses. */
+async function purgeUser(user: User): Promise<void> {
+    const userId = user.id;
+    const hashes = await getPool().transaction(async (tx) => {
+        const { rows } = await tx.query(
+            'SELECT DISTINCT blob_sha256 AS sha FROM files WHERE user_id = $1',
+            [userId],
+        );
+        const found = new Set<string>(rows.map((r: DatabaseRow) => r.sha as string));
+        if (user.avatarSha256) found.add(user.avatarSha256);
+        // Categories reference their parent with ON DELETE RESTRICT, so take them out deepest first.
+        await tx.query('DELETE FROM files WHERE user_id = $1', [userId]);
+        for (;;) {
+            const { rowCount } = await tx.query(
+                `DELETE FROM categories c WHERE c.user_id = $1
+                   AND NOT EXISTS (SELECT 1 FROM categories k WHERE k.parent_id = c.id)`,
+                [userId],
+            );
+            if ((rowCount ?? 0) === 0) break;
+        }
+        await userRepository.remove(userId, tx);
+        return [...found];
+    });
+
+    for (const sha256 of hashes) {
+        if ((await fileRepository.blobReferences(sha256)) === 0) {
+            await getPool().query('DELETE FROM blobs WHERE sha256 = $1', [sha256]);
+            await blobStore.remove(sha256);
+        }
+    }
+}

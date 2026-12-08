@@ -1,0 +1,78 @@
+/* Admin user list: one row per account, wrapping into stacked blocks on narrow screens. */
+.admin-users {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+}
+.admin-user {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) minmax(150px, 0.9fr) minmax(0, 2.6fr);
+    gap: 16px;
+    align-items: center;
+    padding: 14px 16px;
+    background: var(--surface);
+    box-shadow: var(--inset);
+    border-radius: var(--r-s);
+}
+.admin-user.off {
+    opacity: 0.7;
+}
+.admin-who,
+.admin-use {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+.admin-bar {
+    height: 4px;
+    margin-top: 4px;
+    background: var(--surface-2);
+    border-radius: 2px;
+    overflow: hidden;
+}
+.admin-bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s ease;
+}
+.admin-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    align-items: end;
+}
+.admin-controls label {
+    display: grid;
+    gap: 2px;
+}
+.admin-controls select,
+.admin-controls input {
+    min-height: 32px;
+    min-width: 96px;
+    width: 110px;
+}
+.admin-badge {
+    color: var(--accent);
+    align-self: center;
+}
+.danger-text {
+    color: var(--danger);
+}
+.btn.danger {
+    background: var(--danger);
+    color: #fff;
+}
+@media (max-width: 860px) {
+    .admin-user {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .admin-bar span {
+        transition: none;
+    }
+}

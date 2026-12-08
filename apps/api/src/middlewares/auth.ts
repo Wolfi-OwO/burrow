@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 import { ForbiddenError, UnauthorizedError } from '../lib/errors.ts';
 import { verifyAccessToken } from '../lib/jwt.ts';
+import { userRepository } from '../repository/user.repository.ts';
 import { sessionRepository } from '../repository/session.repository.ts';
 import type { Role } from '../lib/jwt.ts';
 
@@ -71,4 +72,19 @@ export function optionalAuth(req: Request, _res: Response, next: NextFunction): 
         return;
     }
     authenticate(req).then(next, next);
+}
+
+/**
+ * Admin-only, judged by the role stored now rather than the one in the token: a demotion takes effect on the very
+ * next request instead of when the token expires. Mount after {@link requireAuth}.
+ */
+export function requireAdmin(req: Request, _res: Response, next: NextFunction): void {
+    const id = (req.user as { sub: string } | undefined)?.sub;
+    (id ? userRepository.findById(id) : Promise.resolve(null)).then((user) => {
+        if (!user || user.role !== 'admin' || user.disabledAt) {
+            next(new ForbiddenError('Admins only.'));
+            return;
+        }
+        next();
+    }, next);
 }

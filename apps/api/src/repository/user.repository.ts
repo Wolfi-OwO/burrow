@@ -4,7 +4,7 @@ import type { Role } from '../lib/jwt.ts';
 import type { User } from '../models/user.model.ts';
 
 const COLUMNS =
-    'id, username, password_hash, password_scheme, display_name, bio, avatar_sha256, role, nsfw_opt_in, created_at';
+    'id, username, password_hash, password_scheme, display_name, bio, avatar_sha256, role, nsfw_opt_in, disabled_at, created_at';
 
 function toUser(row: DatabaseRow): User {
     return {
@@ -17,6 +17,7 @@ function toUser(row: DatabaseRow): User {
         avatarSha256: row.avatar_sha256 as string | null,
         role: row.role as Role,
         nsfwOptIn: row.nsfw_opt_in as boolean,
+        disabledAt: row.disabled_at as Date | null,
         createdAt: row.created_at as Date,
     };
 }

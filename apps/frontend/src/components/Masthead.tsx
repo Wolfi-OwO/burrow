@@ -7,6 +7,7 @@ import {
     Moon,
     Search,
     Share2,
+    ShieldCheck,
     Sparkles,
     Sun,
     UploadCloud,
@@ -241,6 +242,12 @@ function UserMenu(): ReactNode {
                         <UserRound size={16} aria-hidden="true" />
                         Profile
                     </Link>
+                    {user?.role === 'admin' ? (
+                        <Link role="menuitem" to="/admin" onClick={() => setOpen(false)}>
+                            <ShieldCheck size={16} aria-hidden="true" />
+                            Users
+                        </Link>
+                    ) : null}
                     <button role="menuitem" type="button" onClick={flip}>
                         {theme === 'dark' ? (
                             <Sun size={16} aria-hidden="true" />

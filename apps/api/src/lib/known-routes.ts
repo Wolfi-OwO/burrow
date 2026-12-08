@@ -15,6 +15,7 @@ export const KNOWN_ROUTES: ReadonlySet<string> = new Set([
     '/duplicates',
     '/shared',
     '/profile',
+    '/admin',
 ]);
 
 /** A share link is /s/<token>; the token is anything, the route is one segment deep. */

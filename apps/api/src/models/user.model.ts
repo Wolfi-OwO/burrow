@@ -11,6 +11,8 @@ export interface User {
     bio: string;
     avatarSha256: string | null;
     role: Role;
+    /** Set when an admin switched the account off; null for an active account. */
+    disabledAt: Date | null;
     /** Whether the NSFW classifier may look at this account's pictures (Art 9 DSGVO); off until the owner asks. */
     nsfwOptIn: boolean;
     createdAt: Date;

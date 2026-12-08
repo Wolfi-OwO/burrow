@@ -1,12 +1,19 @@
 import type { Request } from 'express';
 
+import { config } from '../config/index.ts';
 import { storageService } from '../services/storage-service.ts';
 import { chunkedUpload } from '../lib/chunked-upload.ts';
 import { asyncHandler, NotFoundError } from '../lib/errors.ts';
+import { userRepository } from '../repository/user.repository.ts';
 import { categoryRepository } from '../repository/category.repository.ts';
 import { folderOf, ingest } from './file.handlers.ts';
 
 const uid = (req: Request): string => (req.user as { sub: string }).sub;
+/** Ordinary accounts get the file cap; admins get ADMIN_MAX_FILE_GB (0 = none). Read from the database, not the token. */
+const maxBytesFor = async (req: Request): Promise<number> =>
+    (await userRepository.findById(uid(req)))?.role === 'admin'
+        ? config.adminMaxFileBytes
+        : config.maxFileBytes;
 
 /** Announces a big file: the answer says how large each piece is and how many there will be. */
 export const start = asyncHandler(async (req, res) => {
@@ -22,13 +29,17 @@ export const start = asyncHandler(async (req, res) => {
     // Refused now, before a single piece is sent, rather than after hours of upload.
     await storageService.assertRoom(uid(req), size);
     res.status(201).json(
-        await chunkedUpload.start(uid(req), {
-            name,
-            size,
-            mime: mime ?? 'application/octet-stream',
-            categoryId: categoryId ?? null,
-            ...(fingerprint ? { fingerprint } : {}),
-        }),
+        await chunkedUpload.start(
+            uid(req),
+            {
+                name,
+                size,
+                mime: mime ?? 'application/octet-stream',
+                categoryId: categoryId ?? null,
+                ...(fingerprint ? { fingerprint } : {}),
+            },
+            await maxBytesFor(req),
+        ),
     );
 });
 

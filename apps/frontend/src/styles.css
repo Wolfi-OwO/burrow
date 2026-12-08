@@ -1,6 +1,7 @@
 /* Split by section; the order is the cascade order, later files override earlier ones. */
 @import './styles/tokens-nav-search.css';
 @import './styles/listing-and-cards.css';
+@import './styles/admin.css';
 @import './styles/review-rows.css';
 @import './styles/assistant-chat.css';
 @import './styles/assistant-layout.css';
