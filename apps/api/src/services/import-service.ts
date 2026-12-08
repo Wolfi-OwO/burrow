@@ -10,6 +10,7 @@ import { publish } from '../lib/events.ts';
 import { logger } from '../lib/logger.ts';
 import { checkTarget, downloadTo, LinkRefused, nameFromResponse } from '../lib/safe-fetch.ts';
 import { categoryRepository } from '../repository/category.repository.ts';
+import { userRepository } from '../repository/user.repository.ts';
 import { storageService } from './storage-service.ts';
 import { fileService } from './file-service.ts';
 
@@ -43,7 +44,18 @@ async function run(
         // What the account can still hold bounds the download: it stops, instead of fetching 10 GB to refuse it.
         await storageService.assertRoom(userId, 1);
         const room = await storageService.remaining(userId);
-        const cap = Math.min(config.importUrl.maxBytes, config.maxFileBytes);
+        // Admins are not held to the import limit or the ordinary file cap (ADMIN_MAX_FILE_GB, 0 = none); every
+        // account is still held to the disk, so one download cannot fill the box past its reserve.
+        const admin = (await userRepository.findById(userId))?.role === 'admin';
+        const diskRoom = Math.max(
+            0,
+            (await storageService.diskFree()) - config.quota.diskReserveBytes,
+        );
+        const ordinary = Math.min(config.importUrl.maxBytes, config.maxFileBytes);
+        const cap = Math.min(
+            admin ? (config.adminMaxFileBytes > 0 ? config.adminMaxFileBytes : Infinity) : ordinary,
+            diskRoom,
+        );
         const got = await downloadTo(link, destination, {
             maxBytes: Math.min(cap, room),
             // Near a full drive the room, not the import limit, is what stopped the file; the old text blamed the limit
@@ -51,7 +63,9 @@ async function run(
             limitMessage:
                 room < cap
                     ? `Not enough room left in your drive for this file (${String(Math.floor(room / MEBIBYTE))} MB free). Delete files you no longer need and try again.`
-                    : undefined,
+                    : cap === diskRoom
+                      ? 'The server does not have enough free disk space for this file.'
+                      : undefined,
             allowPrivate: config.importUrl.allowPrivate,
             onProgress: (seen, total) =>
                 publish(userId, { type: 'import.progress', data: { job, name, seen, total } }),
