@@ -191,7 +191,7 @@ a.btn {
     font-size: 0.75rem;
     font-weight: 600;
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: 6px;
     background: var(--text);
     color: var(--bg);
     pointer-events: none;
@@ -207,7 +207,7 @@ a.btn {
 }
 .pill {
     display: inline-flex;
-    border-radius: 999px;
+    border-radius: 6px;
     background: var(--surface);
     box-shadow: var(--inset);
     padding: 5px;
