@@ -114,7 +114,39 @@ async function findResumable(
     return best;
 }
 
+/**
+ * How many bytes this account has announced in unfinished uploads. Starting a new one must count them: each start
+ * is checked against what is already stored, so without this a person could open more big uploads than the quota
+ * holds and only learn it after sending all of them. The same file again (resumed) is left out, it is already counted.
+ */
+async function pendingBytes(
+    userId: string,
+    again?: { name: string; size: number; fingerprint?: string | undefined },
+): Promise<number> {
+    let total = 0;
+    for (const entry of await readdir(root)) {
+        if (!SESSION_ID.test(entry)) continue;
+        let meta: Meta;
+        try {
+            meta = await readMeta(join(root, entry));
+        } catch {
+            continue;
+        }
+        if (meta.userId !== userId) continue;
+        if (
+            again?.fingerprint !== undefined &&
+            meta.fingerprint === again.fingerprint &&
+            meta.name === again.name &&
+            meta.size === again.size
+        )
+            continue;
+        total += meta.size;
+    }
+    return total;
+}
+
 export const chunkedUpload = {
+    pendingBytes,
     async start(
         userId: string,
         input: {

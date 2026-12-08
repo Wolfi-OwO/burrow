@@ -27,7 +27,10 @@ export const start = asyncHandler(async (req, res) => {
     if (categoryId !== undefined && !(await categoryRepository.findById(uid(req), categoryId)))
         throw new NotFoundError('Category not found.');
     // Refused now, before a single piece is sent, rather than after hours of upload.
-    await storageService.assertRoom(uid(req), size);
+    await storageService.assertRoom(
+        uid(req),
+        size + (await chunkedUpload.pendingBytes(uid(req), { name, size, fingerprint })),
+    );
     res.status(201).json(
         await chunkedUpload.start(
             uid(req),

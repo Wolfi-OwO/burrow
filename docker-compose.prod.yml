@@ -64,6 +64,7 @@ services:
     networks: [vision-net]
     # ADR-0004 measured ~1.07 GiB peak; a long sorting run (300+ files, three at once) was OOM-killed at 1.25 GiB, so 2.25 GiB. One worker, because a second process doubles it.
     mem_limit: 2304m
+    cpu_shares: 256
     read_only: true
     tmpfs:
       - /tmp
@@ -78,12 +79,15 @@ services:
   burrow-llm:
     image: ghcr.io/ggml-org/llama.cpp:server
     restart: unless-stopped
-    command: ['-m', '/models/qwen2.5-3b-instruct-q4_k_m.gguf', '-t', '3', '-c', '3072', '--parallel', '1', '--host', '0.0.0.0', '--port', '8080']
+    command: ['-m', '/models/qwen2.5-3b-instruct-q4_k_m.gguf', '-t', '5', '-tb', '6', '-c', '3072', '--parallel', '1', '--host', '0.0.0.0', '--port', '8080']
     volumes:
       - /opt/burrow/models:/models:ro
     networks: [llm-net]
     mem_limit: 3g
-    cpus: 3
+    cpus: 5
+    # 512: 256 starved the assistant when the host was busy. 5 threads generate, 6 read the prompt; measured prompt
+    # reading 4 times faster than with 3 threads (about 40 tokens/s), generation stays near 10 tokens/s.
+    cpu_shares: 512
     read_only: true
     tmpfs:
       - /tmp
