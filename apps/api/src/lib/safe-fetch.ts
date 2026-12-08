@@ -140,7 +140,7 @@ export function nameFromResponse(headers: IncomingMessage['headers'], url: URL):
 export interface DownloadOptions {
     maxBytes: number;
     /** Said instead of the generic import-limit text when the cap is something else, such as the room left in the drive. */
-    limitMessage?: string;
+    limitMessage?: string | undefined;
     allowPrivate?: boolean;
     connectTimeoutMs?: number;
     idleTimeoutMs?: number;
