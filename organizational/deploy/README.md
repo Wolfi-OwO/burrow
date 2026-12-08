@@ -9,6 +9,7 @@ encrypted nightly backup on Azure).
 | File                                                                                                                                     | Purpose                                                                              |
 | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [`vps/deploy.sh`](vps/deploy.sh)                                                                                                         | Forced-command deploy: one validated tag in, readiness-gated rollout or rollback out |
+| [`data-and-storage.md`](data-and-storage.md) | Where the database and files live, disk budget, weekly image trim |
 | [`vps/Caddyfile.snippet`](vps/Caddyfile.snippet)                                                                                         | The vhost to add to the shared Caddyfile                                             |
 | [`vps/backup.sh`](vps/backup.sh), [`burrow-backup.service`](vps/burrow-backup.service), [`burrow-backup.timer`](vps/burrow-backup.timer) | Nightly encrypted database dump and blob copy                                        |
 | [`vps/restore-drill.sh`](vps/restore-drill.sh)                                                                                           | Proves a backup restores, on a scratch machine                                       |
