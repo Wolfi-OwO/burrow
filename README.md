@@ -157,7 +157,7 @@ cd apps/vision && pip install -r requirements-export.txt && python scripts/expor
 apps/api/                     Application server: Express, Postgres, scheduler, SSE
 apps/vision/                  AI service: FastAPI, ONNX Runtime, no database
 apps/frontend/                Web client: React, Vite
-prototypes/                   Clickable prototype with a mocked API (source of the screenshots)
+prototypes/                   Clickable prototype with a mocked API
 mockups/, wireframes/         Static design stages
 e2e/                          End-to-end smoke test against a running stack
 organizational/adr/           Architecture decision records
