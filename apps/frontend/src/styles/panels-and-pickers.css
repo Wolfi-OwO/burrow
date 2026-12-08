@@ -6,7 +6,8 @@
     z-index: 40;
     width: min(420px, calc(100vw - 32px));
     max-height: 50vh;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
     padding: 12px;
     border-radius: var(--r);
     background: var(--surface);
@@ -25,6 +26,16 @@
 .upload-tray .upload-row {
     background: var(--surface-2);
     flex-wrap: wrap;
+}
+.upload-tray .upload-row .grow {
+    /* A long generated name (a link's file id) has no break points and pushed the row wider than the tray, so the
+       tray scrolled sideways. It now wraps wherever it must. */
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.upload-tray .upload-row .muted {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 .upload-tray .upload-row .bar {
     flex-basis: 100%;
