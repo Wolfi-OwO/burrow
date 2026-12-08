@@ -1,4 +1,3 @@
-import { BurrowScene } from '../components/BurrowScene.tsx';
 import { useSortRun } from '../lib/sort-run.tsx';
 import { ImportLinkDialog } from '../components/ImportLinkDialog.tsx';
 import { useUploads } from '../lib/uploads.tsx';
@@ -34,6 +33,7 @@ import { api, downloadExport, fetchBlob } from '../lib/api.ts';
 import { formatBytes } from '../lib/format.ts';
 import { FILE_KINDS } from '../lib/types.ts';
 import type { CategoryNode, FileItem } from '../lib/types.ts';
+import { EmptyFigure } from '../components/EmptyFigure.tsx';
 
 export function DrivePage(): ReactNode {
     const [params, setParams] = useSearchParams();
@@ -421,7 +421,7 @@ export function DrivePage(): ReactNode {
             {filesQuery.isLoading ? <CardSkeletons /> : null}
             {files.data && files.data.files.length === 0 ? (
                 <div className="empty">
-                    {category === undefined ? <BurrowScene className="burrow-scene" /> : null}
+                    {category === undefined ? <EmptyFigure kind="drive" /> : null}
                     <h2>
                         {category === undefined ? 'The burrow is empty' : 'Nothing in here yet'}
                     </h2>

@@ -255,9 +255,6 @@ html[data-theme='dark'] .thumb::after {
     color: var(--accent) !important;
 }
 
-/* The 3D arch above the empty-drive message; it keeps its height while the scene loads. */
-.burrow-scene {
-    width: min(100%, 520px);
-    height: 340px;
-    margin: 0 auto 8px;
+.empty-figure {
+    width: min(100%, 280px);
 }

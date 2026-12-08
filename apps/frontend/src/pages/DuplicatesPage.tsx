@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, FileText, Trash2 } from 'lucide-react';
+import { Check, FileText, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -9,6 +9,7 @@ import { useDuplicateClean } from '../lib/duplicate-clean.tsx';
 import { useServerEvents } from '../lib/events.tsx';
 import { formatBytes } from '../lib/format.ts';
 import type { DuplicateGroup } from '../lib/types.ts';
+import { EmptyFigure } from '../components/EmptyFigure.tsx';
 
 type Mode = 'exact' | 'similar';
 
@@ -162,7 +163,7 @@ export function DuplicatesPage(): ReactNode {
             ) : null}
             {groups.data && list.length === 0 ? (
                 <div className="empty">
-                    <Copy size={26} aria-hidden="true" />
+                    <EmptyFigure kind="duplicates" />
                     <h2>No duplicates</h2>
                     <p>Every picture in here is there once.</p>
                 </div>

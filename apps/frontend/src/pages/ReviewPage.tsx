@@ -11,6 +11,7 @@ import { CategorySelect } from '../components/CategorySelect.tsx';
 import { api } from '../lib/api.ts';
 import { ago } from '../lib/format.ts';
 import type { CategoryNode, FileItem, SortingStatus } from '../lib/types.ts';
+import { EmptyFigure } from '../components/EmptyFigure.tsx';
 
 /** SFW / NSFW folders that hold pictures the NSFW classifier disagrees with, and a one-click fix. */
 function RatingCheck(): ReactNode {
@@ -259,7 +260,7 @@ export function ReviewPage(): ReactNode {
             {review.isLoading ? <RowSkeletons label="Loading the review" /> : null}
             {review.data?.files.length === 0 ? (
                 <div className="empty">
-                    <Check size={36} aria-hidden="true" />
+                    <EmptyFigure kind="review" />
                     <h2>Nothing to review</h2>
                     <p>Everything the sorter looked at was clear enough to file.</p>
                 </div>

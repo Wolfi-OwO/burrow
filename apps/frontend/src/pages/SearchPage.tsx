@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { SearchX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
@@ -7,6 +6,7 @@ import { ProtectedImage, RowSkeletons } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
 import { formatBytes } from '../lib/format.ts';
 import type { CategoryNode, FileItem } from '../lib/types.ts';
+import { EmptyFigure } from '../components/EmptyFigure.tsx';
 
 /** Ranked results as a list, each with where it sits in the tree (FR-020 to FR-022). */
 export function SearchPage(): ReactNode {
@@ -69,7 +69,7 @@ export function SearchPage(): ReactNode {
             {result.isLoading ? <RowSkeletons label="Searching" /> : null}
             {result.data?.empty ? (
                 <div className="empty">
-                    <SearchX size={36} aria-hidden="true" />
+                    <EmptyFigure kind="search" />
                     <h2>Nothing matches &ldquo;{q}&rdquo;</h2>
                     <p>Search looks at file names, word by word. Try fewer or different words.</p>
                 </div>
