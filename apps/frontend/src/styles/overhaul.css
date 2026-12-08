@@ -1,0 +1,120 @@
+/* Drive overhaul: one quiet toolbar, a segmented type filter, a slim drop bar and borderless cards. Loaded last, so
+   it owns the drive page; the older files keep the rules the other pages still use. */
+.page-head {
+    align-items: center;
+    gap: 16px 24px;
+    margin-bottom: 20px;
+    padding-bottom: 0;
+}
+.page-head h1 {
+    font-size: clamp(1.5rem, 2.2vw, 2rem);
+    line-height: 1.1;
+}
+.page-head .crumbs {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+}
+.head-actions {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+@media (min-width: 1100px) {
+    .head-actions {
+        flex-wrap: nowrap;
+    }
+}
+.head-actions .btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+}
+.head-actions .searchbar {
+    flex: 0 1 240px;
+    min-width: 180px;
+}
+.head-actions .searchbar .input {
+    min-height: 36px;
+    font-size: 0.8125rem;
+}
+
+/* The type filter is one control with segments, not a row of separate buttons. */
+.kinds {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 0;
+    margin: 0 0 16px;
+    padding: 2px;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+}
+.kinds button {
+    min-height: 30px;
+    border-radius: 8px;
+    box-shadow: none;
+    white-space: nowrap;
+}
+.kinds button:hover {
+    box-shadow: none;
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.kinds button[aria-pressed='true'] {
+    background: var(--text);
+    color: var(--bg);
+}
+.kinds .kinds-action {
+    margin-left: 8px;
+}
+
+/* The drop target is a thin bar until a file is actually over it. */
+.hole {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 16px;
+    margin-bottom: 20px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.8125rem;
+}
+.hole strong {
+    color: var(--text);
+}
+.hole span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.hole.over {
+    border-style: dashed;
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* Cards: the picture carries the card, the name and size sit on one line under it. */
+.grid {
+    gap: 20px 16px;
+}
+.card .thumb {
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 8%, transparent);
+}
+.card .fname {
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+.card .meta {
+    font-size: 0.75rem;
+    color: var(--muted);
+}

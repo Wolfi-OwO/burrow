@@ -244,7 +244,6 @@ export function DrivePage(): ReactNode {
         >
             <header className="page-head">
                 <div>
-                    <p className="kicker">Your drive</p>
                     <h1>{crumbs.at(-1) ?? 'Drive'}</h1>
                     <div className="crumbs" aria-label="Location">
                         {crumbs.slice(0, -1).map((name, i) => (
@@ -257,69 +256,71 @@ export function DrivePage(): ReactNode {
                         </span>
                     </div>
                 </div>
-                {typeof category === 'number' ? (
-                    <button
-                        className="btn ghost"
-                        disabled={teach.isPending}
-                        title="Use the pictures in this folder as examples, so the sorter files similar ones here"
-                        onClick={() => teach.mutate(category)}
+                <div className="head-actions">
+                    {typeof category === 'number' ? (
+                        <button
+                            className="btn ghost"
+                            disabled={teach.isPending}
+                            title="Use the pictures in this folder as examples, so the sorter files similar ones here"
+                            onClick={() => teach.mutate(category)}
+                        >
+                            {teach.isPending ? <Spinner /> : <GraduationCap size={16} />}
+                            Teach the sorter from this folder
+                        </button>
+                    ) : null}
+                    {category === 'unsorted' ? (
+                        <button className="btn" disabled={sortRun.running} onClick={sortRun.start}>
+                            {sortRun.running ? <Spinner /> : <Play size={16} />}
+                            {sortRun.running && sortRun.progress
+                                ? `Sorting ${String(sortRun.progress.done)} / ${String(sortRun.progress.total)}`
+                                : 'Sort all now'}
+                        </button>
+                    ) : null}
+                    <button className="btn ghost" onClick={() => setImporting(true)}>
+                        <Link2 size={16} />
+                        Import from a link
+                    </button>
+                    {category === undefined ? (
+                        <button
+                            className="btn ghost"
+                            disabled={exportAll.isPending}
+                            title="Download every file as one zip, sorted into your folders, with the file list"
+                            onClick={() => exportAll.mutate()}
+                        >
+                            {exportAll.isPending ? <Spinner /> : <Download size={16} />}
+                            Export all
+                        </button>
+                    ) : null}
+                    {category === undefined ? (
+                        <button className="btn ghost" onClick={() => setSharingDrive(true)}>
+                            <Share2 size={16} />
+                            Share my drive
+                        </button>
+                    ) : null}
+                    <form
+                        className="searchbar"
+                        role="search"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            if (query.trim())
+                                navigate(
+                                    `/search?q=${encodeURIComponent(query.trim())}${typeof category === 'number' ? `&c=${String(category)}` : ''}`,
+                                );
+                        }}
                     >
-                        {teach.isPending ? <Spinner /> : <GraduationCap size={16} />}
-                        Teach the sorter from this folder
-                    </button>
-                ) : null}
-                {category === 'unsorted' ? (
-                    <button className="btn" disabled={sortRun.running} onClick={sortRun.start}>
-                        {sortRun.running ? <Spinner /> : <Play size={16} />}
-                        {sortRun.running && sortRun.progress
-                            ? `Sorting ${String(sortRun.progress.done)} / ${String(sortRun.progress.total)}`
-                            : 'Sort all now'}
-                    </button>
-                ) : null}
-                <button className="btn ghost" onClick={() => setImporting(true)}>
-                    <Link2 size={16} />
-                    Import from a link
-                </button>
-                {category === undefined ? (
-                    <button
-                        className="btn ghost"
-                        disabled={exportAll.isPending}
-                        title="Download every file as one zip, sorted into your folders, with the file list"
-                        onClick={() => exportAll.mutate()}
-                    >
-                        {exportAll.isPending ? <Spinner /> : <Download size={16} />}
-                        Export all
-                    </button>
-                ) : null}
-                {category === undefined ? (
-                    <button className="btn ghost" onClick={() => setSharingDrive(true)}>
-                        <Share2 size={16} />
-                        Share my drive
-                    </button>
-                ) : null}
-                <form
-                    className="searchbar"
-                    role="search"
-                    onSubmit={(event) => {
-                        event.preventDefault();
-                        if (query.trim())
-                            navigate(
-                                `/search?q=${encodeURIComponent(query.trim())}${typeof category === 'number' ? `&c=${String(category)}` : ''}`,
-                            );
-                    }}
-                >
-                    <Search size={18} aria-hidden="true" />
-                    <label className="sr" htmlFor="search">
-                        Search files
-                    </label>
-                    <input
-                        id="search"
-                        className="input"
-                        placeholder="Search by name"
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                    />
-                </form>
+                        <Search size={18} aria-hidden="true" />
+                        <label className="sr" htmlFor="search">
+                            Search files
+                        </label>
+                        <input
+                            id="search"
+                            className="input"
+                            placeholder="Search by name"
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                        />
+                    </form>
+                </div>
             </header>
 
             <div className="kinds" role="group" aria-label="Show only">
