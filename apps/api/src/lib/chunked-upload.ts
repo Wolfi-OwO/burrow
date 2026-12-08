@@ -124,8 +124,9 @@ export const chunkedUpload = {
             categoryId: number | null;
             fingerprint?: string;
         },
+        maxBytes: number = config.maxFileBytes,
     ): Promise<UploadSession> {
-        if (input.size > config.maxFileBytes)
+        if (maxBytes > 0 && input.size > maxBytes)
             throw new BadRequestError('The file is larger than the upload limit.');
         if (input.fingerprint) {
             const again = await findResumable(userId, { ...input, fingerprint: input.fingerprint });

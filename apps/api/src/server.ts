@@ -23,6 +23,7 @@ import { duplicateRouter } from './routes/duplicate.routes.ts';
 import { fileRouter } from './routes/file.routes.ts';
 import { healthRouter } from './routes/health.routes.ts';
 import { metricsRouter } from './routes/metrics.routes.ts';
+import { adminRouter } from './routes/admin.routes.ts';
 import { exportDownloadRouter, profileRouter } from './routes/profile.routes.ts';
 import { publicShareRouter, shareRouter } from './routes/share.routes.ts';
 import { versionRouter } from './routes/version.routes.ts';
@@ -104,6 +105,7 @@ app.use('/api', duplicateRouter);
 app.use('/api', chatRouter);
 app.use('/api', shareRouter);
 app.use('/api', profileRouter);
+app.use('/api', adminRouter);
 app.use('/api', fileRouter);
 
 // The built frontend, when present (the Dockerfile copies it to ../public). Mounted after every API router:

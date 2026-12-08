@@ -49,8 +49,9 @@ export const sessionRepository = {
     /** @returns The live (not revoked, not expired) session behind an id, or null. */
     async findLive(id: string, db: Queryable = getPool()): Promise<Session | null> {
         const { rows } = await db.query(
-            `SELECT id, user_id, expires_at, revoked_at FROM sessions
-             WHERE id = $1 AND revoked_at IS NULL AND expires_at > now()`,
+            `SELECT s.id, s.user_id, s.expires_at, s.revoked_at FROM sessions s
+               JOIN users u ON u.id = s.user_id AND u.disabled_at IS NULL
+             WHERE s.id = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`,
             [id],
         );
         return rows[0] ? toSession(rows[0]) : null;
@@ -62,8 +63,9 @@ export const sessionRepository = {
         db: Queryable = getPool(),
     ): Promise<Session | null> {
         const { rows } = await db.query(
-            `SELECT id, user_id, expires_at, revoked_at FROM sessions
-             WHERE refresh_hash = $1 AND revoked_at IS NULL AND expires_at > now()`,
+            `SELECT s.id, s.user_id, s.expires_at, s.revoked_at FROM sessions s
+               JOIN users u ON u.id = s.user_id AND u.disabled_at IS NULL
+             WHERE s.refresh_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`,
             [hashRefreshToken(token)],
         );
         return rows[0] ? toSession(rows[0]) : null;

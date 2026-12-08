@@ -74,7 +74,7 @@ export const config = {
 
     quota: {
         /** What one account may store, in bytes; 0 = no limit. A single account can override it (users.quota_bytes). */
-        userBytes: Number(process.env.USER_QUOTA_GB ?? 25) * 1024 * MEBIBYTE,
+        userBytes: Number(process.env.USER_QUOTA_GB ?? 5) * 1024 * MEBIBYTE,
         /**
          * Free space the disk must keep. Below it every write is refused, so a full disk never takes the other
          * applications on the machine down with it.
@@ -96,6 +96,8 @@ export const config = {
      * pieces (so no proxy limit or dropped connection can sink them), written straight into place.
      */
     maxFileBytes: (Number(process.env.MAX_FILE_GB) || 20) * 1024 * MEBIBYTE,
+    /** Admins are not held to the file cap or the storage quota (the disk reserve still applies); 0 = no limit. */
+    adminMaxFileBytes: Number(process.env.ADMIN_MAX_FILE_GB ?? 0) * 1024 * MEBIBYTE,
     /** Size of one piece of a chunked upload. */
     uploadChunkBytes: (Number(process.env.UPLOAD_CHUNK_MB) || 16) * MEBIBYTE,
 

@@ -19,13 +19,15 @@ export const storageService = {
     async usage(userId: string): Promise<StorageUsage> {
         const { rows } = await getPool().query(
             `SELECT coalesce((SELECT sum(size) FROM files WHERE user_id = $1), 0)::bigint AS used,
-                    (SELECT quota_bytes FROM users WHERE id = $1) AS quota`,
+                    (SELECT quota_bytes FROM users WHERE id = $1) AS quota,
+                    (SELECT role FROM users WHERE id = $1) AS role`,
             [userId],
         );
-        const row = rows[0] as { used: string; quota: string | null } | undefined;
+        const row = rows[0] as { used: string; quota: string | null; role: string } | undefined;
         const own = row?.quota === null || row?.quota === undefined ? null : Number(row.quota);
         // NULL = the server's default; 0, either way, = no limit.
-        const limit = own ?? config.quota.userBytes;
+        // Admins are unlimited unless their own row says otherwise.
+        const limit = own ?? (row?.role === 'admin' ? 0 : config.quota.userBytes);
         return { used: Number(row?.used ?? 0), quota: limit === 0 ? null : limit };
     },
 

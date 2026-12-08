@@ -2,7 +2,12 @@ import argon2 from 'argon2';
 
 import { config } from '../config/index.ts';
 import { getPool } from '../database/connection.ts';
-import { ConflictError, LoginRejectedError, UnauthorizedError } from '../lib/errors.ts';
+import {
+    ConflictError,
+    ForbiddenError,
+    LoginRejectedError,
+    UnauthorizedError,
+} from '../lib/errors.ts';
 import { signAccessToken } from '../lib/jwt.ts';
 import type { User } from '../models/user.model.ts';
 import { sessionRepository } from '../repository/session.repository.ts';
@@ -43,6 +48,8 @@ export function hashPassword(password: string): Promise<string> {
 }
 
 async function startSession(user: User, userAgent: string | null): Promise<SessionTokens> {
+    // The one place every sign-in (password, OIDC, passkey) passes through.
+    if (user.disabledAt) throw new ForbiddenError('This account is disabled. Ask an admin.');
     const { session, refreshToken } = await sessionRepository.create(
         user.id,
         config.refreshTokenTtlDays,
