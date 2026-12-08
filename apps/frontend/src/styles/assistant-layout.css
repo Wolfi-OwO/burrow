@@ -9,7 +9,7 @@
 .legal-nav,
 .legal-links {
     display: flex;
-    gap: 14px;
+    gap: 16px;
     flex-wrap: wrap;
     font-size: 0.8125rem;
 }
@@ -32,28 +32,28 @@
     background: var(--surface);
     border-radius: calc(var(--r) * 1.2);
     box-shadow: var(--raise);
-    padding: clamp(18px, 4vw, 36px);
+    padding: clamp(16px, 4vw, 36px);
     line-height: 1.6;
     overflow-wrap: anywhere;
 }
 .prose h1 {
     font-size: 1.75rem;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 .prose h2 {
     font-size: 1.25rem;
-    margin: 28px 0 10px;
+    margin: 28px 0 8px;
 }
 .prose p,
 .prose ul,
 .prose ol,
 .prose table,
 .prose blockquote {
-    margin: 0 0 14px;
+    margin: 0 0 16px;
 }
 .prose ul,
 .prose ol {
-    padding-left: 22px;
+    padding-left: 24px;
 }
 .prose a {
     color: var(--accent);
@@ -63,11 +63,11 @@
     font-family: ui-monospace, monospace;
     font-size: 0.875em;
     background: var(--surface-2);
-    padding: 1px 6px;
+    padding: 1px 4px;
     border-radius: 6px;
 }
 .prose blockquote {
-    padding: 10px 16px;
+    padding: 8px 16px;
     border-radius: var(--r-s);
     background: var(--surface-2);
     color: var(--muted);
@@ -82,7 +82,7 @@
 .prose th,
 .prose td {
     text-align: left;
-    padding: 8px 10px;
+    padding: 8px 8px;
     border-bottom: 1px solid var(--line);
     vertical-align: top;
 }
@@ -138,14 +138,14 @@ a.btn {
 .gate-card2 {
     width: min(420px, 100%);
     display: grid;
-    gap: 18px;
+    gap: 16px;
 }
 .gate-card2 h1 {
     font-size: 2rem;
 }
 .provider-row {
     display: flex;
-    gap: 14px;
+    gap: 16px;
     justify-content: center;
 }
 .provider {
@@ -190,7 +190,7 @@ a.btn {
     white-space: nowrap;
     font-size: 0.75rem;
     font-weight: 600;
-    padding: 4px 10px;
+    padding: 4px 8px;
     border-radius: 6px;
     background: var(--text);
     color: var(--bg);
@@ -210,7 +210,7 @@ a.btn {
     border-radius: 6px;
     background: var(--surface);
     box-shadow: var(--inset);
-    padding: 5px;
+    padding: 4px;
     gap: 2px;
 }
 .pill .provider {
@@ -231,12 +231,12 @@ a.btn {
 }
 .disclosure summary {
     cursor: pointer;
-    padding: 14px 16px;
+    padding: 16px 16px;
     font-weight: 650;
     list-style: none;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
 }
 .disclosure summary::-webkit-details-marker {
     display: none;
@@ -247,7 +247,7 @@ a.btn {
 .disclosure .inner {
     padding: 16px;
     display: grid;
-    gap: 14px;
+    gap: 16px;
 }
 .legal-links {
     justify-content: center;
@@ -342,7 +342,7 @@ html[data-theme='dark'] .theme-toggle .sun {
     }
 }
 .not-found-code {
-    margin: 0 0 6px;
+    margin: 0 0 4px;
     font-family: var(--font-mono);
     font-size: 0.8125rem;
     color: var(--muted);
