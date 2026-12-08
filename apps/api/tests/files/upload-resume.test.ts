@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, beforeEach, describe, it } from 'node:test';
 
 import { config, validateConfig } from '../../src/config/index.ts';
+import { getPool } from '../../src/database/connection.ts';
 import { api, base, closeServer, registerOwner, resetDatabase } from '../helpers.ts';
 
 after(closeServer);
@@ -145,5 +146,21 @@ describe('the optional HTTP/1.1 upload origin', () => {
         ]) {
             assert.throws(() => check(bad), /UPLOAD_ORIGIN/, bad);
         }
+    });
+});
+
+describe('quota across unfinished uploads', () => {
+    it('counts the uploads already announced, so more cannot be opened than the quota holds', async () => {
+        const owner = await registerOwner();
+        await getPool().query('UPDATE users SET quota_bytes = 5000 WHERE id = $1', [owner.id]);
+        const a = await start(owner.token, { name: 'a.bin', size: 2000, fingerprint: 'a' });
+        const b = await start(owner.token, { name: 'b.bin', size: 2000, fingerprint: 'b' });
+        assert.equal(a.status, 201);
+        assert.equal(b.status, 201);
+        const c = await start(owner.token, { name: 'c.bin', size: 2000, fingerprint: 'c' });
+        assert.equal(c.status, 507, 'the third would take the account over 5000 bytes');
+        const again = await start(owner.token, { name: 'a.bin', size: 2000, fingerprint: 'a' });
+        assert.equal(again.status, 201, 'resuming the same file is not counted twice');
+        assert.equal(again.json.id, a.json.id);
     });
 });
