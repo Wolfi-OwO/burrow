@@ -139,6 +139,8 @@ export function nameFromResponse(headers: IncomingMessage['headers'], url: URL):
 
 export interface DownloadOptions {
     maxBytes: number;
+    /** Said instead of the generic import-limit text when the cap is something else, such as the room left in the drive. */
+    limitMessage?: string;
     allowPrivate?: boolean;
     connectTimeoutMs?: number;
     idleTimeoutMs?: number;
@@ -230,7 +232,9 @@ export async function downloadTo(
             const total = Number(response.headers['content-length']);
             if (Number.isFinite(total) && total > options.maxBytes) {
                 response.destroy();
-                throw new LinkRefused('The file is larger than the import limit.');
+                throw new LinkRefused(
+                    options.limitMessage ?? 'The file is larger than the import limit.',
+                );
             }
             response.socket.setTimeout(idleTimeoutMs, () =>
                 response.destroy(new LinkRefused('The download stalled.')),
@@ -241,7 +245,11 @@ export async function downloadTo(
                 transform(chunk: Buffer, _encoding, done) {
                     seen += chunk.length;
                     if (seen > options.maxBytes) {
-                        done(new LinkRefused('The file is larger than the import limit.'));
+                        done(
+                            new LinkRefused(
+                                options.limitMessage ?? 'The file is larger than the import limit.',
+                            ),
+                        );
                         return;
                     }
                     if (Date.now() - lastReport > 400) {

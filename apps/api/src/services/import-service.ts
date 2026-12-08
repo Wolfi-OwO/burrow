@@ -12,6 +12,7 @@ import { categoryRepository } from '../repository/category.repository.ts';
 import { storageService } from './storage-service.ts';
 import { fileService } from './file-service.ts';
 
+const MEBIBYTE = 1024 * 1024;
 const staging = join(config.storage.dir, 'tmp', 'imports');
 mkdirSync(staging, { recursive: true });
 
@@ -41,8 +42,15 @@ async function run(
         // What the account can still hold bounds the download: it stops, instead of fetching 10 GB to refuse it.
         await storageService.assertRoom(userId, 1);
         const room = await storageService.remaining(userId);
+        const cap = Math.min(config.importUrl.maxBytes, config.maxFileBytes);
         const got = await downloadTo(link, destination, {
-            maxBytes: Math.min(config.importUrl.maxBytes, config.maxFileBytes, room),
+            maxBytes: Math.min(cap, room),
+            // Near a full drive the room, not the import limit, is what stopped the file; the old text blamed the limit
+            // and sent people looking for a setting that was fine.
+            limitMessage:
+                room < cap
+                    ? `Not enough room left in your drive for this file (${String(Math.floor(room / MEBIBYTE))} MB free). Delete files you no longer need and try again.`
+                    : undefined,
             allowPrivate: config.importUrl.allowPrivate,
             onProgress: (seen, total) =>
                 publish(userId, { type: 'import.progress', data: { job, name, seen, total } }),

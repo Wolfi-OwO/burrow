@@ -166,6 +166,16 @@ describe('downloading a link', () => {
             downloadTo(`${base}/chunked`, join(dir, 'h'), { ...options, maxBytes: 3000 }),
             /larger than the import limit/,
         );
+        // When the cap is the room left in the drive, that is what the message says, not the import limit.
+        handler = (_req, res) => void res.end(Buffer.alloc(5000, 1));
+        await assert.rejects(
+            downloadTo(`${base}/room`, join(dir, 'i'), {
+                ...options,
+                maxBytes: 1000,
+                limitMessage: 'Not enough room left in your drive.',
+            }),
+            /Not enough room left in your drive/,
+        );
         handler = (_req, res) => void res.writeHead(404).end('nope');
         await assert.rejects(
             downloadTo(`${base}/missing`, join(dir, 'i'), options),
