@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Folder, HardDrive, Share2 } from 'lucide-react';
+import { FileText, Folder, HardDrive } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -8,6 +8,7 @@ import { EditShareDialog, ShareDialog, ShareRow } from '../components/ShareDialo
 import { RowSkeletons } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
 import type { Share } from '../lib/types.ts';
+import { EmptyFigure } from '../components/EmptyFigure.tsx';
 
 /** Links I made, grouped by what they point at, and what others shared with me. */
 export function SharesPage(): ReactNode {
@@ -47,7 +48,7 @@ export function SharesPage(): ReactNode {
                 {mine.isLoading ? <RowSkeletons label="Loading your shares" /> : null}
                 {mine.data && mine.data.shares.length === 0 ? (
                     <div className="empty">
-                        <Share2 size={26} aria-hidden="true" />
+                        <EmptyFigure kind="shares" />
                         <h2>Nothing shared yet</h2>
                         <p>Open a file or hover a category and choose Share to make a link.</p>
                     </div>

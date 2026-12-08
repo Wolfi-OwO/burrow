@@ -578,7 +578,7 @@
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: 6px;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
     font-size: 0.75rem;
     opacity: 0;

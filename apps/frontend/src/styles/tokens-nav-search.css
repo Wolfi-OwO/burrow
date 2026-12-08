@@ -613,7 +613,7 @@ textarea.input {
     translate: 0 -50%;
     display: inline-flex;
     padding: 1px 3px;
-    border-radius: 999px;
+    border-radius: 6px;
     background: var(--surface);
     box-shadow: var(--raise);
     opacity: 0;
