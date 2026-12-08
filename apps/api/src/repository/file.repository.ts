@@ -184,6 +184,33 @@ export const fileRepository = {
      *
      * @param query - Free text; parsed by websearch_to_tsquery, so quotes and `-` work and bad syntax cannot throw.
      */
+    /**
+     * The files of one account ordered by size or age, for questions like "what is my biggest image".
+     * Only files the person's own account holds; `type` narrows it the same way the drive filter does.
+     */
+    async ranked(
+        userId: string,
+        order: 'size_desc' | 'size_asc' | 'new' | 'old',
+        type: FileType | null,
+        limit: number,
+        db: Queryable = getPool(),
+    ): Promise<FileView[]> {
+        const by = {
+            size_desc: 'f.size DESC, f.created_at DESC',
+            size_asc: 'f.size ASC, f.created_at DESC',
+            new: 'f.created_at DESC',
+            old: 'f.created_at ASC',
+        }[order];
+        const { rows } = await db.query(
+            `SELECT ${COLUMNS}, ${CATEGORY_PATH}
+             FROM files f LEFT JOIN categories c ON c.id = f.category_id
+             WHERE f.user_id = $1 ${type ? `AND ${typeCondition(type)}` : ''}
+             ORDER BY ${by} LIMIT $2`,
+            [userId, limit],
+        );
+        return rows.map(toView);
+    },
+
     async search(
         userId: string,
         query: string,
