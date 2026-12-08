@@ -9,6 +9,7 @@ import type { ChatAction, ChatMessage } from '../repository/chat.repository.ts';
 import { chatRepository } from '../repository/chat.repository.ts';
 import { fileRepository } from '../repository/file.repository.ts';
 import { answerCount, parseCountQuestion } from '../lib/count-question.ts';
+import { answerFileQuestion, parseFileQuestion } from '../lib/file-question.ts';
 import { parseOutline } from '../lib/outline.ts';
 import { finalReply, yesOrNo } from './chat-text.ts';
 import { HISTORY, TURN_SCHEMA, systemPrompt } from './chat-prompt.ts';
@@ -120,6 +121,32 @@ export const chatService = {
                 folders: new Map(tree.map((c) => [c.name.toLowerCase(), c.fileCount])),
                 tree: tree.map((c) => ({ name: c.name, depth: c.depth, count: c.fileCount })),
             });
+            await chatRepository.add(userId, 'user', text);
+            emit({ type: 'delta', text: reply });
+            emit({
+                type: 'done',
+                message: await chatRepository.add(userId, 'assistant', reply, []),
+            });
+            return;
+        }
+        // "What's my biggest image?" is about single files, which the model never sees: answered from the database.
+        const asking = parseFileQuestion(text);
+        if (asking) {
+            const rows =
+                asking.kind === 'rank'
+                    ? await fileRepository.ranked(userId, asking.order, asking.type, asking.limit)
+                    : await fileRepository.search(userId, asking.terms, asking.limit);
+            const reply = answerFileQuestion(
+                asking,
+                rows.map((f) => ({
+                    name: f.name,
+                    size: f.size,
+                    mime: f.mime,
+                    folder: f.categoryPath.join(' > '),
+                    place: f.place ?? null,
+                    createdAt: f.createdAt,
+                })),
+            );
             await chatRepository.add(userId, 'user', text);
             emit({ type: 'delta', text: reply });
             emit({
