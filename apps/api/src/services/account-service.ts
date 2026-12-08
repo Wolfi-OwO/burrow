@@ -1,3 +1,4 @@
+import { tryLock } from '../lib/cluster.ts';
 import { once } from 'node:events';
 import type { Readable, Writable } from 'node:stream';
 
@@ -11,9 +12,6 @@ import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '.
 import { fileRepository } from '../repository/file.repository.ts';
 import type { User } from '../models/user.model.ts';
 import { userRepository } from '../repository/user.repository.ts';
-
-/** One export per account at a time: it reads every stored byte, so parallel runs would only hurt the drive. */
-const exporting = new Set<string>();
 
 /** Drops characters that are not allowed in a zip path component and keeps the name readable. */
 function safeName(name: string): string {
@@ -37,10 +35,10 @@ export const accountService = {
     async exportTo(userId: string, out: Writable): Promise<void> {
         const user = await userRepository.findById(userId);
         if (!user) throw new NotFoundError();
-        if (exporting.has(userId)) {
-            throw new ConflictError('An export of this account is already running.');
-        }
-        exporting.add(userId);
+        // One export per account at a time, over every replica: it reads every stored byte, so parallel runs would
+        // only hurt the drive.
+        const unlock = await tryLock(`export:${userId}`);
+        if (!unlock) throw new ConflictError('An export of this account is already running.');
         try {
             const pool = getPool();
             const [identities, categories, files] = await Promise.all([
@@ -160,7 +158,7 @@ export const accountService = {
             zip.end();
             await finished;
         } finally {
-            exporting.delete(userId);
+            await unlock();
         }
     },
 

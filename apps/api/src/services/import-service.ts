@@ -1,3 +1,4 @@
+import { trySlot } from '../lib/cluster.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
@@ -16,8 +17,8 @@ const MEBIBYTE = 1024 * 1024;
 const staging = join(config.storage.dir, 'tmp', 'imports');
 mkdirSync(staging, { recursive: true });
 
-/** How many links each account has downloading right now. */
-const running = new Map<string, number>();
+/** A place per link an account has downloading right now, counted over every replica (a database lock each). */
+const slotName = (userId: string): string => `import:${userId}`;
 
 /** What to call the row on the page until the server has said what the file is really called. */
 function provisionalName(link: string): string {
@@ -114,11 +115,6 @@ export const importService = {
     ): Promise<{ job: string; done: Promise<void> }> {
         if (!config.importUrl.enabled)
             throw new ForbiddenError('Importing from a link is switched off on this server.');
-        if ((running.get(userId) ?? 0) >= config.importUrl.maxPerUser)
-            throw new AppError(
-                429,
-                `Only ${String(config.importUrl.maxPerUser)} links can be imported at a time; wait for one to finish.`,
-            );
         if (
             input.categoryId !== null &&
             !(await categoryRepository.findById(userId, input.categoryId))
@@ -130,13 +126,15 @@ export const importService = {
             if (error instanceof LinkRefused) throw new BadRequestError(error.message);
             throw error;
         }
+        const slot = await trySlot(slotName(userId), config.importUrl.maxPerUser);
+        if (!slot)
+            throw new AppError(
+                429,
+                `Only ${String(config.importUrl.maxPerUser)} links can be imported at a time; wait for one to finish.`,
+            );
         const job = input.job ?? randomUUID();
-        running.set(userId, (running.get(userId) ?? 0) + 1);
-        const done = run(userId, job, input.url, input.categoryId).finally(() => {
-            const left = (running.get(userId) ?? 1) - 1;
-            if (left <= 0) running.delete(userId);
-            else running.set(userId, left);
-        });
+        // The place is taken above and given back when the download ends, however it ends.
+        const done = run(userId, job, input.url, input.categoryId).finally(() => void slot());
         return { job, done };
     },
 };

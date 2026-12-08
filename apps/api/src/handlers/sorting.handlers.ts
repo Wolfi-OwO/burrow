@@ -75,6 +75,7 @@ export const sortNow = asyncHandler(async (req, res) => {
 export const status = asyncHandler(async (req, res) => {
     const backlog = await fileRepository.backlogSize();
     const recheck = await fileRepository.recheckSize();
+    const progress = await sortJob();
     res.json({
         backlog,
         recheck,
@@ -86,8 +87,8 @@ export const status = asyncHandler(async (req, res) => {
         visionConfigured: Boolean(config.vision.url),
         visionHealthy: await visionClient.isHealthy(),
         autoFileThreshold: config.sorting.autoFileThreshold,
-        running: sortJob().running,
-        progress: sortJob(),
+        running: progress.running,
+        progress,
     });
 });
 

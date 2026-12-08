@@ -1,3 +1,4 @@
+import { whileLeader } from '../lib/cluster.ts';
 import { publish } from '../lib/events.ts';
 import { config } from '../config/index.ts';
 import { getPool } from '../database/connection.ts';
@@ -122,7 +123,8 @@ export interface SortJob {
 /** Set when the server is shutting down: a run cut short by that is not over, it is resumed by the next start. */
 let stopping = false;
 let job: SortJob = { running: false, total: 0, done: 0, startedAt: null };
-export const sortJob = (): SortJob => ({ ...job });
+/** The run as the status page shows it. Read from the database: the replica asked is not always the one running it. */
+export const sortJob = (): Promise<SortJob> => schedulerRepository.progress();
 
 /**
  * Works through the whole backlog in the background, no time limit, a few files at a time, telling each owner how it
@@ -132,6 +134,8 @@ async function runInBackground(): Promise<void> {
     const tried: string[] = [];
     const perUser = new Map<string, number>();
     let lastTold = 0;
+    // False when another replica already runs the sort: then this call must leave its bookkeeping alone.
+    let acquired = false;
     // One worker at a time asks for the next file and writes it down before the next one asks. Without that, the
     // workers all start with the same question, get the same file, classify it several times and count it each time.
     let gate: Promise<unknown> = Promise.resolve();
@@ -153,6 +157,7 @@ async function runInBackground(): Promise<void> {
             job.done += 1;
             if (Date.now() - lastTold > 1000) {
                 lastTold = Date.now();
+                void schedulerRepository.setProgress(job.done).catch(() => undefined);
                 for (const userId of new Set([...perUser.keys(), file.userId]))
                     publish(userId, {
                         type: 'sorting.progress',
@@ -164,6 +169,7 @@ async function runInBackground(): Promise<void> {
     try {
         await getPool().transaction(async (tx) => {
             if (!(await schedulerRepository.tryLock(tx))) return;
+            acquired = true;
             await schedulerRepository.markRun(tx);
             await Promise.all(Array.from({ length: config.sorting.concurrency }, () => work()));
         });
@@ -174,21 +180,24 @@ async function runInBackground(): Promise<void> {
         if (!stopping) logger.error({ err: error }, 'sort now failed');
     } finally {
         job = { running: false, total: job.total, done: job.done, startedAt: job.startedAt };
-        // A run stopped by a shutdown stays written down as active, so the next start takes it up again, and the
-        // pages are not told it finished.
-        if (!stopping) {
-            for (const userId of perUser.keys())
-                publish(userId, {
-                    type: 'sorting.progress',
-                    data: { done: job.done, total: job.total, finished: true },
+        if (acquired) {
+            await schedulerRepository.setProgress(job.done).catch(() => undefined);
+            // A run stopped by a shutdown stays written down as active, so the next start takes it up again, and the
+            // pages are not told it finished.
+            if (!stopping) {
+                for (const userId of perUser.keys())
+                    publish(userId, {
+                        type: 'sorting.progress',
+                        data: { done: job.done, total: job.total, finished: true },
+                    });
+                await schedulerRepository.endRun().catch((error: unknown) => {
+                    logger.error({ err: error }, 'could not write down the end of the sort run');
                 });
-            await schedulerRepository.endRun().catch((error: unknown) => {
-                logger.error({ err: error }, 'could not write down the end of the sort run');
-            });
-            // The run produced many new picture embeddings: compare them now that the CPU is free again.
-            await duplicateService.checkAll().catch((error: unknown) => {
-                logger.warn({ err: error }, 'duplicate comparison after the sort run failed');
-            });
+                // The run produced many new picture embeddings: compare them now that the CPU is free again.
+                await duplicateService.checkAll().catch((error: unknown) => {
+                    logger.warn({ err: error }, 'duplicate comparison after the sort run failed');
+                });
+            }
         }
     }
 }
@@ -201,7 +210,9 @@ export const schedulerService = {
     async startSortAll(): Promise<{ started: boolean; total: number; reason?: string }> {
         if (!config.vision.url)
             return { started: false, total: 0, reason: 'The vision service is not set up.' };
-        if (job.running) return { started: false, total: job.total, reason: 'Already sorting.' };
+        const going = await schedulerRepository.progress();
+        if (job.running || going.running)
+            return { started: false, total: going.total || job.total, reason: 'Already sorting.' };
         await fileRepository.requeueUnsorted();
         const total = await fileRepository.backlogSize();
         if (total === 0) return { started: false, total: 0, reason: 'Nothing is waiting.' };
@@ -219,6 +230,8 @@ export const schedulerService = {
         if (!config.vision.url || job.running) return false;
         const run = await schedulerRepository.activeRun();
         if (!run) return false;
+        // Written down as active but a replica still holds the lock: it is running, not interrupted.
+        if (await schedulerRepository.lockHeld()) return false;
         const left = await fileRepository.backlogSize();
         if (left === 0) {
             await schedulerRepository.endRun();
@@ -274,12 +287,21 @@ export const schedulerService = {
         });
     },
 
-    /** Starts the loop. @returns A function that stops it. */
+    /**
+     * Starts the background work on the one replica that is the leader (the others stand by and take over when it
+     * goes away). @returns A function that stops it.
+     */
     start(): () => void {
         if (!config.sorting.schedulerEnabled) {
             logger.info('scheduler disabled on this instance');
             return () => undefined;
         }
+        return whileLeader('background', () => schedulerService.runBackground());
+    },
+
+    /** The loop itself, on the leader. @returns A function that stops it. */
+    runBackground(): () => void {
+        stopping = false;
         void startupRatingPass();
         // With an object store: copy what was stored before it existed (a no-op once done), in the background.
         blobStore.backfill().catch((error: unknown) => {
@@ -294,6 +316,8 @@ export const schedulerService = {
         let ticks = 0;
         const timer = setInterval(() => {
             ticks += 1;
+            // A run whose replica was removed is taken up by the leader within a minute.
+            schedulerService.resumeInterrupted().catch(() => undefined);
             if (ticks % PURGE_EVERY_TICKS === 0) {
                 sessionRepository.purgeEnded(SESSION_RETENTION_DAYS).catch((error: unknown) => {
                     logger.error({ err: error }, 'session purge failed');

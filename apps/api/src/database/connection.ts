@@ -58,6 +58,14 @@ export class DatabaseConnectionPool implements Queryable {
     }
 
     /**
+     * A connection of its own, for what must outlive one query: a session-level advisory lock, or LISTEN. The caller
+     * releases it; `release(true)` throws it away instead of returning it, which also drops anything it held.
+     */
+    public connect(): Promise<pg.PoolClient> {
+        return this.#pool.connect();
+    }
+
+    /**
      * Run `work` inside a transaction, committing on success and rolling back on
      * any thrown error. The client is released in `finally`, so it returns to
      * the pool even if both the work and the rollback throw.

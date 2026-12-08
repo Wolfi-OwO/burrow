@@ -1,3 +1,4 @@
+import { startEventBus } from './lib/events.ts';
 import { existsSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -166,12 +167,14 @@ if (isMainModule) {
     });
     // Node's default gives a request five minutes in total; a piece of a big upload on a slow line needs longer.
     server.requestTimeout = 30 * 60_000;
+    const stopBus = startEventBus();
     const stopScheduler = schedulerService.start();
     const stopSweep = startUploadSweep();
 
     const shutdown = (signal: string): void => {
         logger.info({ signal }, 'shutting down');
         stopScheduler();
+        stopBus();
         stopSweep();
         server.close(() => {
             getPool()

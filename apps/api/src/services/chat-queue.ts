@@ -1,35 +1,11 @@
 import { config } from '../config/index.ts';
+import { acquireSlot } from '../lib/cluster.ts';
+import type { Release } from '../lib/cluster.ts';
 
-// The model runs on the server's own CPU, so only a few answers are made at once and the rest wait their turn.
-let running = 0;
-const waiting: (() => void)[] = [];
-
-export async function acquire(
-    onPosition: (position: number) => void,
-    signal: AbortSignal,
-): Promise<void> {
-    if (running < config.llm.concurrency) {
-        running += 1;
-        return;
-    }
-    await new Promise<void>((resolve, reject) => {
-        const turn = (): void => resolve();
-        waiting.push(turn);
-        onPosition(waiting.length);
-        signal.addEventListener(
-            'abort',
-            () => {
-                const at = waiting.indexOf(turn);
-                if (at !== -1) waiting.splice(at, 1);
-                reject(new Error('aborted'));
-            },
-            { once: true },
-        );
-    });
-}
-
-export function release(): void {
-    const next = waiting.shift();
-    if (next) next();
-    else running -= 1;
+/**
+ * The model runs on the server's own CPU, so only a few answers are made at once, counted over every API replica
+ * (a place is a database lock), and the rest wait their turn.
+ */
+export async function acquire(onWaiting: () => void, signal: AbortSignal): Promise<Release> {
+    return acquireSlot('llm', config.llm.concurrency, onWaiting, signal);
 }
