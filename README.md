@@ -13,6 +13,7 @@ Upload pictures, documents, spreadsheets, archives or whole folders; burrow sort
 [![Release](https://img.shields.io/github/v/release/Wolfi-OwO/burrow?label=release&color=blue)](https://github.com/Wolfi-OwO/burrow/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![codecov](https://codecov.io/gh/Wolfi-OwO/burrow/graph/badge.svg)](https://codecov.io/gh/Wolfi-OwO/burrow)
+![Views](https://hits.sh/github.com/Wolfi-OwO/burrow.svg?label=views&color=2f6f9f)
 
 [![Open issues](https://img.shields.io/github/issues/Wolfi-OwO/burrow)](https://github.com/Wolfi-OwO/burrow/issues)
 [![Contributors](https://img.shields.io/github/contributors/Wolfi-OwO/burrow)](https://github.com/Wolfi-OwO/burrow/graphs/contributors)
