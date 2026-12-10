@@ -139,6 +139,8 @@ async function runInBackground(): Promise<void> {
     // One worker at a time asks for the next file and writes it down before the next one asks. Without that, the
     // workers all start with the same question, get the same file, classify it several times and count it each time.
     let gate: Promise<unknown> = Promise.resolve();
+    // At most one progress write in flight, so a slow database cannot collect a queue of them.
+    let progressWriting = false;
     const claim = (): Promise<FileRecord | undefined> => {
         const next = gate.then(async () => {
             const [file] = await fileRepository.nextBacklog(1, tried);
@@ -157,7 +159,15 @@ async function runInBackground(): Promise<void> {
             job.done += 1;
             if (Date.now() - lastTold > 1000) {
                 lastTold = Date.now();
-                void schedulerRepository.setProgress(job.done).catch(() => undefined);
+                if (!progressWriting) {
+                    progressWriting = true;
+                    void schedulerRepository
+                        .setProgress(job.done)
+                        .catch(() => undefined)
+                        .finally(() => {
+                            progressWriting = false;
+                        });
+                }
                 for (const userId of new Set([...perUser.keys(), file.userId]))
                     publish(userId, {
                         type: 'sorting.progress',
@@ -170,7 +180,10 @@ async function runInBackground(): Promise<void> {
         await getPool().transaction(async (tx) => {
             if (!(await schedulerRepository.tryLock(tx))) return;
             acquired = true;
-            await schedulerRepository.markRun(tx);
+            // Written on its own connection, not on `tx`: the transaction stays open for the whole run, and a row lock
+            // taken inside it made every progress write below queue behind it, one pooled connection each, until the
+            // pool was empty and the whole app crawled.
+            await schedulerRepository.markRun();
             await Promise.all(Array.from({ length: config.sorting.concurrency }, () => work()));
         });
         for (const userId of perUser.keys())
