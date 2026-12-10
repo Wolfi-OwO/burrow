@@ -84,7 +84,15 @@ ready() {
 
 echo "deploying api=${API} vision=${VISION} as ${VERSION} (was api=${PREV_API:-none} vision=${PREV_VISION:-none})"
 set_vars "$API" "$VISION" "$VERSION" "$REVISION"
-"${COMPOSE[@]}" pull
+# The registry drops a connection now and then ("connection reset by peer" killed the v1.21.1 deploy halfway through a
+# layer). Layers already downloaded are kept, so a retry only fetches what is missing.
+pulled=0
+for attempt in 1 2 3 4 5; do
+    if "${COMPOSE[@]}" pull; then pulled=1; break; fi
+    echo "image pull failed (attempt ${attempt}/5), retrying" >&2
+    sleep $((attempt * 10))
+done
+[ "$pulled" = 1 ] || { echo "image pull failed five times, nothing was restarted" >&2; exit 1; }
 "${COMPOSE[@]}" up -d --remove-orphans
 
 if ready; then
