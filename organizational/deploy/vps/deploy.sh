@@ -93,9 +93,18 @@ for attempt in 1 2 3 4 5; do
     sleep $((attempt * 10))
 done
 [ "$pulled" = 1 ] || { echo "image pull failed five times, nothing was restarted" >&2; exit 1; }
-"${COMPOSE[@]}" up -d --remove-orphans
+# `up -d` once returned success while the app container it had just removed was not back (v1.21.1, right after the LLM
+# image was replaced), and the readiness loop then waited two minutes for a container that did not exist and rolled back
+# a deploy that was fine. So: check that the container is really running, and bring it up again if not.
+started=0
+for attempt in 1 2 3; do
+    "${COMPOSE[@]}" up -d --remove-orphans || echo "compose up failed (attempt ${attempt}/3)" >&2
+    if [ -n "$("${COMPOSE[@]}" ps -q --status running burrow)" ]; then started=1; break; fi
+    echo "the app container is not running after up (attempt ${attempt}/3), trying again" >&2
+    sleep 15
+done
 
-if ready; then
+if [ "$started" = 1 ] && ready; then
     echo "burrow ${VERSION} is ready"
     docker image prune -f >/dev/null
     echo "DEPLOYED api=${API} vision=${VISION}"
