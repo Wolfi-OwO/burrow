@@ -185,14 +185,3 @@ jobs:
           OUT="$(ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "deploy@${VPS_HOST}" \
             "deploy api=$WEB_TAG vision=$VISION_TAG version=$TAG revision=$SHA" | tee /dev/stderr)"
           printf '%s\n' "$OUT" | sed -n 's/^DEPLOYED api=\(.*\) vision=\(.*\)$/api_tag=\1\nvision_tag=\2/p' >> "$GITHUB_OUTPUT"
-
-  tidy:
-    name: Tidy the registry
-    needs: deploy
-    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
-    uses: ./.github/workflows/registry-tidy.yml
-    permissions:
-      contents: read
-      packages: write
-    with:
-      keep: ${{ needs.deploy.outputs.api_tag }} ${{ needs.deploy.outputs.vision_tag }}
