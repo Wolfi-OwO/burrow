@@ -57,6 +57,10 @@ Upload pictures, documents, spreadsheets, archives or whole folders; burrow sort
 - **Assistant chat**: tell it how your pictures should be organised. It makes the folders and teaches the sorter your own words for what a folder holds, with a small language model (Qwen2.5 3B) that runs on your own server; nothing is sent to a third party. Needs `LLM_SERVICE_URL`; without it the page says so and everything else works.
 - **Import from a link**: paste a direct download link and the server fetches the file itself, so your own upload speed does not matter. Links to private or internal addresses are refused.
 - **A tree you define**: categories of any depth, drag and drop, atomic subtree moves (Postgres `ltree`).
+- **A date line per folder**: every folder can be shown by day, month or year, newest first, like the photo apps on a phone, with sticky date headings and a line at the edge to jump to a period. A photo's date is when it was taken (EXIF), else the day it was uploaded.
+
+![A folder by month, with the date line on the right](docs/screenshots/timeline.png)
+
 - **Filters and search**: one chip per kind of file (pictures, documents, spreadsheets, presentations, code, routes, archives), ranked name search that also matches the recognised place of a photo.
 - **Content-addressed storage**: identical bytes are stored once, however often they are uploaded.
 - File names are tidied on the way in (`Report%20(1).pptx` becomes `Report (1).pptx`).
@@ -79,8 +83,12 @@ Upload pictures, documents, spreadsheets, archives or whole folders; burrow sort
 - A scheduled job files **pictures by what is in them** (zero-shot OpenCLIP against your own folder names, a dedicated NSFW model for SFW/NSFW branches) and **other files by type** (a folder named `DOCX`, `GPX` or `Documents` takes matching files).
 - Anything it is unsure about goes to a **review queue**; it never guesses silently, and a file nothing fits stays in Unsorted.
 - "Sort all now" runs in the background with a progress bar and no time limit.
+- **Folders that only take their own kind**: a folder called `Word`, `Excel`, `PowerPoint`, `PDF`, `Video` or `Audio` (also `Tabellen`, `Filme`, `Musik` ...) takes only the matching file endings and never a picture; whatever no folder claims goes to one folder you mark as "everything else", or stays unsorted.
+- **Filters for every folder**: file endings and kinds, words in the file name, a description plus "look for" and "do not take" phrases for the picture model, and how sure it must be before it files a picture there. "Let the AI look at this folder" proposes the words from the folder's name, its neighbours and the files inside; "Find more like these" lists unsorted pictures that resemble the ones already filed and learns from the ones you pick.
 - Photos get a **place guess** (GPS tag plus a landmark and scene guess), searchable.
 - It **learns from your corrections**: every picture you file or move by hand is remembered as an example, and a new picture that looks like those goes where you put them, against what the folder name alone suggests ([ADR-0007](organizational/adr/0007-learning-from-corrections.md)).
+
+![Folder filters — file types, what to look for and avoid, and pictures that resemble the folder](docs/screenshots/folder-filters.png)
 
 ### Duplicates
 

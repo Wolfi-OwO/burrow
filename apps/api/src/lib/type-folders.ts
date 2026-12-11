@@ -1,4 +1,6 @@
 import type { Category } from '../models/category.model.ts';
+import { claimFolder, folderExt, pictureAllowed } from './category-rules.ts';
+import type { CategoryRule } from './category-rules.ts';
 import { typeOfFile } from './file-types.ts';
 import type { FileType } from './file-types.ts';
 
@@ -14,22 +16,6 @@ const KIND_NAMES: Partial<Record<FileType, string[]>> = {
     video: ['video', 'videos', 'movies', 'clips'],
     other: ['other', 'misc', 'miscellaneous', 'various'],
 };
-
-const SAME_EXT: Record<string, string> = { jpeg: 'jpg', htm: 'html', yml: 'yaml', markdown: 'md' };
-
-const canon = (ext: string): string => SAME_EXT[ext] ?? ext;
-
-/** "DOCX", ".docx", "docx files" and "DOCX-Files" all name the extension docx. */
-const folderExt = (name: string): string =>
-    canon(
-        name
-            .trim()
-            .toLowerCase()
-            .replace(/^\./, '')
-            .replace(/[\s_-]*(files?|dateien)$/, ''),
-    );
-
-const depth = (c: Category): number => c.path.split('.').length;
 
 /**
  * The folder a file belongs to by its type alone, when the user made one for it: a folder named after the extension
@@ -53,16 +39,9 @@ export const KIND_FOLDER_NAME: Record<FileType, string> = {
 export function folderForFile(
     file: { name: string; mime: string },
     categories: Category[],
+    rules: Map<number, CategoryRule> = new Map(),
 ): Category | null {
-    const kind = typeOfFile(file.name, file.mime);
-    const ext = canon(/\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase() ?? '');
-    const deepest = (list: Category[]): Category | null =>
-        list.sort((a, b) => depth(b) - depth(a))[0] ?? null;
-    const byExt = ext ? categories.filter((c) => folderExt(c.name) === ext) : [];
-    if (byExt.length > 0) return deepest(byExt);
-    if (kind === 'image') return null;
-    const names = KIND_NAMES[kind] ?? [];
-    return deepest(categories.filter((c) => names.includes(c.name.trim().toLowerCase())));
+    return claimFolder(file, categories, rules);
 }
 
 /** Kinds of folder a picture never belongs in, whatever the picture model thinks the folder name looks like. */
@@ -80,7 +59,12 @@ const MEDIA_NAMES = ['media', 'film', 'films', 'footage', 'recordings', 'movie',
  * after such an extension (MP4, ZIP, GPX). The picture model scores a folder by its name, so a JPG of a film poster
  * could win "Movies"; the sorter leaves those folders out of the choice for pictures.
  */
-export function acceptsPictures(category: Category): boolean {
+export function acceptsPictures(category: Category, rule?: CategoryRule | null): boolean {
+    return pictureAllowed(category, rule, acceptsPicturesByName);
+}
+
+/** The answer a folder without a type rule has always had: decided by its name alone. */
+function acceptsPicturesByName(category: Category): boolean {
     const name = category.name.trim().toLowerCase();
     if (MEDIA_NAMES.includes(name)) return false;
     for (const kind of NOT_FOR_PICTURES) if (KIND_NAMES[kind]?.includes(name)) return false;
