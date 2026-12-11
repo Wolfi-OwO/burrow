@@ -224,7 +224,6 @@ its files changed:
 | Web image         | `apps/api` and `apps/frontend` in one image, tagged `web-<hash of its sources>`                            | only when that tag does not exist yet, i.e. only when its files changed                                                                                          |
 | AI detector image | `apps/vision`, tagged `vision-<hash>`                                                                      | only when asked: put `[vision]` in the release notes, or run the workflow by hand with "vision" ticked. Otherwise the vision image on the server stays untouched |
 | Deploy            | Sends `deploy api=<tag> vision=<tag or keep> version=<release> revision=<sha>` over the forced-command key | after you approve the `production` environment                                                                                                                   |
-| Tidy the registry | Deletes old and duplicate image versions                                                                   | after a successful deploy                                                                                                                                        |
 
 `deploy.sh` rewrites `API_TAG`, `VISION_TAG`, `APP_VERSION` and `APP_REVISION` in `.env`, pulls, restarts, and waits for
 `/readyz` to answer three times in a row. If it never does, it restores the previous tags and exits non-zero, so the
@@ -233,8 +232,6 @@ workflow fails loudly and the old version keeps serving. `deploy.sh status` prin
 Rolling back by hand: run the release workflow again with the older release tag (`workflow_dispatch`); a missing image is
 rebuilt from that tag's sources.
 
-The registry keeps the deployed tags and the newest three images of each kind (`organizational/deploy/registry-tidy.sh`,
-also runnable on its own as the "Registry tidy" workflow).
 
 The first start applies the schema (`scripts/run-migrations.mjs` runs before the server). Take a backup first whenever a
 release contains a new migration.
