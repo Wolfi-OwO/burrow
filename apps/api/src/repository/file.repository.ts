@@ -407,7 +407,7 @@ export const fileRepository = {
         db: Queryable = getPool(),
     ): Promise<{ start: Date; count: number }[]> {
         const { rows } = await db.query(
-            `SELECT to_char(date_trunc('${granularity}', COALESCE(f.taken_at, f.created_at) AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS start,
+            `SELECT to_char(date_trunc($3, COALESCE(f.taken_at, f.created_at) AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS start,
                     count(*)::int AS count
              FROM files f JOIN categories c ON c.id = f.category_id
              WHERE f.user_id = $1 AND ${
@@ -416,7 +416,7 @@ export const fileRepository = {
                      : 'f.category_id = $2'
              }
              GROUP BY 1 ORDER BY 1 DESC`,
-            [userId, categoryId],
+            [userId, categoryId, granularity],
         );
         // Formatted in SQL on purpose: a timestamp without zone read by the driver shifts by the server's own offset.
         return rows.map((r) => ({
