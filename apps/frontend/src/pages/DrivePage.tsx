@@ -3,6 +3,7 @@ import { ImportLinkDialog } from '../components/ImportLinkDialog.tsx';
 import { useUploads } from '../lib/uploads.tsx';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+    CalendarDays,
     Download,
     FileText,
     FolderInput,
@@ -16,12 +17,16 @@ import {
     UploadCloud,
     X,
     GraduationCap,
+    LayoutGrid,
+    SlidersHorizontal,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 
+import { CategoryRulesDialog } from '../components/CategoryRulesDialog.tsx';
 import { FileCard } from '../components/FileCard.tsx';
+import { TimelineView } from '../components/TimelineView.tsx';
 import { previewable } from '../components/FilePreview.tsx';
 import { Lightbox } from '../components/Lightbox.tsx';
 import { UnzipDialog } from '../components/UnzipDialog.tsx';
@@ -32,7 +37,7 @@ import { CategorySelect } from '../components/CategorySelect.tsx';
 import { api, downloadExport, fetchBlob } from '../lib/api.ts';
 import { formatBytes } from '../lib/format.ts';
 import { FILE_KINDS } from '../lib/types.ts';
-import type { CategoryNode, FileItem } from '../lib/types.ts';
+import type { CategoryNode, FileItem, Granularity } from '../lib/types.ts';
 import { EmptyFigure } from '../components/EmptyFigure.tsx';
 
 export function DrivePage(): ReactNode {
@@ -48,6 +53,25 @@ export function DrivePage(): ReactNode {
     const category = raw === null ? undefined : raw === 'unsorted' ? 'unsorted' : Number(raw);
     const kindParam = params.get('t');
     const kind = FILE_KINDS.some((k) => k.key === kindParam) ? kindParam : null;
+    // Grid or date line for a folder: kept in the address so a reload or a shared link opens the same view.
+    const timelineOn = params.get('v') === 'timeline';
+    const granularity: Granularity =
+        (['day', 'month', 'year'] as const).find((g) => g === params.get('g')) ?? 'month';
+    const setView = (patch: Record<string, string | null>): void =>
+        setParams(
+            (p) => {
+                const next = new URLSearchParams(p);
+                for (const [key, value] of Object.entries(patch)) {
+                    if (value === null) next.delete(key);
+                    else next.set(key, value);
+                }
+                return next;
+            },
+            { replace: true },
+        );
+    const [editingRules, setEditingRules] = useState(false);
+    // A file opened from the date line may not be in the grid's list (a different page size), so it is kept here.
+    const [openedFromTimeline, setOpenedFromTimeline] = useState<FileItem | null>(null);
     const [unzipping, setUnzipping] = useState<string[] | null>(null);
     const [openId, setOpenId] = useState<string | null>(null);
     // Ticked files, for a bulk move (the box on a card, or ctrl/shift-click).
@@ -102,12 +126,14 @@ export function DrivePage(): ReactNode {
     };
     // A file that is gone from the list (moved, deleted) cannot stay ticked; a new folder or filter starts afresh.
     useEffect(() => {
+        // The date line pages on its own, so a ticked file there need not be in this list.
+        if (timelineOn) return;
         const present = new Set(listed.map((f) => f.id));
         setPicked((previous) => {
             const kept = [...previous].filter((id) => present.has(id));
             return kept.length === previous.size ? previous : new Set(kept);
         });
-    }, [filesQuery.data]);
+    }, [filesQuery.data, timelineOn]);
     useEffect(() => {
         setPicked(new Set());
         anchor.current = -1;
@@ -153,7 +179,9 @@ export function DrivePage(): ReactNode {
         );
         return parts.map((c) => c.name);
     }, [category, current, tree.data]);
-    const open = files.data?.files.find((f) => f.id === openId) ?? null;
+    const open =
+        files.data?.files.find((f) => f.id === openId) ??
+        (openedFromTimeline?.id === openId ? openedFromTimeline : null);
     const images = (files.data?.files ?? []).filter((f) => previewable(f.name, f.mime));
     const viewAt = images.findIndex((f) => f.id === viewId);
     const viewing = viewAt >= 0 ? (images[viewAt] as FileItem) : null;
@@ -257,6 +285,16 @@ export function DrivePage(): ReactNode {
                     </div>
                 </div>
                 <div className="head-actions">
+                    {typeof category === 'number' ? (
+                        <button
+                            className="btn ghost"
+                            title="What this folder takes in: file types, words, what the AI looks for"
+                            onClick={() => setEditingRules(true)}
+                        >
+                            <SlidersHorizontal size={16} />
+                            Filters
+                        </button>
+                    ) : null}
                     {typeof category === 'number' ? (
                         <button
                             className="btn ghost"
@@ -404,6 +442,13 @@ export function DrivePage(): ReactNode {
                     </button>
                 </div>
             ) : null}
+            {editingRules && typeof category === 'number' ? (
+                <CategoryRulesDialog
+                    id={category}
+                    name={crumbs.at(-1) ?? 'Folder'}
+                    onClose={() => setEditingRules(false)}
+                />
+            ) : null}
             {importing ? (
                 <ImportLinkDialog
                     {...(typeof category === 'number' ? { folder: category } : {})}
@@ -419,8 +464,44 @@ export function DrivePage(): ReactNode {
             {category === undefined && tree.data ? (
                 <GettingStarted categories={tree.data.categories} />
             ) : null}
-            {filesQuery.isLoading ? <CardSkeletons /> : null}
-            {files.data && files.data.files.length === 0 ? (
+            {typeof category === 'number' ? (
+                <div className="view-bar">
+                    <div className="segmented view-switch" role="radiogroup" aria-label="View">
+                        <button
+                            role="radio"
+                            aria-checked={!timelineOn}
+                            onClick={() => setView({ v: null })}
+                        >
+                            <LayoutGrid size={15} />
+                            Grid
+                        </button>
+                        <button
+                            role="radio"
+                            aria-checked={timelineOn}
+                            onClick={() => setView({ v: 'timeline' })}
+                        >
+                            <CalendarDays size={15} />
+                            By date
+                        </button>
+                    </div>
+                    {timelineOn ? (
+                        <div className="segmented grain" role="radiogroup" aria-label="Group by">
+                            {(['day', 'month', 'year'] as const).map((g) => (
+                                <button
+                                    key={g}
+                                    role="radio"
+                                    aria-checked={granularity === g}
+                                    onClick={() => setView({ g })}
+                                >
+                                    {g === 'day' ? 'Days' : g === 'month' ? 'Months' : 'Years'}
+                                </button>
+                            ))}
+                        </div>
+                    ) : null}
+                </div>
+            ) : null}
+            {filesQuery.isLoading && !timelineOn ? <CardSkeletons /> : null}
+            {files.data && files.data.files.length === 0 && !timelineOn ? (
                 <div className="empty">
                     {category === undefined ? <EmptyFigure kind="drive" /> : null}
                     <h2>
@@ -479,8 +560,29 @@ export function DrivePage(): ReactNode {
                     </span>
                 </div>
             ) : null}
-            <div className={`grid${picked.size > 0 ? ' picking' : ''}`}>
-                {listed.map((file, index) => (
+            {timelineOn && typeof category === 'number' ? (
+                <TimelineView
+                    category={category}
+                    granularity={granularity}
+                    withSubfolders
+                    openId={openId}
+                    picked={picked}
+                    onOpen={(file) => {
+                        setOpenedFromTimeline(file);
+                        setOpenId(file.id);
+                    }}
+                    onToggle={(file) =>
+                        setPicked((previous) => {
+                            const next = new Set(previous);
+                            if (next.has(file.id)) next.delete(file.id);
+                            else next.add(file.id);
+                            return next;
+                        })
+                    }
+                />
+            ) : null}
+            <div className={`grid${picked.size > 0 ? ' picking' : ''}`} hidden={timelineOn}>
+                {(timelineOn ? [] : listed).map((file, index) => (
                     <FileCard
                         key={file.id}
                         accession={index + 1}
@@ -499,7 +601,7 @@ export function DrivePage(): ReactNode {
                     />
                 ))}
             </div>
-            {filesQuery.hasNextPage ? (
+            {filesQuery.hasNextPage && !timelineOn ? (
                 <div className="row" style={{ justifyContent: 'center', margin: '20px 0' }}>
                     <button
                         className="btn"

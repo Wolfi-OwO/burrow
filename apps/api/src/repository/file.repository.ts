@@ -396,6 +396,108 @@ export const fileRepository = {
     },
 
     /**
+     * How many files fall in each day, month or year of a folder, newest first. A photo's date is when it was taken
+     * (EXIF) and only when that is missing the day it was uploaded, which is what phone galleries do as well.
+     */
+    async timelineBuckets(
+        userId: string,
+        categoryId: number,
+        granularity: 'day' | 'month' | 'year',
+        subtree: boolean,
+        db: Queryable = getPool(),
+    ): Promise<{ start: Date; count: number }[]> {
+        const { rows } = await db.query(
+            `SELECT to_char(date_trunc('${granularity}', COALESCE(f.taken_at, f.created_at) AT TIME ZONE 'UTC'), 'YYYY-MM-DD') AS start,
+                    count(*)::int AS count
+             FROM files f JOIN categories c ON c.id = f.category_id
+             WHERE f.user_id = $1 AND ${
+                 subtree
+                     ? 'c.path <@ (SELECT path FROM categories WHERE id = $2 AND user_id = $1)'
+                     : 'f.category_id = $2'
+             }
+             GROUP BY 1 ORDER BY 1 DESC`,
+            [userId, categoryId],
+        );
+        // Formatted in SQL on purpose: a timestamp without zone read by the driver shifts by the server's own offset.
+        return rows.map((r) => ({
+            start: new Date(`${String(r.start)}T00:00:00Z`),
+            count: Number(r.count),
+        }));
+    },
+
+    /** The files of a folder by their date, newest first; the same date rule as the buckets. */
+    async timelineFiles(
+        userId: string,
+        categoryId: number,
+        subtree: boolean,
+        limit: number,
+        offset: number,
+        db: Queryable = getPool(),
+    ): Promise<FileView[]> {
+        const { rows } = await db.query(
+            `SELECT ${COLUMNS}, ${CATEGORY_PATH} FROM files f JOIN categories c ON c.id = f.category_id
+             WHERE f.user_id = $1 AND ${
+                 subtree
+                     ? 'c.path <@ (SELECT path FROM categories WHERE id = $2 AND user_id = $1)'
+                     : 'f.category_id = $2'
+             }
+             ORDER BY COALESCE(f.taken_at, f.created_at) DESC, f.id LIMIT $3 OFFSET $4`,
+            [userId, categoryId, limit, offset],
+        );
+        return rows.map(toView);
+    },
+
+    /**
+     * Pictures that look like what a folder already holds: ranked by their similarity to the centre of the folder's
+     * examples (the pictures the person filed there by hand, or failing that everything in it). Only pictures outside
+     * the folder that are unsorted or waiting for review are offered; what the person filed elsewhere stays there.
+     */
+    async similarToFolder(
+        userId: string,
+        categoryId: number,
+        minSimilarity: number,
+        limit: number,
+        db: Queryable = getPool(),
+    ): Promise<{ file: FileView; similarity: number }[]> {
+        const { rows } = await db.query(
+            `WITH hand AS (
+                 SELECT f.embedding FROM sorting_examples e JOIN files f ON f.id = e.file_id
+                 WHERE e.user_id = $1 AND e.category_id = $2 AND f.embedding IS NOT NULL
+             ), basis AS (
+                 SELECT embedding FROM hand
+                 UNION ALL
+                 SELECT f.embedding FROM files f
+                 WHERE f.user_id = $1 AND f.category_id = $2 AND f.embedding IS NOT NULL
+                   AND NOT EXISTS (SELECT 1 FROM hand)
+             ), centre AS (SELECT avg(embedding) AS v FROM basis)
+             SELECT ${COLUMNS}, ${CATEGORY_PATH}, 1 - (f.embedding <=> centre.v) AS similarity
+             FROM files f LEFT JOIN categories c ON c.id = f.category_id, centre
+             WHERE f.user_id = $1 AND f.embedding IS NOT NULL AND centre.v IS NOT NULL
+               AND (f.category_id IS NULL OR f.status = 'review')
+               AND f.category_id IS DISTINCT FROM $2
+               AND 1 - (f.embedding <=> centre.v) >= $3
+             ORDER BY f.embedding <=> centre.v
+             LIMIT $4`,
+            [userId, categoryId, minSimilarity, limit],
+        );
+        return rows.map((r) => ({ file: toView(r), similarity: Number(r.similarity) }));
+    },
+
+    /** Names of the files that are in a folder, for describing it. */
+    async namesIn(
+        userId: string,
+        categoryId: number,
+        limit: number,
+        db: Queryable = getPool(),
+    ): Promise<string[]> {
+        const { rows } = await db.query(
+            'SELECT name FROM files WHERE user_id = $1 AND category_id = $2 ORDER BY created_at DESC LIMIT $3',
+            [userId, categoryId, limit],
+        );
+        return rows.map((r) => String(r.name));
+    },
+
+    /**
      * Makes every picture that sits directly in a folder an example for it, leaving the examples that already exist
      * alone. This is how a person teaches the sorter from a folder they have already curated.
      *

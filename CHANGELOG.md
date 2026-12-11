@@ -10,6 +10,9 @@ first release is cut.
 
 ### Added
 
+- Every folder can have its own filters (`GET/PUT/DELETE /api/categories/:id/rule`): file endings and kinds that may enter (strict by default, pictures only when pictures are among them), words in the file name, a description with "look for" and "do not take" phrases for the picture model, a confidence bar of its own, and one "everything else" folder per account. A folder named after an office program or a kind of file (`Word`, `Excel`, `PowerPoint`, `PDF`, `Video`, `Audio`, and their German names) is limited to its own file endings without any setup.
+- "Let the AI look at this folder" (`POST /api/categories/:id/analyse`) proposes a rule from the folder, its neighbours and the names of its files, and "Find more like these" (`GET/POST /api/categories/:id/similar`) lists unsorted pictures that resemble the ones filed there and files the chosen ones as examples.
+- A folder can be shown by day, month or year (`GET /api/categories/:id/timeline`), newest first, with sticky date headings and a date line at the edge, dated by when the photo was taken and else when it was uploaded.
 - A Getting started checklist on the drive page that ticks itself from what is in the drive, and skeleton placeholders shaped like the files, search results, review list and shares while they load.
 - An Export all button on the drive page downloads every file as one zip, filed in your folders, with the file list. The browser downloads it itself through a one-minute link, so a large drive streams to disk instead of filling the page's memory; the profile page's data download uses the same link.
 - The assistant's answers are drawn, not run together: folder trees as a connected tree with counts, step chains (`A -> B -> C`) as linked boxes, and bulleted lists as nested lists. "Which categories do I have?" (and the German "welche Ordner habe ich") is answered from the database as a tree. Replies may be up to 900 characters.

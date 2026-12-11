@@ -1,3 +1,5 @@
+import { avoidFactor, catchAllFor, ruleLabels } from '../lib/category-rules.ts';
+import type { CategoryRule } from '../lib/category-rules.ts';
 import { sniffMime } from '../lib/sniff.ts';
 import { acceptsPictures, folderForFile } from '../lib/type-folders.ts';
 import { config } from '../config/index.ts';
@@ -10,6 +12,7 @@ import { visionClient } from '../lib/vision-client.ts';
 import type { Category } from '../models/category.model.ts';
 import type { FileRecord } from '../models/file.model.ts';
 import { categoryRepository } from '../repository/category.repository.ts';
+import { categoryRuleRepository } from '../repository/category-rule.repository.ts';
 import { chatRepository } from '../repository/chat.repository.ts';
 import { fileRepository } from '../repository/file.repository.ts';
 import { userRepository } from '../repository/user.repository.ts';
@@ -106,6 +109,8 @@ export interface Decision {
  * @param hints - What the person taught through the chat, per folder.
  * @param learned - The pictures the person filed themselves that look like this one. With them, a folder's score is
  *   its zero-shot score weighted against how many of them sit in it; without them nothing changes.
+ * @param rules - The person's own filters per folder: extra words to look for, phrases to avoid, a stricter or looser
+ *   bar. A folder without a rule is scored exactly as before.
  */
 export async function descend(
     children: (parentId: number | null) => Promise<Category[]>,
@@ -115,6 +120,7 @@ export async function descend(
     reviewFloor = 0.3,
     hints: Map<number, string[]> = new Map(),
     learned: Learned | null = null,
+    rules: Map<number, CategoryRule> = new Map(),
 ): Promise<Decision> {
     let current: Category | null = null;
     let confidence: number | null = null;
@@ -149,9 +155,15 @@ export async function descend(
             continue;
         }
 
+        const labelsOf = (c: Category): string[] =>
+            labelsFor(c.name, [...(hints.get(c.id) ?? []), ...ruleLabels(rules.get(c.id))]);
+        const avoidOf = (c: Category): string[] => rules.get(c.id)?.avoid ?? [];
         const scores = await score([
-            ...candidates.flatMap((c) => labelsFor(c.name, hints.get(c.id))),
-            ...competitorsFor(candidates),
+            ...new Set([
+                ...candidates.flatMap(labelsOf),
+                ...candidates.flatMap(avoidOf),
+                ...competitorsFor(candidates),
+            ]),
         ]);
         const vote = learned ? learnedShare(learned, candidates) : null;
         const refused = learned ? rejectionFactors(learned, candidates) : null;
@@ -159,7 +171,7 @@ export async function descend(
             .map((c) => {
                 const zeroShot = Math.min(
                     1,
-                    labelsFor(c.name, hints.get(c.id)).reduce(
+                    labelsOf(c).reduce(
                         (sum, label) => sum + (scores.find((s) => s.label === label)?.score ?? 0),
                         0,
                     ),
@@ -167,12 +179,21 @@ export async function descend(
                 const learnedScore = vote
                     ? blend(zeroShot, vote.share.get(c.id) ?? 0, vote.strength)
                     : zeroShot;
-                return { category: c, score: learnedScore * (refused?.get(c.id) ?? 1) };
+                // What the person said the folder must not take counts against it, in proportion to how much the
+                // picture looks like it.
+                const unwanted = avoidFactor(
+                    avoidOf(c).map((a) => scores.find((s) => s.label === a)?.score ?? 0),
+                );
+                return {
+                    category: c,
+                    score: learnedScore * (refused?.get(c.id) ?? 1) * unwanted,
+                };
             })
             .sort((a, b) => b.score - a.score)[0];
         if (!best) break;
 
-        if (best.score < threshold) {
+        const bar = rules.get(best.category.id)?.minConfidence ?? threshold;
+        if (best.score < bar) {
             // A top-level folder that only holds other folders ("Private" with everything inside) says nothing about
             // a picture, so none of the labels ever scores and every file stays unsorted. Look through such folders
             // for a deeper one that fits before giving up on the file.
@@ -186,6 +207,7 @@ export async function descend(
                     reviewFloor,
                     hints,
                     learned,
+                    rules,
                 );
                 if (through) return through;
             }
@@ -218,6 +240,7 @@ async function lookThrough(
     reviewFloor: number,
     hints: Map<number, string[]>,
     learned: Learned | null,
+    rules: Map<number, CategoryRule>,
 ): Promise<Decision | null> {
     let best: Decision | null = null;
     for (const container of candidates) {
@@ -231,6 +254,7 @@ async function lookThrough(
             reviewFloor,
             hints,
             learned,
+            rules,
         );
         if (inner.status === 'unsorted') continue;
         const rank = (d: Decision): number =>
@@ -287,6 +311,7 @@ export const classificationService = {
     async classify(file: FileRecord): Promise<Decision | null> {
         // A folder named after the file's type (DOCX, Documents, GPX) takes it before anything is looked at.
         const categories = await categoryRepository.listAll(file.userId);
+        const rules = await categoryRuleRepository.listByUser(file.userId);
         let mime = file.mime;
         if (mime === 'application/octet-stream') {
             // "media-5" with no extension and no type: the first bytes usually say what it is.
@@ -294,10 +319,12 @@ export const classificationService = {
                 (await sniffMime(await blobStore.ensureLocal(file.blobSha256)).catch(() => null)) ??
                 mime;
         }
-        const byType = folderForFile({ name: file.name, mime }, categories);
+        const byType = folderForFile({ name: file.name, mime }, categories, rules);
         if (byType || !mime.startsWith('image/')) {
-            const decision: Decision = byType
-                ? { status: 'sorted', category: byType, confidence: 1 }
+            // Not claimed by any type or name rule and not a picture: the catch-all takes it, if the person made one.
+            const fallback = byType ?? catchAllFor({ name: file.name, mime }, categories, rules);
+            const decision: Decision = fallback
+                ? { status: 'sorted', category: fallback, confidence: 1 }
                 : {
                       status: 'unsorted',
                       category: null,
@@ -307,7 +334,7 @@ export const classificationService = {
             // Nothing to look at otherwise: mark it seen so it is not retried forever.
             await fileRepository.setClassification(file.id, {
                 status: decision.status,
-                categoryId: byType?.id ?? null,
+                categoryId: fallback?.id ?? null,
                 suggestedCategoryId: null,
                 confidence: decision.confidence,
                 nsfwScore: null,
@@ -349,11 +376,11 @@ export const classificationService = {
                           parentOf: new Map(categories.map((c) => [c.id, c.parentId])),
                       }
                     : null;
-            const decision = placeDecision(
+            const placed = placeDecision(
                 await descend(
                     async (parentId) =>
-                        (await categoryRepository.listChildren(file.userId, parentId)).filter(
-                            acceptsPictures,
+                        (await categoryRepository.listChildren(file.userId, parentId)).filter((c) =>
+                            acceptsPictures(c, rules.get(c.id)),
                         ),
                     (labels) => visionClient.classify(path, labels),
                     config.sorting.autoFileThreshold,
@@ -361,21 +388,36 @@ export const classificationService = {
                     config.sorting.reviewFloor,
                     await chatRepository.hintsByCategory(file.userId),
                     learned,
+                    rules,
                 ),
                 place,
                 placeScore,
-                (await categoryRepository.listAll(file.userId)).filter(acceptsPictures),
+                categories.filter((c) => acceptsPictures(c, rules.get(c.id))),
             );
+            // A picture the model could not place goes to the person's catch-all folder instead of staying unsorted.
+            const decided: Decision =
+                placed.status === 'unsorted'
+                    ? (() => {
+                          const fallback = catchAllFor(
+                              { name: file.name, mime },
+                              categories,
+                              rules,
+                          );
+                          return fallback
+                              ? { status: 'sorted', category: fallback, confidence: 1 }
+                              : placed;
+                      })()
+                    : placed;
 
             // FR-037: an NSFW file never auto-files into a category that may sit behind a preview link. Without a
             // score (the account did not opt in) nothing can vouch for the picture, so those files go to review too.
             const gated =
-                decision.status === 'sorted' &&
+                decided.status === 'sorted' &&
                 (nsfw === null || nsfw >= config.sorting.nsfwThreshold) &&
-                decision.category?.publicPreview === true;
+                decided.category?.publicPreview === true;
             const final: Decision = gated
-                ? { status: 'review', category: decision.category, confidence: decision.confidence }
-                : decision;
+                ? { status: 'review', category: decided.category, confidence: decided.confidence }
+                : decided;
 
             await fileRepository.setClassification(file.id, {
                 status: final.status,

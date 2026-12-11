@@ -146,3 +146,25 @@ export interface ChatMessage {
     actions: ChatAction[];
     createdAt: string;
 }
+
+/** What a folder takes in beyond its name (see apps/api/src/lib/category-rules.ts). */
+export interface CategoryRule {
+    extensions: string[];
+    kinds: string[];
+    /** True: only files of the listed types enter the folder, whatever the picture model thinks. */
+    strict: boolean;
+    nameContains: string[];
+    description: string;
+    lookFor: string[];
+    avoid: string[];
+    minConfidence: number | null;
+    catchAll: boolean;
+}
+
+export type Granularity = 'day' | 'month' | 'year';
+
+export interface TimelineBucket {
+    /** "2026-03-14", "2026-03" or "2026", depending on the granularity. */
+    key: string;
+    count: number;
+}
