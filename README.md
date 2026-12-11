@@ -192,7 +192,7 @@ Coverage is uploaded to [Codecov](https://codecov.io/gh/Wolfi-OwO/burrow) from C
 | ------------------------------------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | [`ci.yml`](.github/workflows/ci.yml)             | push, pull request         | repository hygiene, lint, format, types, tests with coverage, vision tests, end-to-end smoke, only for the parts that changed |
 | [`security.yml`](.github/workflows/security.yml) | push, pull request, weekly | gitleaks, Trivy, CodeQL                                                                                                       |
-| [`release.yml`](.github/workflows/release.yml)   | GitHub release             | plan, build the web image (and the vision image on request), deploy behind an approval                     |
+| [`release.yml`](.github/workflows/release.yml)   | GitHub release             | plan, build the web image (and the vision image on request), deploy behind an approval                                        |
 
 A release builds an image named after a hash of the code it contains, so an unchanged service is not rebuilt, and the deploy waits for one approval in the `production` environment. Details: [`organizational/deploy/README.md`](organizational/deploy/README.md).
 
