@@ -232,7 +232,6 @@ workflow fails loudly and the old version keeps serving. `deploy.sh status` prin
 Rolling back by hand: run the release workflow again with the older release tag (`workflow_dispatch`); a missing image is
 rebuilt from that tag's sources.
 
-
 The first start applies the schema (`scripts/run-migrations.mjs` runs before the server). Take a backup first whenever a
 release contains a new migration.
 
