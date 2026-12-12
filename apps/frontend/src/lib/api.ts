@@ -186,6 +186,9 @@ export async function uploadForm<T>(
 ): Promise<T> {
     const form = new FormData();
     form.append('file', file, name ?? (file instanceof File ? file.name : 'file'));
+    // The device's modified time is the last place the server looks for a date, after the name and the picture's own data.
+    if (file instanceof File && file.lastModified > 0)
+        form.append('lastModified', String(file.lastModified));
     const response = await request(path, { method, body: form });
     if (!response.ok) return fail(response);
     return (await response.json()) as T;
@@ -263,6 +266,8 @@ export function uploadWithProgress<T>(
             const form = new FormData();
             // Text fields go first so the server has them when the file arrives.
             for (const [key, value] of Object.entries(fields)) form.append(key, value);
+            // Last in line for the file's date: the server reads the name and the picture's own data first.
+            if (file.lastModified > 0) form.append('lastModified', String(file.lastModified));
             form.append('file', file, file.name);
             xhr.send(form);
         });

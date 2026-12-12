@@ -43,7 +43,7 @@ export const list = asyncHandler(async (req, res) => {
 export async function ingest(
     res: Response,
     userId: string,
-    staged: { path: string; size: number; name: string; mime: string },
+    staged: { path: string; size: number; name: string; mime: string; modifiedAt?: Date | null },
     categoryId: number | null,
 ): Promise<void> {
     if (categoryId !== null && !(await categoryRepository.findById(userId, categoryId))) {
@@ -86,6 +86,7 @@ export async function ingest(
         staged.name,
         staged.mime,
         categoryId,
+        staged.modifiedAt ?? null,
     );
     res.status(201).json({ file: result.file, deduplicated: result.deduplicated });
 }
@@ -95,13 +96,27 @@ export const folderOf = (raw: unknown): number | null =>
     typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : null;
 
 /** FR-016/FR-017: one blob per content, an over-size upload never reaches the store. */
+/** The modified time the browser reports for the picked file (milliseconds since 1970), or null. */
+function modifiedFrom(value: string | undefined): Date | null {
+    const ms = Number(value);
+    return Number.isFinite(ms) && ms > 0 ? new Date(ms) : null;
+}
+
 export const upload = asyncHandler(async (req, res) => {
     const staged = req.file;
     if (!staged) throw new BadRequestError('Send the file as the "file" field.');
     await ingest(
         res,
         uid(req),
-        { path: staged.path, size: staged.size, name: staged.originalname, mime: staged.mimetype },
+        {
+            path: staged.path,
+            size: staged.size,
+            name: staged.originalname,
+            mime: staged.mimetype,
+            modifiedAt: modifiedFrom(
+                (req.body as { lastModified?: string } | undefined)?.lastModified,
+            ),
+        },
         folderOf((req.body as { categoryId?: string } | undefined)?.categoryId),
     );
 });

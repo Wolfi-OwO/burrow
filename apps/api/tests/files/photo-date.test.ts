@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it } from 'node:test';
 
-import { closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
+import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
 
 /** A small JPEG that carries a capture time the way a phone camera writes it (Exif sub-directory). */
 async function photoTakenAt(stamp: string, seed: number): Promise<Blob> {
@@ -44,5 +44,48 @@ describe('the date of a picture', () => {
         const reply = await upload(token, 'holiday.png', await png(13));
         assert.equal(reply.status, 201);
         assert.equal(reply.json.file.takenAt ?? null, null);
+    });
+
+    it("prefers the date in the name over the picture's own data, and the device time comes last", async () => {
+        const { token } = await registerOwner();
+        const named = await upload(
+            token,
+            '20230115_113854.jpg',
+            await photoTakenAt('2026:08:28 22:28:42', 21),
+        );
+        assert.match(String(named.json.file.takenAt), /^2023-01-15T11:38:54/);
+
+        const form = new FormData();
+        form.append('lastModified', String(Date.UTC(2022, 5, 1, 8, 0, 0)));
+        form.append('file', await png(22), 'holiday.png');
+        const device = await api('POST', '/api/files', { token, form });
+        assert.match(String(device.json.file.takenAt), /^2022-06-01T08:00:00/);
+
+        const own = await upload(
+            token,
+            'IMG_0002.jpg',
+            await photoTakenAt('2024:03:03 09:00:00', 23),
+        );
+        assert.match(String(own.json.file.takenAt), /^2024-03-03T/);
+    });
+
+    it('keeps the date when the file is moved to a folder or back', async () => {
+        const { token } = await registerOwner();
+        const folder = (await api('POST', '/api/categories', { token, body: { name: 'Trip' } }))
+            .json.id as number;
+        const { file } = (await upload(token, '20221225_101500.png', await png(31))).json;
+        const before = (await api('GET', `/api/files/${file.id as string}`, { token })).json;
+        await api('POST', '/api/files/move', {
+            token,
+            body: { ids: [file.id], categoryId: folder },
+        });
+        const inFolder = (await api('GET', `/api/files/${file.id as string}`, { token })).json;
+        await api('POST', '/api/files/move', { token, body: { ids: [file.id], categoryId: null } });
+        const back = (await api('GET', `/api/files/${file.id as string}`, { token })).json;
+        for (const after of [inFolder, back]) {
+            assert.equal(after.takenAt, before.takenAt);
+            assert.equal(after.createdAt, before.createdAt);
+        }
+        assert.match(String(before.takenAt), /^2022-12-25T10:15:00/);
     });
 });
