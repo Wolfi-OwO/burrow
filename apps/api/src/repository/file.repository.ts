@@ -791,6 +791,14 @@ export const fileRepository = {
         );
         return rowCount ?? 0;
     },
+    /** @returns Whether this account already holds a file with exactly these bytes. */
+    async holdsBlob(userId: string, sha256: string, db: Queryable = getPool()): Promise<boolean> {
+        const { rows } = await db.query(
+            'SELECT 1 FROM files WHERE user_id = $1 AND blob_sha256 = $2 LIMIT 1',
+            [userId, sha256],
+        );
+        return rows.length > 0;
+    },
     /** The position and time a photo's own metadata reports; nulls when it has none. */
     async setExif(
         id: string,

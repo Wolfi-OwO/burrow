@@ -27,6 +27,7 @@ first release is cut.
 
 ### Fixed
 
+- An upload no longer tells you that the same file is already stored when only another account holds it: the bytes are stored once for everybody, but "already existed" is answered from your own files only, so nobody can find out what other people keep.
 - Every account has its own place in the sorter. "Sort now", its progress bar, the number of waiting files and the "look at again" count used to belong to the whole server: one person's run sorted everyone's files and showed its bar to everyone. Now the sorter works through a line, one account at a time, 150 files each, then the next account, so it changes from person to person and a person sees the bar only while their own files are being sorted (otherwise "Waiting for your turn"). Pressing the button again, or fifty times at once, joins the run that exists instead of starting another; one worker owns the work, so memory stays the same however many people ask, and new uploads of everyone else keep being sorted between two turns.
 - A run that was interrupted by a restart is taken up again 30 seconds after the server is up, not at once, and a turn that was started three times in a row without ever ending (it is what crashes the server) is dropped instead of being resumed on every start. This was the restart loop of 2026-12-12.
 - The filter dialog (and every other dialog) no longer jumps back to the top while the sorter's status is fetched: it moved the focus to its first button each time the page behind it redrew.
