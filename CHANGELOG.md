@@ -26,6 +26,9 @@ first release is cut.
 
 ### Fixed
 
+- Every account has its own sorter. "Sort now", its progress bar, the number of waiting files and the "look at again" count used to belong to the whole server: one person's run sorted everyone's files, showed its bar to everyone and blocked everyone else. A run now covers the files of the account that started it, only that account sees it, and two accounts can sort at the same time. The schedule that sorts new uploads in the background leaves an account's files alone while its own run is going.
+- The filter dialog (and every other dialog) no longer jumps back to the top while the sorter's status is fetched: it moved the focus to its first button each time the page behind it redrew.
+- A failed save says what was wrong in plain words ("The page sent "categoryId", which the server does not accept here…") instead of "Validation failed.".
 - No picture ever got a date or a position: the upload read the metadata after the store had already moved the file away. It is read first now, and a picture without metadata takes the date from its file name (`20260828_222841.jpg`, `Screenshot_20260827_105434_App.png`). `node scripts/backfill-photo-dates.mjs` gives the pictures uploaded earlier theirs; the date line then shows when a picture was taken, not when it was uploaded.
 - Saving the filters of a folder that already had filters answered "Validation failed." The editor sent the folder's id back with the rest and the route refused the extra field. The editor no longer sends it, and the route accepts it.
 - Pictures in a grid loaded in a long single file: at most 6 were requested at once, a limit set for a rate limit that does not apply to thumbnails. Now 24 at once (measured on the live site: 234 thumbnails took 11 s, never more than 6 open).

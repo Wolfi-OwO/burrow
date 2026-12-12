@@ -6,7 +6,6 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 
 import { config } from '../../src/config/index.ts';
 import { getPool } from '../../src/database/connection.ts';
-import { fileRepository } from '../../src/repository/file.repository.ts';
 import type { Reply } from '../helpers.ts';
 import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
 
@@ -86,8 +85,14 @@ const make = async (
 const rule = (over: Record<string, unknown> = {}): Record<string, unknown> => ({ ...over });
 const sortAll = async (token: string): Promise<void> => {
     // "Sort all now" first sends files looked at before the last folder change back through the sorter.
-    await fileRepository.requeueUnsorted();
-    await api('POST', '/api/sorting/run', { token });
+    await api('POST', '/api/sorting/run?async=1', { token });
+    for (let i = 0; i < 200; i++) {
+        const { progress } = (await api('GET', '/api/sorting/status', { token })).json as {
+            progress: { running: boolean };
+        };
+        if (!progress.running) return;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
 };
 const where = async (token: string): Promise<Record<string, string>> => {
     const files = (await api('GET', '/api/files?limit=200', { token })).json.files as {

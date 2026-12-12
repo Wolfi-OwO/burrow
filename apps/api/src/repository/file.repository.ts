@@ -237,12 +237,18 @@ export const fileRepository = {
     async nextBacklog(
         limit: number,
         skip: string[] = [],
+        userId: string | null = null,
         db: Queryable = getPool(),
     ): Promise<FileRecord[]> {
+        // Without an account this is the schedule, which works on everyone's files except those of an account whose
+        // own "Sort now" run is going: that run is the one owner of them while it lasts.
         const { rows } = await db.query(
             `SELECT ${COLUMNS} FROM files f WHERE f.classified_at IS NULL AND f.status = 'unsorted'
-               AND NOT (f.id = ANY($2::uuid[])) ORDER BY f.created_at LIMIT $1`,
-            [limit, skip],
+               AND NOT (f.id = ANY($2::uuid[]))
+               AND ($3::uuid IS NULL OR f.user_id = $3)
+               AND ($3::uuid IS NOT NULL OR NOT EXISTS (SELECT 1 FROM sort_runs r WHERE r.user_id = f.user_id))
+             ORDER BY f.created_at LIMIT $1`,
+            [limit, skip, userId],
         );
         return rows.map(toRecord);
     },
@@ -252,39 +258,49 @@ export const fileRepository = {
      * change to the folders, hints or examples; pressing it twice does not repeat the work. Review items are left
      * alone. @returns How many files were queued.
      */
-    async requeueUnsorted(db: Queryable = getPool()): Promise<number> {
+    async requeueUnsorted(userId: string, db: Queryable = getPool()): Promise<number> {
         const { rowCount } = await db.query(
             `UPDATE files f SET classified_at = NULL
-             WHERE f.status = 'unsorted' AND f.category_id IS NULL AND f.classified_at IS NOT NULL
+             WHERE f.user_id = $1
+               AND f.status = 'unsorted' AND f.category_id IS NULL AND f.classified_at IS NOT NULL
                AND ${LOOKED_BEFORE_A_CHANGE}`,
+            [userId],
         );
         return rowCount ?? 0;
     },
 
     /** @returns How many files the sorter looked at and left unsorted, by the reason it recorded. */
-    async unsortedReasons(db: Queryable = getPool()): Promise<Record<string, number>> {
+    async unsortedReasons(
+        userId: string,
+        db: Queryable = getPool(),
+    ): Promise<Record<string, number>> {
         const { rows } = await db.query(
             `SELECT coalesce(unsorted_reason, 'unknown') AS reason, count(*)::int AS n FROM files
-             WHERE status = 'unsorted' AND category_id IS NULL AND classified_at IS NOT NULL
+             WHERE user_id = $1 AND status = 'unsorted' AND category_id IS NULL AND classified_at IS NOT NULL
              GROUP BY 1`,
+            [userId],
         );
         return Object.fromEntries(rows.map((r) => [String(r.reason), Number(r.n)]));
     },
 
     /** @returns How many unsorted files "Sort now" would look at again because something changed since. */
-    async recheckSize(db: Queryable = getPool()): Promise<number> {
+    async recheckSize(userId: string, db: Queryable = getPool()): Promise<number> {
         const { rows } = await db.query(
             `SELECT count(*)::int AS n FROM files f
-             WHERE f.status = 'unsorted' AND f.category_id IS NULL AND f.classified_at IS NOT NULL
+             WHERE f.user_id = $1
+               AND f.status = 'unsorted' AND f.category_id IS NULL AND f.classified_at IS NOT NULL
                AND ${LOOKED_BEFORE_A_CHANGE}`,
+            [userId],
         );
         return Number((rows[0] as DatabaseRow).n);
     },
 
     /** @returns How many files still wait for a scheduler run; it sets the run frequency (FR-040). */
-    async backlogSize(db: Queryable = getPool()): Promise<number> {
+    async backlogSize(userId: string | null = null, db: Queryable = getPool()): Promise<number> {
         const { rows } = await db.query(
-            `SELECT count(*)::int AS n FROM files WHERE classified_at IS NULL AND status = 'unsorted'`,
+            `SELECT count(*)::int AS n FROM files
+             WHERE classified_at IS NULL AND status = 'unsorted' AND ($1::uuid IS NULL OR user_id = $1)`,
+            [userId],
         );
         return Number((rows[0] as DatabaseRow).n);
     },

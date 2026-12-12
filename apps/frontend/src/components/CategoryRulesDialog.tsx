@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, Wand2, X } from 'lucide-react';
+import { Sparkles, ScanSearch, X } from 'lucide-react';
 import { useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 
@@ -202,7 +202,7 @@ export function CategoryRulesDialog({
                         disabled={analyse.isPending}
                         onClick={() => analyse.mutate()}
                     >
-                        {analyse.isPending ? <Spinner /> : <Wand2 size={16} />}
+                        {analyse.isPending ? <Spinner /> : <ScanSearch size={16} />}
                         Let the AI look at this folder
                     </button>
                     <span className="muted small">
