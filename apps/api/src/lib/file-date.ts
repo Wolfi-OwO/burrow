@@ -31,3 +31,33 @@ export function dateFromName(name: string, now: Date = new Date()): Date | null 
     const latest = now.getTime() + 24 * 3_600_000;
     return date.getTime() >= earliest && date.getTime() <= latest ? date : null;
 }
+
+/** A date from the device or the picture is only believed when it is a real one: 2000 up to tomorrow. */
+function plausible(date: Date | null | undefined, now: Date): Date | null {
+    if (!date || Number.isNaN(date.getTime())) return null;
+    return date.getTime() >= Date.UTC(2000, 0, 1) &&
+        date.getTime() <= now.getTime() + 24 * 3_600_000
+        ? date
+        : null;
+}
+
+/**
+ * The date a file belongs to on a timeline, from the most to the least deliberate source: what its own name says (the
+ * person or the camera app put it there), then the metadata inside the picture, then the modified time the device
+ * reported for the upload. Each is skipped when it is missing or not plausible.
+ *
+ * @returns The date and where it came from, or null when nothing says.
+ */
+export function pickDate(
+    name: string,
+    metadata: Date | null | undefined,
+    modified: Date | null | undefined,
+    now: Date = new Date(),
+): { date: Date; source: 'name' | 'metadata' | 'modified' } | null {
+    const fromName = dateFromName(name, now);
+    if (fromName) return { date: fromName, source: 'name' };
+    const fromMetadata = plausible(metadata, now);
+    if (fromMetadata) return { date: fromMetadata, source: 'metadata' };
+    const fromModified = plausible(modified, now);
+    return fromModified ? { date: fromModified, source: 'modified' } : null;
+}

@@ -10,7 +10,7 @@ import { getPool } from '../database/connection.ts';
 import { blobStore } from '../lib/blob-store.ts';
 import { NotFoundError, QuotaExceededError, ServiceUnavailableError } from '../lib/errors.ts';
 import { readExif } from '../lib/exif.ts';
-import { dateFromName } from '../lib/file-date.ts';
+import { pickDate } from '../lib/file-date.ts';
 import { contentKey } from '../lib/content-key.ts';
 import { sha256File } from '../lib/hashing.ts';
 import { extractZip } from '../lib/zip-extract.ts';
@@ -135,6 +135,7 @@ export const fileService = {
         originalName: string,
         claimedMime: string,
         categoryId: number | null = null,
+        modifiedAt: Date | null = null,
     ): Promise<UploadResult> {
         stagedPath = resolve(stagedPath);
         if (!stagedPath.startsWith(resolve(config.storage.dir) + sep))
@@ -166,12 +167,18 @@ export const fileService = {
             });
             // The INSERT already filed it; this only teaches the sorter the folder's new example.
             if (categoryId !== null) await fileRepository.setCategory(userId, file.id, categoryId);
-            // No date of its own (messengers and screenshot tools strip it): the name often has one.
-            const named = mime.startsWith('image/') ? dateFromName(originalName) : null;
+            // The date: the name first, then what is inside the picture, then the device's modified time. Messengers
+            // and screenshot tools strip the metadata, the name usually survives.
+            const picked = pickDate(originalName, exif?.takenAt, modifiedAt);
             const info =
-                exif ?? (named ? { latitude: null, longitude: null, takenAt: named } : null);
+                exif || picked
+                    ? {
+                          latitude: exif?.latitude ?? null,
+                          longitude: exif?.longitude ?? null,
+                          takenAt: picked?.date ?? null,
+                      }
+                    : null;
             if (info) {
-                if (info.takenAt === null && named) info.takenAt = named;
                 await fileRepository.setExif(file.id, info);
                 Object.assign(file, info);
             }
