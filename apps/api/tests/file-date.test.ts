@@ -19,7 +19,7 @@ describe('date in a file name', () => {
 
     it('ignores numbers that only look like a date', () => {
         assert.equal(iso('photo.jpg'), null);
-        assert.equal(iso('1234567890123.jpg'), null);
+        assert.equal(iso('9234567890123.jpg'), null);
         assert.equal(iso('20261340_000000.jpg'), null);
         assert.equal(iso('19990101.jpg'), null);
         assert.equal(iso('Rechnung 20310101.pdf'), null);
@@ -56,5 +56,21 @@ describe('date in a file name', () => {
         assert.equal(day('Bildschirmfoto vom 2025-03-12 20-01-42.png'), '2025-03-12');
         assert.equal(day('thumbnail_Screenshot_20260827_093423_TradeRepublic.jpg'), '2026-08-27');
         assert.equal(day('1000011231.jpg'), undefined);
+    });
+
+    it('finds a date written day first, with the month spelled out, or as a Unix time', () => {
+        const day = (name: string): string | undefined =>
+            dateFromName(name)?.toISOString().slice(0, 10);
+        assert.equal(day('Foto 15.01.2023.jpg'), '2023-01-15');
+        assert.equal(day('scan_5-3-2022.pdf'), '2022-03-05');
+        assert.equal(day('Screenshot 15 Jan 2023.png'), '2023-01-15');
+        assert.equal(day('Rechnung 15. Januar 2023.pdf'), '2023-01-15');
+        assert.equal(day('notes Jan 15, 2023.png'), '2023-01-15');
+        assert.equal(day('Bild 3. Mai 2021.jpg'), '2021-05-03');
+        assert.equal(day('1710799558.woofiowo_1000032830.jpg'), '2024-03-18');
+        assert.equal(day('1673781234567.png'), '2023-01-15');
+        assert.equal(day('31.02.2023.jpg'), undefined, 'there is no 31st of February');
+        assert.equal(day('1000010776.jpg'), undefined, 'a running number, not a time');
+        assert.equal(day('file_105736731.webp'), undefined);
     });
 });
