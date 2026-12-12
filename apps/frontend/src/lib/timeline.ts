@@ -77,6 +77,7 @@ export interface Tick {
 export function scrubberTicks(
     buckets: { key: string; count: number }[],
     granularity: Granularity,
+    heightPx?: number,
 ): Tick[] {
     const total = buckets.reduce((n, b) => n + b.count, 0);
     const at = (newer: number): number =>
@@ -124,7 +125,27 @@ export function scrubberTicks(
         m.count += b.count;
         newer += b.count;
     }
-    return spreadTicks(ticks);
+    return heightPx ? layoutTicks(ticks, heightPx) : spreadTicks(ticks);
+}
+
+/**
+ * Places the marks for a line of known height. Where every mark fits one below the other with `gapPx` between them,
+ * all of them stay and the ones that sit too close are pushed apart (a month with three files in a folder of
+ * thousands would otherwise vanish); where they do not fit, the crowded months are dropped as in `spreadTicks`.
+ */
+export function layoutTicks(ticks: Tick[], heightPx: number, gapPx = 16): Tick[] {
+    if (ticks.length === 0 || heightPx <= 0) return ticks;
+    if (ticks.length * gapPx > heightPx) return spreadTicks(ticks, (gapPx / heightPx) * 100);
+    const y = ticks.map((t) => (t.offset / 100) * heightPx);
+    for (let i = 1; i < y.length; i++) y[i] = Math.max(y[i] ?? 0, (y[i - 1] ?? 0) + gapPx);
+    // Pushed down past the end: walk back up so the last mark sits on the line and nothing overlaps.
+    const last = y.length - 1;
+    y[last] = Math.min(y[last] ?? 0, heightPx);
+    for (let i = last - 1; i >= 0; i--) y[i] = Math.min(y[i] ?? 0, (y[i + 1] ?? 0) - gapPx);
+    return ticks.map((t, i) => ({
+        ...t,
+        offset: Math.round(((y[i] ?? 0) / heightPx) * 1000) / 10,
+    }));
 }
 
 /**

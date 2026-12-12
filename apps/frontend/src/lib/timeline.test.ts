@@ -7,6 +7,7 @@ import {
     bucketLabel,
     dateOf,
     groupByBucket,
+    layoutTicks,
     scrubberTicks,
     sectionForTick,
 } from './timeline.ts';
@@ -146,5 +147,47 @@ describe('date line', () => {
         assert.equal(sectionForTick(sections, '2025')?.key, '2025-12-24');
         assert.equal(sectionForTick(sections, '2026-03')?.key, '2026-03-02');
         assert.equal(sectionForTick(sections, '2024'), undefined);
+    });
+});
+
+describe('date line layout', () => {
+    const t = (label: string, major: boolean, offset: number) => ({
+        key: label,
+        label,
+        major,
+        count: 1,
+        offset,
+    });
+    it('keeps every month that has files when they all fit, pushed apart', () => {
+        const out = layoutTicks(
+            [t('2026', true, 0), t('Dec', false, 0.5), t('Nov', false, 1), t('2025', true, 60)],
+            400,
+        );
+        assert.deepEqual(
+            out.map((x) => x.label),
+            ['2026', 'Dec', 'Nov', '2025'],
+        );
+        for (let i = 1; i < out.length; i++)
+            assert.ok(((out[i]?.offset ?? 0) - (out[i - 1]?.offset ?? 0)) * 4 >= 16 - 0.5);
+    });
+    it('stays inside the line when the marks crowd the bottom', () => {
+        const out = layoutTicks(
+            [t('2020', true, 98), t('Jan', false, 99), t('Feb', false, 100)],
+            200,
+        );
+        assert.ok(out.every((x) => x.offset >= 0 && x.offset <= 100));
+        assert.equal(out.length, 3);
+    });
+    it('drops crowded months only when the line is too short for all of them', () => {
+        const ticks = [
+            t('2026', true, 0),
+            t('Dec', false, 0),
+            t('Nov', false, 2),
+            t('2025', true, 50),
+        ];
+        assert.deepEqual(
+            layoutTicks(ticks, 40).map((x) => x.label),
+            ['2026', '2025'],
+        );
     });
 });
