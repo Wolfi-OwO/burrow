@@ -14,6 +14,7 @@ first release is cut.
 
 ### Added
 
+- A guided tour for new accounts: it lights the part of the page it talks about, shows how far along it is, has Back and Next, and moves on by itself when the person adds a file or makes a folder. It offers itself once on the first visit and can be started again from the account menu ("Take the tour").
 - The sorter takes the day a picture was taken into account: when nearly all of the pictures you filed from one day sit in one folder (at least three, 80 %), a new picture of that day gets a few extra votes for it, so an outing ends up in one folder even when a mountain top and a lunch table look nothing alike. A day spread over several folders says nothing.
 - Every folder can have its own filters (`GET/PUT/DELETE /api/categories/:id/rule`): file endings and kinds that may enter (strict by default, pictures only when pictures are among them), words in the file name, a description with "look for" and "do not take" phrases for the picture model, a confidence bar of its own, and one "everything else" folder per account. A folder named after an office program or a kind of file (`Word`, `Excel`, `PowerPoint`, `PDF`, `Video`, `Audio`, and their German names) is limited to its own file endings without any setup.
 - "Let the AI look at this folder" (`POST /api/categories/:id/analyse`) proposes a rule from the folder, its neighbours and the names of its files, and "Find more like these" (`GET/POST /api/categories/:id/similar`) lists unsorted pictures that resemble the ones filed there and files the chosen ones as examples.
@@ -31,6 +32,7 @@ first release is cut.
 
 ### Fixed
 
+- The date line shows every year of a folder, so a folder reaching back to 2010 ends at 2010; months fill in where there is room. The pictures scroll in their own pane with no scroll bar drawn, so the page around them stays put, and the wheel does not hand over to the page at the ends. Pressing a year loads down to it with the pane gliding along, then lands on it.
 - Pressing a year or month on the date line loads everything down to it (200 files per request) and jumps there at once, then corrects for the layout shifts while pictures load; the smooth scroll used to give up half way on a long folder.
 - The date line keeps every month that has files whenever the line is tall enough for all of them (marks that sit too close are pushed apart); only on a short line are crowded months left out.
 - The date line loads older files by itself when the end of the page comes into view, so a long folder scrolls on without pressing "Load older".

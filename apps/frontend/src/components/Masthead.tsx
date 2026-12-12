@@ -12,6 +12,7 @@ import {
     Sparkles,
     Sun,
     UploadCloud,
+    Compass,
     UserRound,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -20,6 +21,7 @@ import { Link, NavLink, useNavigate } from 'react-router';
 
 import { useAuth } from '../lib/auth.tsx';
 import { useUploads } from '../lib/uploads.tsx';
+import { START_TOUR } from './Tour.tsx';
 import { ProtectedImage } from './ui.tsx';
 
 const NAV = [
@@ -113,7 +115,13 @@ export function Masthead({
 
             <nav className="tabs" aria-label="Main">
                 {NAV.map((item) => (
-                    <NavLink key={item.to} to={item.to} end={item.to === '/'} title={item.label}>
+                    <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.to === '/'}
+                        title={item.label}
+                        data-tour={`nav-${item.to.replace('/', '') || 'drive'}`}
+                    >
                         <item.icon size={17} aria-hidden="true" />
                         <span className="tab-label">{item.label}</span>
                         {item.to === '/review' && waiting > 0 ? (
@@ -125,7 +133,7 @@ export function Masthead({
                 ))}
             </nav>
 
-            <form className="mast-search" role="search" onSubmit={submit}>
+            <form className="mast-search" role="search" onSubmit={submit} data-tour="search">
                 <Search size={16} aria-hidden="true" />
                 <input
                     ref={search}
@@ -154,6 +162,7 @@ export function Masthead({
             <button
                 type="button"
                 className="btn sm mast-upload"
+                data-tour="upload"
                 onClick={() => picker.current?.click()}
             >
                 <UploadCloud size={16} aria-hidden="true" />
@@ -246,6 +255,17 @@ function UserMenu(): ReactNode {
                             Users
                         </Link>
                     ) : null}
+                    <button
+                        role="menuitem"
+                        type="button"
+                        onClick={() => {
+                            setOpen(false);
+                            window.dispatchEvent(new Event(START_TOUR));
+                        }}
+                    >
+                        <Compass size={16} aria-hidden="true" />
+                        Take the tour
+                    </button>
                     <button role="menuitem" type="button" onClick={flip}>
                         {theme === 'dark' ? (
                             <Sun size={16} aria-hidden="true" />

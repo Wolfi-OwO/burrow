@@ -1,0 +1,120 @@
+/* Guided tour (components/Tour.tsx): a lit box over the page, a card beside it and a bar for the progress. The layer
+   never catches a click, so the page underneath stays usable for the steps that ask the person to do something. */
+.tour {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+}
+.tour-dim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, #0c0a08 62%, transparent);
+}
+/* The huge shadow dims everything except the box itself; the box moves between steps with the same curve as the rest. */
+.tour-hole {
+    position: absolute;
+    border-radius: var(--r);
+    box-shadow:
+        0 0 0 2px var(--accent),
+        0 0 0 100vmax color-mix(in srgb, #0c0a08 62%, transparent);
+    transition:
+        top 320ms var(--ease),
+        left 320ms var(--ease),
+        width 320ms var(--ease),
+        height 320ms var(--ease);
+}
+.tour-card {
+    position: absolute;
+    top: var(--ty);
+    left: var(--tx);
+    width: min(360px, calc(100vw - 24px));
+    padding: 0 18px 16px;
+    overflow: hidden;
+    border-radius: var(--r-l);
+    background: var(--surface);
+    box-shadow: var(--pop);
+    pointer-events: auto;
+    transition:
+        top 320ms var(--ease),
+        left 320ms var(--ease);
+}
+.tour-bar {
+    height: 4px;
+    margin: 0 -18px 12px;
+    background: var(--surface-2);
+}
+.tour-bar i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transition: width 320ms var(--ease);
+}
+.tour-card header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.tour-count {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.tour-card h2 {
+    margin: 4px 0 6px;
+    font-size: 1.25rem;
+}
+.tour-card p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+.tour-goal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px !important;
+    font-size: 0.875rem !important;
+    color: var(--muted);
+}
+.tour-goal.met {
+    color: var(--live);
+    font-weight: 500;
+}
+.tour-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: tour-wait 1.4s ease-in-out infinite;
+}
+@keyframes tour-wait {
+    50% {
+        opacity: 0.3;
+    }
+}
+.tour-card footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 16px;
+}
+@media (max-width: 640px) {
+    .tour-card {
+        top: auto;
+        right: 12px;
+        bottom: 12px;
+        left: 12px;
+        width: auto;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tour-hole,
+    .tour-card,
+    .tour-bar i {
+        transition: none;
+    }
+    .tour-dot {
+        animation: none;
+    }
+}

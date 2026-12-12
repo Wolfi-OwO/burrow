@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { api } from '../lib/api.ts';
@@ -53,6 +53,8 @@ export function TimelineView({
     const sections = useMemo(() => groupByBucket(files, granularity), [files, granularity]);
     // The line's height in pixels decides how many month marks fit; it changes with the window.
     const lineEl = useRef<HTMLElement | null>(null);
+    const frame = useRef<HTMLDivElement | null>(null);
+    const [paneH, setPaneH] = useState<number | null>(null);
     const [lineHeight, setLineHeight] = useState(0);
     const ticks = useMemo(
         () => scrubberTicks(buckets, granularity, lineHeight || undefined),
@@ -62,26 +64,47 @@ export function TimelineView({
     // The mark of the period at the top of the screen is lit, so the line says where the page is.
     const [active, setActive] = useState<string | null>(null);
     const sectionEls = useRef(new Map<string, HTMLElement>());
+    // The pictures scroll in their own pane, so the page around it stays where it is.
+    const scroller = useRef<HTMLDivElement | null>(null);
     useEffect(() => {
         const seen = new Map<string, number>();
         const observer = new IntersectionObserver(
             (entries) => {
                 for (const e of entries)
-                    seen.set((e.target as HTMLElement).dataset.key ?? '', e.boundingClientRect.top);
+                    seen.set(
+                        (e.target as HTMLElement).dataset.key ?? '',
+                        e.boundingClientRect.top - (e.rootBounds?.top ?? 0),
+                    );
                 const top = [...seen].filter(([, y]) => y <= 160).sort((a, b) => b[1] - a[1])[0];
                 setActive(top?.[0] ?? sections[0]?.key ?? null);
             },
-            { rootMargin: '-80px 0px -60% 0px', threshold: [0, 1] },
+            { root: scroller.current, rootMargin: '-40px 0px -60% 0px', threshold: [0, 1] },
         );
         for (const el of sectionEls.current.values()) observer.observe(el);
         return () => observer.disconnect();
     }, [sections]);
 
     const hasFiles = files.length > 0;
+    // The pane takes the rest of the window below it. On first show the page is scrolled once so the pane starts just
+    // under the view switch and has room to be useful; after that the page stays where the person puts it.
+    const placed = useRef(false);
+    useLayoutEffect(() => {
+        const el = frame.current;
+        if (!el) return;
+        if (!placed.current) {
+            placed.current = true;
+            const top = el.getBoundingClientRect().top;
+            if (top > 160) window.scrollBy({ top: top - 160, behavior: 'smooth' });
+        }
+        const size = (): void => setPaneH(Math.max(320, Math.round(window.innerHeight - 160 - 56)));
+        size();
+        window.addEventListener('resize', size);
+        return () => window.removeEventListener('resize', size);
+    }, [hasFiles]);
     useEffect(() => {
         const el = lineEl.current;
         if (!el) return;
-        const measure = (): void => setLineHeight(Math.round(el.clientHeight));
+        const measure = (): void => setLineHeight(Math.round(el.clientHeight - 20));
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(el);
@@ -99,50 +122,65 @@ export function TimelineView({
                 if (entries.some((e) => e.isIntersecting) && !isFetchingNextPage)
                     void fetchNextPage();
             },
-            { rootMargin: '600px 0px' },
+            { root: scroller.current, rootMargin: '600px 0px' },
         );
         observer.observe(el);
         return () => observer.disconnect();
     }, [hasNextPage, isFetchingNextPage, fetchNextPage, files.length]);
 
+    // The mark being travelled to: it pulses while the pictures down to it load.
+    const [travelling, setTravelling] = useState<string | null>(null);
     const jump = useCallback(
         async (tickKey: string): Promise<void> => {
+            const pane = scroller.current;
+            if (!pane) return;
+            const topOf = (el: HTMLElement): number =>
+                el.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
             let found = sectionForTick(sections, tickKey);
             let next = query.hasNextPage;
-            // The period may be on a page that is not loaded yet; load until it is, or until there is no more.
-            let loaded = sections;
-            while (!found && next) {
-                const result = await query.fetchNextPage();
-                next = result.hasNextPage;
-                loaded = groupByBucket(
-                    result.data?.pages.flatMap((p) => p.files) ?? [],
-                    granularity,
-                );
-                found = sectionForTick(loaded, tickKey);
-            }
-            if (!found) return;
-            // A jump over thousands of pixels must not animate: the page grows while pictures load and a smooth
-            // scroll gives up half way. Go there at once, then correct for the layout shifts of the next second.
-            const key = found.key;
-            const align = (): void =>
-                sectionEls.current
-                    .get(key)
-                    ?.scrollIntoView({ behavior: 'instant', block: 'start' });
-            requestAnimationFrame(align);
-            let stop = false;
-            const cancel = (): void => {
-                stop = true;
-            };
-            window.addEventListener('wheel', cancel, { once: true, passive: true });
-            window.addEventListener('touchstart', cancel, { once: true, passive: true });
-            for (const delay of [150, 400, 800, 1400])
+            setTravelling(tickKey);
+            try {
+                // The period may be on a page that is not loaded yet. Load until it is, and keep the pane gliding
+                // down to the end of what is there, so the person sees the folder pass by instead of a frozen page.
+                while (!found && next) {
+                    pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' });
+                    const result = await query.fetchNextPage();
+                    next = result.hasNextPage;
+                    found = sectionForTick(
+                        groupByBucket(
+                            result.data?.pages.flatMap((p) => p.files) ?? [],
+                            granularity,
+                        ),
+                        tickKey,
+                    );
+                    // The new sections are in the page after the next paint.
+                    await new Promise((resolve) => requestAnimationFrame(resolve));
+                }
+                if (!found) return;
+                const key = found.key;
+                const el = (): HTMLElement | undefined => sectionEls.current.get(key);
+                const target = el();
+                if (target) pane.scrollTo({ top: topOf(target), behavior: 'smooth' });
+                // Pictures keep loading and shift the page while the glide runs; correct once it has settled, unless
+                // the person has taken over by scrolling.
+                let stop = false;
+                const cancel = (): void => {
+                    stop = true;
+                };
+                pane.addEventListener('wheel', cancel, { once: true, passive: true });
+                pane.addEventListener('touchstart', cancel, { once: true, passive: true });
+                for (const delay of [700, 1200, 2000])
+                    setTimeout(() => {
+                        const t = el();
+                        if (!stop && t) pane.scrollTo({ top: topOf(t), behavior: 'instant' });
+                    }, delay);
                 setTimeout(() => {
-                    if (!stop) align();
-                }, delay);
-            setTimeout(() => {
-                window.removeEventListener('wheel', cancel);
-                window.removeEventListener('touchstart', cancel);
-            }, 1500);
+                    pane.removeEventListener('wheel', cancel);
+                    pane.removeEventListener('touchstart', cancel);
+                }, 2100);
+            } finally {
+                setTravelling(null);
+            }
         },
         [sections, query, granularity],
     );
@@ -160,8 +198,8 @@ export function TimelineView({
 
     let before = 0;
     return (
-        <div className="timeline">
-            <div className="tl-body">
+        <div className="timeline" ref={frame} style={paneH ? { height: paneH } : undefined}>
+            <div className="tl-body" ref={scroller} tabIndex={-1}>
                 {sections.map((section) => (
                     <section
                         key={section.key}
@@ -234,7 +272,7 @@ export function TimelineView({
                             style={{ top: `${String(tick.offset)}%` }}
                         >
                             <button
-                                className={`tl-tick${tick.major ? ' major' : ''}${active?.startsWith(tick.key) ? ' on' : ''}`}
+                                className={`tl-tick${tick.major ? ' major' : ''}${active?.startsWith(tick.key) ? ' on' : ''}${travelling === tick.key ? ' busy' : ''}`}
                                 onClick={() => void jump(tick.key)}
                                 title={`${tick.label}: ${String(tick.count)} file${tick.count === 1 ? '' : 's'}`}
                             >

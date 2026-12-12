@@ -256,6 +256,7 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
             <div className="tree-actions">
                 <button
                     className="btn sm"
+                    data-tour="new-category"
                     onClick={() => setModal({ kind: 'create', parent: null })}
                 >
                     <Plus size={15} /> New category

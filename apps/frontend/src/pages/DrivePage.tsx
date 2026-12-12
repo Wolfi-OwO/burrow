@@ -400,7 +400,11 @@ export function DrivePage(): ReactNode {
                     </button>
                 ) : null}
             </div>
-            <button className={`hole ${over ? 'over' : ''}`} onClick={() => input.current?.click()}>
+            <button
+                className={`hole ${over ? 'over' : ''}`}
+                data-tour="drop"
+                onClick={() => input.current?.click()}
+            >
                 <UploadCloud size={22} aria-hidden="true" />
                 <strong>{over ? 'Let go to drop it in' : 'Drop files into the burrow'}</strong>
                 <span>
@@ -477,7 +481,12 @@ export function DrivePage(): ReactNode {
             ) : null}
             {typeof category === 'string' && category !== 'unsorted' ? (
                 <div className="view-bar">
-                    <div className="segmented view-switch" role="radiogroup" aria-label="View">
+                    <div
+                        className="segmented view-switch"
+                        role="radiogroup"
+                        aria-label="View"
+                        data-tour="view"
+                    >
                         <button
                             role="radio"
                             aria-checked={!timelineOn}

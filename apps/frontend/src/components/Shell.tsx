@@ -11,6 +11,7 @@ import { DuplicateCleanProvider } from '../lib/duplicate-clean.tsx';
 import { SortRunProvider } from '../lib/sort-run.tsx';
 import type { FileItem } from '../lib/types.ts';
 import { DuplicateBar } from './DuplicateBar.tsx';
+import { Tour } from './Tour.tsx';
 import { Masthead } from './Masthead.tsx';
 import { SortBar } from './SortBar.tsx';
 import { Tree } from './Tree.tsx';
@@ -138,6 +139,7 @@ export function Shell(): ReactNode {
                         <Outlet />
                         <UploadTray />
                     </main>
+                    <Tour />
                 </div>
             </DuplicateCleanProvider>
         </SortRunProvider>
