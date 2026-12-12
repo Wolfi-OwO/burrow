@@ -10,6 +10,7 @@ first release is cut.
 
 ### Added
 
+- The sorter takes the day a picture was taken into account: when nearly all of the pictures you filed from one day sit in one folder (at least three, 80 %), a new picture of that day gets a few extra votes for it, so an outing ends up in one folder even when a mountain top and a lunch table look nothing alike. A day spread over several folders says nothing.
 - Every folder can have its own filters (`GET/PUT/DELETE /api/categories/:id/rule`): file endings and kinds that may enter (strict by default, pictures only when pictures are among them), words in the file name, a description with "look for" and "do not take" phrases for the picture model, a confidence bar of its own, and one "everything else" folder per account. A folder named after an office program or a kind of file (`Word`, `Excel`, `PowerPoint`, `PDF`, `Video`, `Audio`, and their German names) is limited to its own file endings without any setup.
 - "Let the AI look at this folder" (`POST /api/categories/:id/analyse`) proposes a rule from the folder, its neighbours and the names of its files, and "Find more like these" (`GET/POST /api/categories/:id/similar`) lists unsorted pictures that resemble the ones filed there and files the chosen ones as examples.
 - A folder can be shown by day, month or year (`GET /api/categories/:id/timeline`), newest first, with sticky date headings and a date line at the edge, dated by when the photo was taken and else when it was uploaded.

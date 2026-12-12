@@ -510,6 +510,29 @@ describe('learning from what the person filed', () => {
         assert.equal(after.categoryId, furry);
     });
 
+    it('files a picture next to the others taken the same day, even when nothing in it looks alike', async () => {
+        const { token } = await registerOwner();
+        const trip = await category(token, 'Hafner trip');
+        behaviour.scores = {};
+        // Four pictures of one day already sit in the folder (put there without teaching the sorter anything else).
+        for (let i = 0; i < 4; i++) {
+            const { file } = (
+                await upload(token, `Screenshot_20260801_10000${String(i)}.png`, await png(400 + i))
+            ).json;
+            await getPool().query(
+                "UPDATE files SET category_id = $2, status = 'sorted', classified_at = now() WHERE id = $1",
+                [file.id, trip],
+            );
+        }
+        const sameDay = (await upload(token, 'IMG-20260801-WA0009.png', await png(410))).json.file
+            .id as string;
+        const otherDay = (await upload(token, 'IMG-20260915-WA0001.png', await png(411))).json.file
+            .id as string;
+        await api('POST', '/api/sorting/run', { token });
+        assert.equal((await fileOf(token, sameDay)).categoryId, trip);
+        assert.equal((await fileOf(token, otherDay)).categoryId, null, 'another day says nothing');
+    });
+
     it('teaches from a whole folder once, and answers 404 for a folder that does not exist', async () => {
         const { token } = await registerOwner();
         const party = await category(token, 'Party');

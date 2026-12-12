@@ -546,6 +546,27 @@ export const fileRepository = {
         );
     },
 
+    /**
+     * How many of the person's filed pictures were taken on the same day as `takenAt`, per folder. The day is the
+     * calendar day in UTC: a picture from late evening may count for the next one, which only makes the hint weaker.
+     */
+    async filedOnDay(
+        userId: string,
+        takenAt: Date,
+        exceptId: string,
+        db: Queryable = getPool(),
+    ): Promise<{ categoryId: number; count: number }[]> {
+        const { rows } = await db.query(
+            `SELECT category_id, count(*)::int AS n FROM files
+             WHERE user_id = $1 AND id <> $2 AND category_id IS NOT NULL AND taken_at IS NOT NULL
+               AND taken_at >= date_trunc('day', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+               AND taken_at <  date_trunc('day', $3::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' + interval '1 day'
+             GROUP BY category_id`,
+            [userId, exceptId, takenAt],
+        );
+        return rows.map((r) => ({ categoryId: Number(r.category_id), count: Number(r.n) }));
+    },
+
     /** The pictures a folder was turned down for that look most like this one, nearest first. */
     async nearestRejections(
         userId: string,
