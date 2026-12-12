@@ -77,6 +77,17 @@ export function TimelineView({
         return () => observer.disconnect();
     }, [sections]);
 
+    const hasFiles = files.length > 0;
+    useEffect(() => {
+        const el = lineEl.current;
+        if (!el) return;
+        const measure = (): void => setLineHeight(Math.round(el.clientHeight));
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [hasFiles]);
+
     // Older files load by themselves when the end of the page comes into view, so scrolling never stops at a button.
     const sentinel = useRef<HTMLDivElement | null>(null);
     const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
