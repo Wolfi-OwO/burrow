@@ -116,7 +116,14 @@ export function CategoryRulesDialog({
             void client.invalidateQueries({ queryKey: [key] });
     };
     const save = useMutation({
-        mutationFn: () => api('PUT', `/api/categories/${String(id)}/rule`, rule),
+        mutationFn: () => {
+            // The rule that came back from the server carries the folder's id; the save route takes the editable fields only.
+            // Sending the id too made the server answer "Validation failed." for every folder that already had filters.
+            const { categoryId: _folder, ...editable } = rule as CategoryRule & {
+                categoryId?: number;
+            };
+            return api('PUT', `/api/categories/${String(id)}/rule`, editable);
+        },
         onSuccess: () => {
             refresh();
             toast.say('Filters saved. "Sort all now" looks at unsorted files again with them.');

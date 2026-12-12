@@ -24,6 +24,11 @@ first release is cut.
 - Passkeys (WebAuthn): an account can add passkeys on the profile page and sign in with one from the sign-in page, without a username or a password. Up to ten per account; password sign-in stays.
 - The page no longer sends the password. It sends a PBKDF2 proof derived from it, and the server stores an Argon2id hash of that proof. An account created before moves to the new scheme on its next password sign-in (the page sends the typed password once for it, then never again). Rolling back to an older release after that would not accept the account's password; sign in with a passkey or an OIDC provider, or reset it.
 
+### Fixed
+
+- Saving the filters of a folder that already had filters answered "Validation failed." The editor sent the folder's id back with the rest and the route refused the extra field. The editor no longer sends it, and the route accepts it.
+- Pictures in a grid loaded in a long single file: at most 6 were requested at once, a limit set for a rate limit that does not apply to thumbnails. Now 24 at once (measured on the live site: 234 thumbnails took 11 s, never more than 6 open).
+
 ## [1.6.1] - 2026-11-24
 
 ### Added
