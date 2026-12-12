@@ -14,7 +14,7 @@ interface TimelinePage {
     files: FileItem[];
 }
 
-const PAGE = 120;
+const PAGE = 200;
 
 /**
  * One folder by date, newest first, like the photo apps on a phone: a sticky heading per day, month or year and, at the
@@ -120,12 +120,29 @@ export function TimelineView({
                 );
                 found = sectionForTick(loaded, tickKey);
             }
-            if (found)
-                requestAnimationFrame(() =>
-                    sectionEls.current
-                        .get(found.key)
-                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-                );
+            if (!found) return;
+            // A jump over thousands of pixels must not animate: the page grows while pictures load and a smooth
+            // scroll gives up half way. Go there at once, then correct for the layout shifts of the next second.
+            const key = found.key;
+            const align = (): void =>
+                sectionEls.current
+                    .get(key)
+                    ?.scrollIntoView({ behavior: 'instant', block: 'start' });
+            requestAnimationFrame(align);
+            let stop = false;
+            const cancel = (): void => {
+                stop = true;
+            };
+            window.addEventListener('wheel', cancel, { once: true, passive: true });
+            window.addEventListener('touchstart', cancel, { once: true, passive: true });
+            for (const delay of [150, 400, 800, 1400])
+                setTimeout(() => {
+                    if (!stop) align();
+                }, delay);
+            setTimeout(() => {
+                window.removeEventListener('wheel', cancel);
+                window.removeEventListener('touchstart', cancel);
+            }, 1500);
         },
         [sections, query, granularity],
     );
