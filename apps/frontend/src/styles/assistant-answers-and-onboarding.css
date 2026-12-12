@@ -173,7 +173,7 @@
 }
 .getting-started h2 {
     flex: 1;
-    font-size: 1.05rem;
+    font-size: 1rem;
 }
 .getting-started ol {
     display: grid;
@@ -234,7 +234,7 @@
     border-radius: 8px;
     background: var(--text);
     color: var(--bg);
-    font-size: 14px;
+    font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.2;
     text-decoration: none;

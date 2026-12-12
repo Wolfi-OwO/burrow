@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { ApiError, describeFailure, newTraceId } from './api.ts';
+import { ApiError, describeFailure, describeIssues, newTraceId } from './api.ts';
 
 describe('what a person is told when a request fails', () => {
     it('makes ids of 12 hex characters, a new one each time', () => {
@@ -56,6 +56,32 @@ describe('what a person is told when a request fails', () => {
         assert.equal(
             describeFailure(500, 'Internal Server Error', undefined),
             'Something went wrong on our side. Please try again in a moment.',
+        );
+    });
+
+    it("turns the schema library's field list into a sentence a person can act on", () => {
+        assert.equal(
+            describeFailure(400, 'Validation failed.', 'abc123def456', [
+                { path: '', message: 'Unrecognized key: "categoryId"' },
+            ]),
+            'That could not be saved. The page sent "categoryId", which the server does not accept here. Reload the page and try again. Reference: abc123def456',
+        );
+        assert.equal(
+            describeIssues([
+                {
+                    path: 'nameContains',
+                    message: 'Invalid input: expected array, received undefined',
+                },
+                { path: 'minConfidence', message: 'Too big: expected number to be <=1' },
+            ]),
+            'That could not be saved. "name contains" is missing. "min confidence" is too long or too large.',
+        );
+    });
+
+    it("keeps the server's own words for a refusal that is not a field list", () => {
+        assert.equal(
+            describeFailure(400, 'Validation failed.', undefined, []),
+            'Validation failed.',
         );
     });
 });

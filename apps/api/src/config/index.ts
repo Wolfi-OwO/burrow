@@ -196,6 +196,12 @@ export const config = {
         batchSize: Number(process.env.SCHEDULER_BATCH_SIZE) || 100,
         /** Files classified at the same time during "Sort now". The vision service answers them in parallel. */
         concurrency: Number(process.env.SORT_CONCURRENCY) || 3,
+        /** How many files one account's turn in the sort line covers before the next account gets its turn. */
+        sliceFiles: Number(process.env.SORT_SLICE_FILES) || 150,
+        /** How long after start-up an interrupted sort line is taken up again. */
+        resumeDelayMs: process.env.SORT_RESUME_DELAY_MS
+            ? Number(process.env.SORT_RESUME_DELAY_MS)
+            : 30_000,
         /** Set to `false` on every replica but one (FR-042). */
         schedulerEnabled: (process.env.SCHEDULER_ENABLED ?? 'true') === 'true',
     },

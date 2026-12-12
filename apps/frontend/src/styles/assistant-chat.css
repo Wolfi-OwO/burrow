@@ -29,7 +29,7 @@
     color: inherit;
     font: inherit;
     font-family: var(--mono, monospace);
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
     cursor: pointer;
 }
 .toast-ref:hover,
@@ -86,7 +86,7 @@
     flex-direction: column;
     gap: 14px;
     max-width: 820px;
-    min-height: min(640px, calc(100vh - 290px));
+    min-height: min(640px, calc(100dvh - 290px));
 }
 .chat-offline {
     align-self: flex-start;

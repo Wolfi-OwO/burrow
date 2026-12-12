@@ -14,7 +14,7 @@
     --muted: #6a6358;
     --line: #e6e0d6;
     --line-strong: #8f877a;
-    --accent: #b4542f;
+    --accent: #ad4f2b;
     --on-accent: #fffaf5;
     --live: #3f7a4b;
     --danger: #b03a22;
@@ -61,7 +61,7 @@ html[data-theme='dark'] {
 }
 html {
     /* One step below the browser default: the interface is dense and the pictures are the content. */
-    font-size: 14.5px;
+    font-size: 0.9375rem;
 }
 body {
     margin: 0;
@@ -93,7 +93,7 @@ h2 {
 h3 {
     font-size: 1rem;
     font-family: var(--font-body);
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: 0;
 }
 p {
@@ -211,7 +211,7 @@ textarea {
 }
 .field label {
     font-size: 0.8125rem;
-    font-weight: 650;
+    font-weight: 600;
     color: var(--muted);
 }
 .input {
@@ -236,7 +236,7 @@ textarea.input {
 .error {
     color: var(--danger);
     font-size: 0.875rem;
-    font-weight: 550;
+    font-weight: 500;
 }
 .chip {
     display: inline-flex;
@@ -263,7 +263,7 @@ textarea.input {
     display: grid;
     grid-template-columns: var(--rail-w, 300px) minmax(0, 1fr);
     grid-template-rows: var(--mast-h) minmax(0, 1fr);
-    min-height: calc(100vh - var(--footer-h));
+    min-height: calc(100dvh - var(--footer-h));
 }
 .mast {
     grid-column: 1 / -1;
@@ -311,7 +311,7 @@ textarea.input {
     border-radius: var(--r-s);
     text-decoration: none;
     color: var(--muted);
-    font-weight: 550;
+    font-weight: 500;
     font-size: 0.9375rem;
     transition:
         background var(--dur) var(--ease),
@@ -479,7 +479,7 @@ textarea.input {
 .rail {
     position: sticky;
     top: var(--mast-h);
-    height: calc(100vh - var(--mast-h) - var(--footer-h));
+    height: calc(100dvh - var(--mast-h) - var(--footer-h));
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -589,7 +589,7 @@ textarea.input {
 .room.active {
     background: var(--surface);
     box-shadow: var(--inset);
-    font-weight: 650;
+    font-weight: 600;
 }
 .room.drop {
     background: color-mix(in srgb, var(--accent) 22%, var(--surface));
@@ -727,7 +727,7 @@ textarea.input {
 }
 .crumbs b {
     color: var(--text);
-    font-weight: 650;
+    font-weight: 600;
 }
 .grid {
     display: grid;

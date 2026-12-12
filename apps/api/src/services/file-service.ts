@@ -142,6 +142,10 @@ export const fileService = {
         try {
             const sha256 = await sha256File(stagedPath);
             const mime = await detectMime(stagedPath, claimedMime);
+            // The bytes are stored once for everybody, but whether they "already existed" is answered from this
+            // account's own files only: telling a person that another account holds the same file would let them
+            // find out what other people store.
+            const alreadyMine = await fileRepository.holdsBlob(userId, sha256);
             const fresh = await blobRepository.insertIfAbsent(sha256, size, mime);
             if (fresh) {
                 // A failure here only costs the content match; the byte hash still works.
@@ -171,7 +175,7 @@ export const fileService = {
                 await fileRepository.setExif(file.id, info);
                 Object.assign(file, info);
             }
-            return { file, deduplicated: !fresh };
+            return { file, deduplicated: alreadyMine };
         } finally {
             await rm(stagedPath, { force: true });
         }

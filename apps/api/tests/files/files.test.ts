@@ -233,6 +233,18 @@ describe('files', () => {
         );
     });
 
+    it('never tells one account that another account holds the same bytes', async () => {
+        const a = await registerOwner('alice');
+        const b = await registerOwner('bob');
+        const content = await png(77);
+        assert.equal((await upload(a.token, 'mine.png', content)).json.deduplicated, false);
+        // Bob's upload reuses the stored bytes, but the answer is about Bob's own files only.
+        const theirs = await upload(b.token, 'theirs.png', content);
+        assert.equal(theirs.status, 201);
+        assert.equal(theirs.json.deduplicated, false);
+        assert.equal((await upload(b.token, 'again.png', content)).json.deduplicated, true);
+    });
+
     it('stores byte-identical content once, under a new name, and says so (FR-016)', async () => {
         const { token } = await registerOwner();
         const content = await png(3);

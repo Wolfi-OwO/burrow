@@ -183,10 +183,13 @@ export function ReviewPage(): ReactNode {
                         <UnsortAll />
                         <button
                             className="btn"
-                            disabled={sortRun.running || !status.data?.visionHealthy}
+                            disabled={
+                                sortRun.running || sortRun.waiting || !status.data?.visionHealthy
+                            }
                             onClick={sortRun.start}
                         >
-                            {sortRun.running ? <Spinner /> : <Play size={16} />}Sort now
+                            {sortRun.running || sortRun.waiting ? <Spinner /> : <Play size={16} />}
+                            {sortRun.waiting ? 'Waiting for your turn' : 'Sort now'}
                         </button>
                     </div>
                 </div>

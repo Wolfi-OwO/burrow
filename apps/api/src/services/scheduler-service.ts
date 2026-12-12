@@ -85,198 +85,223 @@ function tell(perUser: Map<string, number>): void {
         publish(userId, { type: 'sorting.done', data: { decided } });
 }
 
-/** How long "Sort now" keeps working through the backlog before it hands the rest back to the schedule. */
+/** How long the synchronous "Sort now" waits for its account's turn to finish before it hands back what is left. */
 const SORT_NOW_BUDGET_MS = 4 * 60_000;
 
-/**
- * Works through the whole backlog batch after batch. A file that failed stays unclassified, so it is skipped for
- * the rest of this run instead of being fetched again forever.
- */
-async function runUntilEmpty(): Promise<{ decided: number; remaining: number }> {
-    const deadline = Date.now() + SORT_NOW_BUDGET_MS;
-    const tried: string[] = [];
-    const perUser = new Map<string, number>();
-    let decided = 0;
-    while (Date.now() < deadline) {
-        const batch = await fileRepository.nextBacklog(config.sorting.batchSize, tried);
-        if (batch.length === 0) break;
-        for (const file of batch) {
-            tried.push(file.id);
-            if (await classificationService.classify(file)) {
-                decided += 1;
-                perUser.set(file.userId, (perUser.get(file.userId) ?? 0) + 1);
-            }
-        }
-    }
-    tell(perUser);
-    return { decided, remaining: await fileRepository.backlogSize() };
-}
-
-/** The one "Sort now" that may run at a time: the page shows its progress and reloads can find it again. */
+/** One account's place in the sort line, as its status page shows it. */
 export interface SortJob {
+    /** Its files are being sorted right now. */
     running: boolean;
+    /** It is in the line and waits for its turn. */
+    queued: boolean;
+    /** How many accounts are in front of it. */
+    ahead: number;
     total: number;
     done: number;
-    /** When the run began, as an ISO time; a page that opens mid-run uses it for the time left. */
+    /** When its turn began, as an ISO time; a page that opens mid-turn uses it for the time left. */
     startedAt: string | null;
 }
-/** Set when the server is shutting down: a run cut short by that is not over, it is resumed by the next start. */
+/** Set when the server is shutting down: a turn cut short by that is not over, it is resumed by the next start. */
 let stopping = false;
-let job: SortJob = { running: false, total: 0, done: 0, startedAt: null };
-/** The run as the status page shows it. Read from the database: the replica asked is not always the one running it. */
-export const sortJob = (): Promise<SortJob> => schedulerRepository.progress();
+/** Whether this process is working through the line right now. */
+let lineRunning = false;
+/** The account's place as its status page shows it. Read from the database: the replica asked is not always the one running it. */
+export const sortJob = (userId: string): Promise<SortJob> => schedulerRepository.progress(userId);
+
+/** A turn that was started and never ended this many times in a row is not tried again: it is what kills the server. */
+const MAX_TURN_ATTEMPTS = 3;
 
 /**
- * Works through the whole backlog in the background, no time limit, a few files at a time, telling each owner how it
- * goes. When it ends, every owner's SFW / NSFW folders are checked against the classifier's scores.
+ * Works through the line, one account at a time: a slice of that account's waiting files, then the next account's, so
+ * the sorter changes from person to person and each person sees the bar only while their own files are being sorted.
+ * An account with files left goes to the back of the line; one with none is done. Memory stays bounded however many
+ * accounts ask, because only one account's files are in the sorter at any moment.
  */
-async function runInBackground(): Promise<void> {
-    const tried: string[] = [];
-    const perUser = new Map<string, number>();
-    let lastTold = 0;
-    // False when another replica already runs the sort: then this call must leave its bookkeeping alone.
+async function runTheLine(): Promise<void> {
+    if (lineRunning) return;
+    lineRunning = true;
+    // False when another replica already runs the line: then this call must leave its bookkeeping alone.
     let acquired = false;
-    // One worker at a time asks for the next file and writes it down before the next one asks. Without that, the
-    // workers all start with the same question, get the same file, classify it several times and count it each time.
-    let gate: Promise<unknown> = Promise.resolve();
     // At most one progress write in flight, so a slow database cannot collect a queue of them.
     let progressWriting = false;
-    const claim = (): Promise<FileRecord | undefined> => {
-        const next = gate.then(async () => {
-            const [file] = await fileRepository.nextBacklog(1, tried);
-            if (file) tried.push(file.id);
-            return file;
-        });
-        gate = next.catch(() => undefined);
-        return next;
-    };
-    const work = async (): Promise<void> => {
-        for (;;) {
-            const file = await claim();
-            if (!file) return;
-            if (await classificationService.classify(file))
-                perUser.set(file.userId, (perUser.get(file.userId) ?? 0) + 1);
-            job.done += 1;
-            if (Date.now() - lastTold > 1000) {
-                lastTold = Date.now();
-                if (!progressWriting) {
-                    progressWriting = true;
-                    void schedulerRepository
-                        .setProgress(job.done)
-                        .catch(() => undefined)
-                        .finally(() => {
-                            progressWriting = false;
-                        });
-                }
-                for (const userId of new Set([...perUser.keys(), file.userId]))
-                    publish(userId, {
-                        type: 'sorting.progress',
-                        data: { done: job.done, total: job.total },
-                    });
-            }
-        }
-    };
     try {
         await getPool().transaction(async (tx) => {
             if (!(await schedulerRepository.tryLock(tx))) return;
             acquired = true;
-            // Written on its own connection, not on `tx`: the transaction stays open for the whole run, and a row lock
-            // taken inside it made every progress write below queue behind it, one pooled connection each, until the
-            // pool was empty and the whole app crawled.
             await schedulerRepository.markRun();
-            await Promise.all(Array.from({ length: config.sorting.concurrency }, () => work()));
-        });
-        for (const userId of perUser.keys())
-            await duplicateService.ratingFix(userId).catch(() => undefined);
-        tell(perUser);
-    } catch (error) {
-        if (!stopping) logger.error({ err: error }, 'sort now failed');
-    } finally {
-        job = { running: false, total: job.total, done: job.done, startedAt: job.startedAt };
-        if (acquired) {
-            await schedulerRepository.setProgress(job.done).catch(() => undefined);
-            // A run stopped by a shutdown stays written down as active, so the next start takes it up again, and the
-            // pages are not told it finished.
-            if (!stopping) {
-                for (const userId of perUser.keys())
+            while (!stopping) {
+                // New uploads of accounts that are not in the line keep being sorted on the usual schedule, between
+                // two turns, by the same one worker: a long run of one account does not hold everyone else back.
+                if (
+                    isDue(
+                        await schedulerRepository.lastRunAt(),
+                        await fileRepository.backlogSize(),
+                        new Date(),
+                    )
+                ) {
+                    await schedulerRepository.markRun();
+                    await runBatch();
+                }
+                const turn = await schedulerRepository.nextInLine();
+                if (!turn) break;
+                const userId = turn.userId;
+                const attempt = await schedulerRepository.beginTurn(userId);
+                if (attempt > MAX_TURN_ATTEMPTS) {
+                    // Its turn has been started and never ended several times: it kills the process, so it is dropped
+                    // here instead of being resumed on every start. The person can press "Sort now" again.
+                    logger.error(
+                        { userId, attempt },
+                        'dropping a sort run that keeps ending the process',
+                    );
+                    await schedulerRepository.endRun(userId);
                     publish(userId, {
                         type: 'sorting.progress',
-                        data: { done: job.done, total: job.total, finished: true },
+                        data: { done: turn.done, total: turn.total, finished: true, dropped: true },
                     });
-                await schedulerRepository.endRun().catch((error: unknown) => {
-                    logger.error({ err: error }, 'could not write down the end of the sort run');
-                });
-                // The run produced many new picture embeddings: compare them now that the CPU is free again.
-                await duplicateService.checkAll().catch((error: unknown) => {
-                    logger.warn({ err: error }, 'duplicate comparison after the sort run failed');
-                });
+                    continue;
+                }
+                let done = turn.done;
+                let decided = 0;
+                let slice = 0;
+                let lastTold = 0;
+                const tried: string[] = [];
+                publish(userId, { type: 'sorting.progress', data: { done, total: turn.total } });
+                // One worker at a time asks for the next file and writes it down before the next one asks. Without
+                // that, the workers all start with the same question, get the same file and classify it several times.
+                let gate: Promise<unknown> = Promise.resolve();
+                const claim = (): Promise<FileRecord | undefined> => {
+                    const next = gate.then(async () => {
+                        if (stopping || slice >= config.sorting.sliceFiles) return undefined;
+                        const [file] = await fileRepository.nextBacklog(1, tried, userId);
+                        if (file) {
+                            tried.push(file.id);
+                            slice += 1;
+                        }
+                        return file;
+                    });
+                    gate = next.catch(() => undefined);
+                    return next;
+                };
+                const work = async (): Promise<void> => {
+                    for (;;) {
+                        const file = await claim();
+                        if (!file) return;
+                        if (await classificationService.classify(file)) decided += 1;
+                        done += 1;
+                        if (Date.now() - lastTold > 1000) {
+                            lastTold = Date.now();
+                            if (!progressWriting) {
+                                progressWriting = true;
+                                void schedulerRepository
+                                    .setProgress(userId, done)
+                                    .catch(() => undefined)
+                                    .finally(() => {
+                                        progressWriting = false;
+                                    });
+                            }
+                            publish(userId, {
+                                type: 'sorting.progress',
+                                data: { done, total: turn.total },
+                            });
+                        }
+                    }
+                };
+                await Promise.all(Array.from({ length: config.sorting.concurrency }, () => work()));
+                // A shutdown mid-turn leaves the turn written down as started: the next start takes it up again.
+                if (stopping) break;
+                await duplicateService.ratingFix(userId).catch(() => undefined);
+                tell(new Map([[userId, decided]]));
+                // Nothing was decided although files were tried: the vision service is down. Going back to the line
+                // would try the same files again for ever, so the run ends here; "Sort now" starts it afresh.
+                const stuck = decided === 0 && slice > 0;
+                if (stuck || (await fileRepository.backlogSize(userId)) === 0) {
+                    await schedulerRepository.endRun(userId);
+                    publish(userId, {
+                        type: 'sorting.progress',
+                        data: { done, total: turn.total, finished: true },
+                    });
+                } else {
+                    await schedulerRepository.endTurn(userId, done);
+                    publish(userId, {
+                        type: 'sorting.progress',
+                        data: { done, total: turn.total, queued: true },
+                    });
+                }
             }
+        });
+        if (acquired && !stopping) {
+            // The run produced many new picture embeddings: compare them now that the CPU is free again.
+            await duplicateService.checkAll().catch((error: unknown) => {
+                logger.warn({ err: error }, 'duplicate comparison after the sort run failed');
+            });
         }
+    } catch (error) {
+        if (!stopping) logger.error({ err: error }, 'sort line failed');
+    } finally {
+        lineRunning = false;
     }
 }
 
 export const schedulerService = {
     /**
-     * "Sort now" without waiting: starts the background run and answers at once. A run already going is joined, not
-     * started twice.
+     * "Sort now" without waiting, for one account: puts that account in the line and answers at once. An account that
+     * is in the line already is told so; other accounts' files are not its business.
      */
-    async startSortAll(): Promise<{ started: boolean; total: number; reason?: string }> {
+    async startSortAll(
+        userId: string,
+    ): Promise<{ started: boolean; total: number; queued?: boolean; reason?: string }> {
         if (!config.vision.url)
             return { started: false, total: 0, reason: 'The vision service is not set up.' };
-        const going = await schedulerRepository.progress();
-        if (job.running || going.running)
-            return { started: false, total: going.total || job.total, reason: 'Already sorting.' };
-        await fileRepository.requeueUnsorted();
-        const total = await fileRepository.backlogSize();
+        const going = await schedulerRepository.progress(userId);
+        if (going.running || going.queued)
+            return { started: false, total: going.total, reason: 'Already sorting.' };
+        await fileRepository.requeueUnsorted(userId);
+        const total = await fileRepository.backlogSize(userId);
         if (total === 0) return { started: false, total: 0, reason: 'Nothing is waiting.' };
-        job = { running: true, total, done: 0, startedAt: new Date().toISOString() };
-        await schedulerRepository.beginRun(total);
-        void runInBackground();
-        return { started: true, total };
+        if (!(await schedulerRepository.enqueue(userId, total)))
+            return { started: false, total, reason: 'Already sorting.' };
+        void runTheLine();
+        const place = await schedulerRepository.progress(userId);
+        return { started: true, total, queued: place.queued };
     },
 
     /**
-     * Takes up a "Sort now" run that was going when the server stopped. The files already decided are not waiting any
-     * more, so the same total and what is left of the backlog give the same bar the page showed before.
+     * Takes up the line after a restart. Called a short time after start-up and then every minute: the server gets to
+     * answer its health checks first, and a run that crashes it is dropped after a few tries (see `runTheLine`).
+     *
+     * @returns Whether the line was started.
      */
     async resumeInterrupted(): Promise<boolean> {
-        if (!config.vision.url || job.running) return false;
-        const run = await schedulerRepository.activeRun();
-        if (!run) return false;
-        // Written down as active but a replica still holds the lock: it is running, not interrupted.
+        if (!config.vision.url || lineRunning || stopping) return false;
+        if (!(await schedulerRepository.hasLine())) return false;
+        // A replica that still holds the lock is running it: nothing was interrupted.
         if (await schedulerRepository.lockHeld()) return false;
-        const left = await fileRepository.backlogSize();
-        if (left === 0) {
-            await schedulerRepository.endRun();
-            return false;
-        }
-        const total = Math.max(run.total, left);
-        job = {
-            running: true,
-            total,
-            done: total - left,
-            startedAt: run.startedAt.toISOString(),
-        };
-        logger.info({ total, left }, 'resuming the sort run that was interrupted');
-        void runInBackground();
+        logger.info('taking up the sort line that was left when the server stopped');
+        void runTheLine();
         return true;
     },
 
     /**
-     * "Sort now": classifies everything still waiting, not just one batch.
+     * "Sort now", waiting for the result: the account takes its place in the same line as everybody else and this
+     * call waits (for a few minutes at most) until its files are done. Nothing is sorted outside the line, so there is
+     * one owner of the work however many people press the button.
      *
-     * @returns The counts, or null when another run holds the lock or no vision service is configured.
+     * @returns How many files were decided and how many are left, or null when no vision service is configured.
      */
-    async sortAll(): Promise<{ decided: number; remaining: number } | null> {
+    async sortAll(userId: string): Promise<{ decided: number; remaining: number } | null> {
         if (!config.vision.url) return null;
-        if ((await fileRepository.backlogSize()) === 0) return { decided: 0, remaining: 0 };
-        const result = await getPool().transaction(async (tx) => {
-            if (!(await schedulerRepository.tryLock(tx))) return null;
-            await schedulerRepository.markRun(tx);
-            return runUntilEmpty();
-        });
-        if (result) await duplicateService.checkAll();
-        return result;
+        const before = await fileRepository.backlogSize(userId);
+        if (before === 0) return { decided: 0, remaining: 0 };
+        // Already in the line (this call is a repeat): join that run instead of adding a second one.
+        if (await schedulerRepository.enqueue(userId, before)) void runTheLine();
+        const deadline = Date.now() + SORT_NOW_BUDGET_MS;
+        while (Date.now() < deadline) {
+            const place = await schedulerRepository.progress(userId);
+            if (!place.running && !place.queued) break;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        const remaining = await fileRepository.backlogSize(userId);
+        return { decided: Math.max(0, before - remaining), remaining };
     },
 
     /**
@@ -320,9 +345,13 @@ export const schedulerService = {
         blobStore.backfill().catch((error: unknown) => {
             logger.warn({ err: error }, 'copying existing blobs to the object store failed');
         });
-        schedulerService.resumeInterrupted().catch((error: unknown) => {
-            logger.error({ err: error }, 'could not resume the sort run');
-        });
+        // Not at once: after a crash the server must be up and answering first, and a run that crashed it gets no
+        // second chance within the same second.
+        setTimeout(() => {
+            schedulerService.resumeInterrupted().catch((error: unknown) => {
+                logger.error({ err: error }, 'could not resume the sort run');
+            });
+        }, config.sorting.resumeDelayMs).unref();
         duplicateService.resumeInterrupted().catch((error: unknown) => {
             logger.error({ err: error }, 'could not resume removing duplicates');
         });
@@ -347,7 +376,7 @@ export const schedulerService = {
             }
             // The "same picture, other size" search trickles along a batch a minute, except while a sort run needs
             // the CPU (it compares everything itself when it ends).
-            if (!job.running) {
+            if (!lineRunning) {
                 duplicateService.keyBatch().catch((error: unknown) => {
                     logger.warn({ err: error }, 'content key step failed');
                 });

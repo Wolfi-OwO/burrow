@@ -111,18 +111,23 @@ interface DialogProps {
 /** A modal that traps Escape and returns focus; used instead of window.prompt/confirm, which block the page. */
 export function Dialog({ title, children, onClose }: DialogProps): ReactNode {
     const ref = useRef<HTMLDivElement>(null);
+    // Callers pass a new arrow function on every render, and the page behind a dialog re-renders whenever the sorter's
+    // status is fetched. With onClose as a dependency the effect below ran again each time: it moved the focus to the
+    // first button and the dialog jumped back to the top while someone was in the middle of it.
+    const closeRef = useRef(onClose);
+    closeRef.current = onClose;
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;
         ref.current?.querySelector<HTMLElement>('input, select, button')?.focus();
         const onKey = (event: KeyboardEvent): void => {
-            if (event.key === 'Escape') onClose();
+            if (event.key === 'Escape') closeRef.current();
         };
         document.addEventListener('keydown', onKey);
         return () => {
             document.removeEventListener('keydown', onKey);
             previous?.focus();
         };
-    }, [onClose]);
+    }, []);
     // Portalled to <body>: rendered inside the sticky sidebar it would live in that element's stacking
     // context, and the page content next to it would paint over the dialog.
     return createPortal(

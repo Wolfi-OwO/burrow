@@ -8,6 +8,7 @@ import { logger } from '../lib/logger.ts';
 import { PLACE_MIN_SCORE, PLACES } from '../lib/places.ts';
 import { blend, learnedShare, rejectionFactors, type Learned } from '../lib/learned-sorting.ts';
 import { ratingOf } from '../lib/rating.ts';
+import { dayVotes } from '../lib/same-day.ts';
 import { visionClient } from '../lib/vision-client.ts';
 import type { Category } from '../models/category.model.ts';
 import type { FileRecord } from '../models/file.model.ts';
@@ -368,10 +369,15 @@ export const classificationService = {
                 embedding,
                 config.sorting.learnNeighbours,
             );
+            // Other pictures of the same day that the person filed: one outing goes into one folder.
+            const sameDay = file.takenAt
+                ? dayVotes(await fileRepository.filedOnDay(file.userId, file.takenAt, file.id))
+                : [];
+            const evidence = [...examples, ...sameDay];
             const learned: Learned | null =
-                examples.length > 0 || rejected.length > 0
+                evidence.length > 0 || rejected.length > 0
                     ? {
-                          neighbours: examples,
+                          neighbours: evidence,
                           rejected,
                           parentOf: new Map(categories.map((c) => [c.id, c.parentId])),
                       }
