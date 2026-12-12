@@ -15,12 +15,21 @@ interface Progress {
 }
 
 interface SortStatus {
-    progress?: { running: boolean; done: number; total: number; startedAt?: string | null };
+    progress?: {
+        running: boolean;
+        queued?: boolean;
+        done: number;
+        total: number;
+        startedAt?: string | null;
+    };
 }
 
 export interface SortRun {
     start: () => void;
+    /** Its files are being sorted right now. */
     running: boolean;
+    /** It is in the line and waits for its turn: no bar yet. */
+    waiting: boolean;
     progress: Progress | null;
     /** What to show after the counts: "about 12 min left", or nothing yet. */
     timeLeft: (now: number) => string;
@@ -40,6 +49,7 @@ export function SortRunProvider({ children }: { children: ReactNode }): ReactNod
     const toast = useToast();
     const [progress, setProgress] = useState<Progress | null>(null);
     const [running, setRunning] = useState(false);
+    const [waiting, setWaiting] = useState(false);
     const [rate, setRate] = useState<Rate | undefined>(undefined);
     const startedAt = useRef<number | null>(null);
     const status = useQuery({
@@ -47,7 +57,7 @@ export function SortRunProvider({ children }: { children: ReactNode }): ReactNod
         queryFn: () => api<SortStatus>('GET', '/api/sorting/status'),
         staleTime: 0,
         // The event stream is the fast path; asking now and then covers a dropped connection.
-        refetchInterval: running ? 5_000 : false,
+        refetchInterval: running || waiting ? 5_000 : false,
     });
 
     const report = (done: number, total: number): void => {
@@ -58,13 +68,20 @@ export function SortRunProvider({ children }: { children: ReactNode }): ReactNod
     useEffect(() => {
         const p = status.data?.progress;
         if (!p) return;
-        if (p.running) {
+        if (p.queued) {
+            // Its files wait for their turn: other people's are being sorted, and the bar comes when it is this one's.
+            setRunning(false);
+            setWaiting(true);
+            report(p.done, p.total);
+        } else if (p.running) {
+            setWaiting(false);
             setRunning(true);
             if (p.startedAt) startedAt.current = Date.parse(p.startedAt);
             report(p.done, p.total);
-        } else if (running) {
+        } else if (running || waiting) {
             // It ended while no event reached this page.
             setRunning(false);
+            setWaiting(false);
             forgetRate(RATE_KEY);
             for (const key of ['review', 'tree', 'files', 'sorting', 'ratings'])
                 void client.invalidateQueries({ queryKey: [key] });
@@ -79,18 +96,29 @@ export function SortRunProvider({ children }: { children: ReactNode }): ReactNod
         if (event.data.finished === true) {
             setProgress({ done, total });
             setRunning(false);
+            setWaiting(false);
             forgetRate(RATE_KEY);
             for (const key of ['review', 'tree', 'files', 'sorting', 'ratings'])
                 void client.invalidateQueries({ queryKey: [key] });
-            toast.say(`Sorted ${String(done)} file${done === 1 ? '' : 's'}.`);
+            toast.say(
+                event.data.dropped === true
+                    ? 'The sorter stopped on this run because it kept failing. Press Sort now to try again.'
+                    : `Sorted ${String(done)} file${done === 1 ? '' : 's'}.`,
+            );
+        } else if (event.data.queued === true) {
+            // Its turn is over for now; the next person's files are sorted, then this one's again.
+            setRunning(false);
+            setWaiting(true);
+            report(done, total);
         } else {
+            setWaiting(false);
             setRunning(true);
             report(done, total);
         }
     });
 
     const start = (): void => {
-        setRunning(true);
+        setWaiting(true);
         startedAt.current = Date.now();
         api<{ started: boolean; total: number; reason?: string }>(
             'POST',
@@ -98,7 +126,7 @@ export function SortRunProvider({ children }: { children: ReactNode }): ReactNod
         )
             .then((r) => {
                 if (!r.started) {
-                    setRunning(r.reason === 'Already sorting.');
+                    setWaiting(r.reason === 'Already sorting.');
                     toast.say(r.reason ?? 'Nothing to sort.');
                 } else {
                     report(0, r.total);
@@ -106,6 +134,7 @@ export function SortRunProvider({ children }: { children: ReactNode }): ReactNod
             })
             .catch((e: unknown) => {
                 setRunning(false);
+                setWaiting(false);
                 toast.say(e instanceof Error ? e.message : 'Could not start the sorter.');
             });
     };
@@ -114,6 +143,7 @@ export function SortRunProvider({ children }: { children: ReactNode }): ReactNod
         () => ({
             start,
             running,
+            waiting,
             progress,
             timeLeft: (now) => {
                 if (!progress || progress.done >= progress.total) return '';
@@ -135,7 +165,7 @@ export function SortRunProvider({ children }: { children: ReactNode }): ReactNod
             },
         }),
         // eslint-disable-next-line react-hooks/exhaustive-deps -- `start` only uses setters and the toast
-        [running, progress, rate],
+        [running, waiting, progress, rate],
     );
 
     return <Context.Provider value={value}>{children}</Context.Provider>;

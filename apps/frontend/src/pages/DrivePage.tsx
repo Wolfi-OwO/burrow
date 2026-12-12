@@ -307,11 +307,17 @@ export function DrivePage(): ReactNode {
                         </button>
                     ) : null}
                     {category === 'unsorted' ? (
-                        <button className="btn" disabled={sortRun.running} onClick={sortRun.start}>
-                            {sortRun.running ? <Spinner /> : <Play size={16} />}
+                        <button
+                            className="btn"
+                            disabled={sortRun.running || sortRun.waiting}
+                            onClick={sortRun.start}
+                        >
+                            {sortRun.running || sortRun.waiting ? <Spinner /> : <Play size={16} />}
                             {sortRun.running && sortRun.progress
                                 ? `Sorting ${String(sortRun.progress.done)} / ${String(sortRun.progress.total)}`
-                                : 'Sort all now'}
+                                : sortRun.waiting
+                                  ? 'Waiting for your turn'
+                                  : 'Sort all now'}
                         </button>
                     ) : null}
                     <button className="btn ghost" onClick={() => setImporting(true)}>
@@ -434,7 +440,7 @@ export function DrivePage(): ReactNode {
                     </div>
                     <button
                         className="btn primary"
-                        disabled={makeTypeFolders.isPending || sortRun.running}
+                        disabled={makeTypeFolders.isPending || sortRun.running || sortRun.waiting}
                         onClick={() => makeTypeFolders.mutate()}
                     >
                         {makeTypeFolders.isPending ? <Spinner /> : <FolderOpen size={16} />}

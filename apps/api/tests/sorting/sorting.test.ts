@@ -356,9 +356,9 @@ describe('sorting', () => {
         let last = { running: false, total: 0, done: 0 };
         for (let i = 0; i < 200; i++) {
             const { progress } = (await api('GET', '/api/sorting/status', { token })).json as {
-                progress: { running: boolean; total: number; done: number };
+                progress: { running: boolean; queued: boolean; total: number; done: number };
             };
-            if (!progress.running) return last;
+            if (!progress.running && !progress.queued) return last;
             last = progress;
             await new Promise((resolve) => setTimeout(resolve, 20));
         }
@@ -366,7 +366,7 @@ describe('sorting', () => {
     }
 
     it('runs "Sort now" in the background, writes the run down while it goes and clears it at the end', async () => {
-        const { token, id } = await registerOwner();
+        const { token } = await registerOwner();
         await category(token, 'Furry');
         for (let i = 0; i < 3; i++) await upload(token, `a${String(i)}.png`, await png(20 + i));
         const started = await api('POST', '/api/sorting/run?async=1', { token });
@@ -375,37 +375,99 @@ describe('sorting', () => {
         assert.equal(started.json.total, 3);
         await settled(token);
         assert.equal((await api('GET', '/api/sorting/status', { token })).json.backlog, 0);
-        assert.equal(await schedulerRepository.isActive(id), false, 'nothing is left to resume');
+        assert.equal(await schedulerRepository.hasLine(), false, 'the run is cleared at the end');
     });
 
-    it('picks an interrupted run up again after a restart, with the same total and what is left of it', async () => {
+    /** Waits until nobody is in the sort line any more. */
+    async function lineEmpty(): Promise<void> {
+        for (let i = 0; i < 200 && (await schedulerRepository.hasLine()); i++)
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        assert.equal(await schedulerRepository.hasLine(), false, 'the sort line did not empty');
+    }
+
+    it('picks a turn that was cut short by a restart up again and finishes it', async () => {
         const { token, id } = await registerOwner();
         await category(token, 'Furry');
         for (let i = 0; i < 2; i++) await upload(token, `b${String(i)}.png`, await png(30 + i));
-        // The server stopped in the middle of a run over 5 files; 3 of them were decided before it did.
-        await schedulerRepository.beginRun(id, 5);
+        // The server stopped in the middle of this account's turn.
+        await schedulerRepository.enqueue(id, 5);
+        await schedulerRepository.beginTurn(id);
         assert.equal(await schedulerService.resumeInterrupted(), true);
-        await settled(token);
+        await lineEmpty();
         assert.equal((await api('GET', '/api/sorting/status', { token })).json.backlog, 0);
-        assert.equal(await schedulerRepository.isActive(id), false);
     });
 
-    it('does not resume anything when no run was interrupted, or when nothing is left to sort', async () => {
-        const { id } = await registerOwner();
+    it('does not resume anything when nobody is in the line', async () => {
+        await registerOwner();
         assert.equal(await schedulerService.resumeInterrupted(), false);
-        await schedulerRepository.beginRun(id, 4);
+    });
+
+    it('drops a run whose turn keeps ending the process, instead of trying it on every start', async () => {
+        const { token, id } = await registerOwner();
+        await category(token, 'Furry');
+        await upload(token, 'c.png', await png(35));
+        await schedulerRepository.enqueue(id, 1);
+        // Started three times in a row and never ended: the file it was on is what kills the server.
+        for (let i = 0; i < 3; i++) await schedulerRepository.beginTurn(id);
+        assert.equal(await schedulerService.resumeInterrupted(), true);
+        await lineEmpty();
         assert.equal(
-            await schedulerService.resumeInterrupted(),
-            false,
-            'nothing waiting: the run is over',
+            (await api('GET', '/api/sorting/status', { token })).json.backlog,
+            1,
+            'the file was left alone',
         );
-        assert.equal(await schedulerRepository.isActive(id), false);
+    });
+
+    it('cannot be started twice: fifty presses at once make one run and every file is looked at once', async () => {
+        const { token } = await registerOwner();
+        await category(token, 'Furry');
+        behaviour.scores = { Furry: 0.95 };
+        for (let i = 0; i < 4; i++) await upload(token, `d${String(i)}.png`, await png(90 + i));
+        const answers = await Promise.all(
+            Array.from({ length: 50 }, () => api('POST', '/api/sorting/run?async=1', { token })),
+        );
+        assert.equal(answers.filter((a) => a.json.started === true).length, 1);
+        await settled(token);
+        assert.equal(embedCalls, 4, 'each file went through the sorter exactly once');
+        assert.equal((await api('GET', '/api/sorting/status', { token })).json.backlog, 0);
+    });
+
+    it('lets the accounts take turns: whoever waited longest is next, and a turn ends at the back of the line', async () => {
+        const a = await registerOwner('alice');
+        const b = await registerOwner('bob');
+        await schedulerRepository.enqueue(a.id, 10);
+        await schedulerRepository.enqueue(b.id, 4);
+        let alice = await schedulerRepository.progress(a.id);
+        let bob = await schedulerRepository.progress(b.id);
+        assert.deepEqual([alice.queued, alice.ahead, bob.queued, bob.ahead], [true, 0, true, 1]);
+
+        await schedulerRepository.beginTurn(a.id);
+        alice = await schedulerRepository.progress(a.id);
+        bob = await schedulerRepository.progress(b.id);
+        assert.deepEqual([alice.running, bob.running, bob.queued], [true, false, true]);
+
+        await schedulerRepository.endTurn(a.id, 6);
+        assert.equal((await schedulerRepository.nextInLine())?.userId, b.id);
+        alice = await schedulerRepository.progress(a.id);
+        bob = await schedulerRepository.progress(b.id);
+        assert.deepEqual(
+            [alice.running, alice.queued, alice.ahead, alice.done],
+            [false, true, 1, 6],
+        );
+        assert.equal(bob.ahead, 0);
     });
 });
 
 describe('every account has its own sorter', () => {
-    const progressOf = async (token: string): Promise<{ running: boolean }> =>
-        (await api('GET', '/api/sorting/status', { token })).json.progress as { running: boolean };
+    const progressOf = async (token: string): Promise<{ running: boolean; queued: boolean }> =>
+        (await api('GET', '/api/sorting/status', { token })).json.progress as {
+            running: boolean;
+            queued: boolean;
+        };
+    const busy = async (token: string): Promise<boolean> => {
+        const p = await progressOf(token);
+        return p.running || p.queued;
+    };
 
     it('shows each account only its own backlog', async () => {
         const a = await registerOwner('alice');
@@ -461,15 +523,15 @@ describe('every account has its own sorter', () => {
             (await api('POST', '/api/sorting/run?async=1', { token: a.token })).json.started,
             true,
         );
-        assert.equal((await progressOf(b.token)).running, false, "bob sees no bar for alice's run");
+        assert.equal(
+            (await progressOf(b.token)).running,
+            false,
+            "bob sees no bar while alice's files are being sorted",
+        );
         const bobs = await api('POST', '/api/sorting/run?async=1', { token: b.token });
         assert.equal(bobs.json.started, true, "alice's run does not block bob");
         assert.equal(bobs.json.total, 1, "and bob's run covers bob's file only");
-        for (
-            let i = 0;
-            i < 100 && ((await progressOf(a.token)).running || (await progressOf(b.token)).running);
-            i++
-        )
+        for (let i = 0; i < 100 && ((await busy(a.token)) || (await busy(b.token))); i++)
             await new Promise((resolve) => setTimeout(resolve, 100));
         assert.equal((await api('GET', '/api/sorting/status', { token: a.token })).json.backlog, 0);
         assert.equal((await api('GET', '/api/sorting/status', { token: b.token })).json.backlog, 0);

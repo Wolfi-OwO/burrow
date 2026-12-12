@@ -88,9 +88,9 @@ const sortAll = async (token: string): Promise<void> => {
     await api('POST', '/api/sorting/run?async=1', { token });
     for (let i = 0; i < 200; i++) {
         const { progress } = (await api('GET', '/api/sorting/status', { token })).json as {
-            progress: { running: boolean };
+            progress: { running: boolean; queued: boolean };
         };
-        if (!progress.running) return;
+        if (!progress.running && !progress.queued) return;
         await new Promise((resolve) => setTimeout(resolve, 50));
     }
 };

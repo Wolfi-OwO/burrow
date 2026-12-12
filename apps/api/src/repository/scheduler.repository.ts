@@ -15,70 +15,114 @@ export const schedulerRepository = {
         await db.query('UPDATE scheduler_state SET last_run_at = now() WHERE id = 1');
     },
 
-    /** Writes down that this account's "Sort now" run is going, over `total` files, so a restart can resume it. */
-    async beginRun(userId: string, total: number, db: Queryable = getPool()): Promise<void> {
-        await db.query(
-            `INSERT INTO sort_runs (user_id, total, done, started_at) VALUES ($1, $2, 0, now())
-             ON CONFLICT (user_id) DO UPDATE SET total = $2, done = 0, started_at = now()`,
+    /**
+     * Puts an account in the line for its own "Sort now".
+     *
+     * @returns False when it is in the line already (waiting or being sorted).
+     */
+    async enqueue(userId: string, total: number, db: Queryable = getPool()): Promise<boolean> {
+        const { rowCount } = await db.query(
+            'INSERT INTO sort_runs (user_id, total) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING',
             [userId, total],
         );
+        return (rowCount ?? 0) > 0;
     },
 
-    /** Writes down how many files this account's run has decided, for whichever replica is asked about it. */
+    /**
+     * This account's place as its status page shows it, read from the database so every replica agrees. `running` is
+     * true only while it is this account's turn; `queued` while it waits for one, with how many accounts are ahead.
+     */
+    async progress(
+        userId: string,
+        db: Queryable = getPool(),
+    ): Promise<{
+        running: boolean;
+        queued: boolean;
+        ahead: number;
+        total: number;
+        done: number;
+        startedAt: string | null;
+    }> {
+        const { rows } = await db.query(
+            `SELECT r.total, r.done, r.started_at, r.queued_at,
+                    (SELECT count(*)::int FROM sort_runs o
+                      WHERE o.user_id <> r.user_id AND (o.started_at IS NOT NULL OR o.queued_at < r.queued_at)) AS ahead
+               FROM sort_runs r WHERE r.user_id = $1`,
+            [userId],
+        );
+        const row = rows[0];
+        const running = row?.started_at != null;
+        return {
+            running,
+            queued: row !== undefined && !running,
+            ahead: Number(row?.ahead ?? 0),
+            total: Number(row?.total ?? 0),
+            done: Number(row?.done ?? 0),
+            startedAt: running ? (row?.started_at as Date).toISOString() : null,
+        };
+    },
+
+    /** @returns Whether anybody is in the line. */
+    async hasLine(db: Queryable = getPool()): Promise<boolean> {
+        const { rows } = await db.query('SELECT 1 FROM sort_runs LIMIT 1');
+        return rows.length > 0;
+    },
+
+    /** @returns The account whose turn it is: one whose turn was cut short first, else the one waiting longest. */
+    async nextInLine(
+        db: Queryable = getPool(),
+    ): Promise<{ userId: string; total: number; done: number; attempts: number } | null> {
+        const { rows } = await db.query(
+            `SELECT user_id, total, done, attempts FROM sort_runs
+              ORDER BY (started_at IS NULL), queued_at LIMIT 1`,
+        );
+        const row = rows[0];
+        return row
+            ? {
+                  userId: String(row.user_id),
+                  total: Number(row.total),
+                  done: Number(row.done),
+                  attempts: Number(row.attempts),
+              }
+            : null;
+    },
+
+    /** Starts an account's turn. @returns How many turns in a row have been started without ending, this one included. */
+    async beginTurn(userId: string, db: Queryable = getPool()): Promise<number> {
+        const { rows } = await db.query(
+            'UPDATE sort_runs SET started_at = now(), attempts = attempts + 1 WHERE user_id = $1 RETURNING attempts',
+            [userId],
+        );
+        return Number(rows[0]?.attempts ?? 0);
+    },
+
+    /** Writes down how many files this account's run has decided so far. */
     async setProgress(userId: string, done: number, db: Queryable = getPool()): Promise<void> {
         await db.query('UPDATE sort_runs SET done = $2 WHERE user_id = $1', [userId, done]);
     },
 
-    /** @returns This account's run as its status page shows it, read from the database so every replica agrees. */
-    async progress(
-        userId: string,
-        db: Queryable = getPool(),
-    ): Promise<{ running: boolean; total: number; done: number; startedAt: string | null }> {
-        const { rows } = await db.query(
-            'SELECT total, done, started_at FROM sort_runs WHERE user_id = $1',
-            [userId],
+    /** Ends a turn that finished normally: the account goes to the back of the line with its progress kept. */
+    async endTurn(userId: string, done: number, db: Queryable = getPool()): Promise<void> {
+        await db.query(
+            'UPDATE sort_runs SET done = $2, started_at = NULL, queued_at = now(), attempts = 0 WHERE user_id = $1',
+            [userId, done],
         );
-        const row = rows[0];
-        return {
-            running: row !== undefined,
-            total: Number(row?.total ?? 0),
-            done: Number(row?.done ?? 0),
-            startedAt: row?.started_at ? (row.started_at as Date).toISOString() : null,
-        };
     },
 
-    /** @returns Whether this account's run is written down as active, i.e. has not ended. */
-    async isActive(userId: string, db: Queryable = getPool()): Promise<boolean> {
-        const { rows } = await db.query('SELECT 1 FROM sort_runs WHERE user_id = $1', [userId]);
-        return rows.length > 0;
-    },
-
-    /** @returns Whether some replica holds this account's sort lock right now, i.e. its run is really going. */
-    async lockHeld(userId: string, db: Queryable = getPool()): Promise<boolean> {
-        const { rows } = await db.query(
-            `SELECT EXISTS (SELECT 1 FROM pg_locks
-                            WHERE locktype = 'advisory' AND granted AND objsubid = 2
-                              AND classid = $1::oid AND objid = (hashtext($2)::bigint & 4294967295)::oid) AS held`,
-            [SCHEDULER_LOCK_KEY, userId],
-        );
-        return rows[0]?.held === true;
-    },
-
-    /** Writes down that this account's run is over. */
+    /** Takes an account out of the line: its run is over (or dropped). */
     async endRun(userId: string, db: Queryable = getPool()): Promise<void> {
         await db.query('DELETE FROM sort_runs WHERE user_id = $1', [userId]);
     },
 
-    /** @returns The runs that were going when the server last stopped. */
-    async activeRuns(
-        db: Queryable = getPool(),
-    ): Promise<{ userId: string; total: number; startedAt: Date }[]> {
-        const { rows } = await db.query('SELECT user_id, total, started_at FROM sort_runs');
-        return rows.map((r) => ({
-            userId: String(r.user_id),
-            total: Number(r.total),
-            startedAt: r.started_at as Date,
-        }));
+    /** @returns Whether some replica holds the scheduler lock right now, i.e. a run is really going. */
+    async lockHeld(db: Queryable = getPool()): Promise<boolean> {
+        const { rows } = await db.query(
+            `SELECT EXISTS (SELECT 1 FROM pg_locks
+                            WHERE locktype = 'advisory' AND granted AND objsubid = 1
+                              AND classid = ($1::bigint >> 32)::oid AND objid = ($1::bigint & 4294967295)::oid) AS held`,
+            [SCHEDULER_LOCK_KEY],
+        );
+        return rows[0]?.held === true;
     },
 
     /**
@@ -92,15 +136,6 @@ export const schedulerRepository = {
         const { rows } = await db.query('SELECT pg_try_advisory_xact_lock($1) AS locked', [
             SCHEDULER_LOCK_KEY,
         ]);
-        return (rows[0] as DatabaseRow).locked === true;
-    },
-
-    /** The same, for one account's own run: two accounts can sort at the same time, one account only once. */
-    async tryLockUser(db: Queryable, userId: string): Promise<boolean> {
-        const { rows } = await db.query(
-            'SELECT pg_try_advisory_xact_lock($1::int, hashtext($2)) AS locked',
-            [SCHEDULER_LOCK_KEY, userId],
-        );
         return (rows[0] as DatabaseRow).locked === true;
     },
 };
