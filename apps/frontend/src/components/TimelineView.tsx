@@ -51,7 +51,13 @@ export function TimelineView({
     const files = useMemo(() => query.data?.pages.flatMap((p) => p.files) ?? [], [query.data]);
     const buckets = query.data?.pages[0]?.buckets ?? [];
     const sections = useMemo(() => groupByBucket(files, granularity), [files, granularity]);
-    const ticks = useMemo(() => scrubberTicks(buckets, granularity), [buckets, granularity]);
+    // The line's height in pixels decides how many month marks fit; it changes with the window.
+    const lineEl = useRef<HTMLElement | null>(null);
+    const [lineHeight, setLineHeight] = useState(0);
+    const ticks = useMemo(
+        () => scrubberTicks(buckets, granularity, lineHeight || undefined),
+        [buckets, granularity, lineHeight],
+    );
 
     // The mark of the period at the top of the screen is lit, so the line says where the page is.
     const [active, setActive] = useState<string | null>(null);
@@ -186,7 +192,13 @@ export function TimelineView({
                     </div>
                 ) : null}
             </div>
-            <nav className="tl-line" aria-label="Date line">
+            <nav
+                className="tl-line"
+                aria-label="Date line"
+                ref={(el) => {
+                    lineEl.current = el;
+                }}
+            >
                 <ol>
                     {ticks.map((tick) => (
                         <li

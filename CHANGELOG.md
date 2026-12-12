@@ -27,6 +27,7 @@ first release is cut.
 
 ### Fixed
 
+- The date line keeps every month that has files whenever the line is tall enough for all of them (marks that sit too close are pushed apart); only on a short line are crowded months left out.
 - The date line loads older files by itself when the end of the page comes into view, so a long folder scrolls on without pressing "Load older".
 - The date of a file comes from the name first (`20230115_113854.jpg`, `Screenshot_20260827_105434_App.png`), then from the metadata inside the picture, then from the modified time the device reports for the upload; a date that cannot be right (before 2000, after tomorrow) is skipped. Documents and other files take the date from their name too, not only pictures. `scripts/backfill-photo-dates.mjs` follows the same order for what is stored already. The name is read whichever way it is written: year first (`20230115_113854`, `IMG-20230109-WA0008`, `2023-01-15`), day first (`15.01.2023`), with the month spelled out in English or German (`15 Jan 2023`, `3. Mai 2021`), or as a Unix time (`1710799558`); the running numbers Android gives pictures (`1000010776.jpg`) are not mistaken for one.
 - An upload no longer tells you that the same file is already stored when only another account holds it: the bytes are stored once for everybody, but "already existed" is answered from your own files only, so nobody can find out what other people keep.
