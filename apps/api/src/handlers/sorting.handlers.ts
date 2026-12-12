@@ -61,10 +61,10 @@ export const reviewResolve = asyncHandler(async (req, res) => {
 export const sortNow = asyncHandler(async (req, res) => {
     // The page asks for ?async=1: the sorter runs in the background and the page follows it on the event stream.
     if (req.query.async === '1') {
-        res.status(202).json(await schedulerService.startSortAll());
+        res.status(202).json(await schedulerService.startSortAll(uid(req)));
         return;
     }
-    const result = await schedulerService.sortAll();
+    const result = await schedulerService.sortAll(uid(req));
     res.json({
         ran: result !== null,
         decided: result?.decided ?? 0,
@@ -73,14 +73,16 @@ export const sortNow = asyncHandler(async (req, res) => {
 });
 
 export const status = asyncHandler(async (req, res) => {
-    const backlog = await fileRepository.backlogSize();
-    const recheck = await fileRepository.recheckSize();
-    const progress = await sortJob();
+    // Everything here is the asking account's own: its files, its folders, its run.
+    const user = uid(req);
+    const backlog = await fileRepository.backlogSize(user);
+    const recheck = await fileRepository.recheckSize(user);
+    const progress = await sortJob(user);
     res.json({
         backlog,
         recheck,
-        unsortedReasons: await fileRepository.unsortedReasons(),
-        categories: (await categoryRepository.listTree(uid(req))).length,
+        unsortedReasons: await fileRepository.unsortedReasons(user),
+        categories: (await categoryRepository.listTree(user)).length,
         runsPerDay: runsPerDay(backlog),
         intervalMinutes: Math.round(intervalMs(backlog) / 60_000),
         lastRunAt: await schedulerRepository.lastRunAt(),
@@ -130,6 +132,6 @@ export const createTypeFolders = asyncHandler(async (req, res) => {
             if (!(error instanceof ConflictError)) throw error;
         }
     }
-    await fileRepository.requeueUnsorted();
-    res.status(201).json({ created, sorting: await schedulerService.startSortAll() });
+    await fileRepository.requeueUnsorted(uid(req));
+    res.status(201).json({ created, sorting: await schedulerService.startSortAll(uid(req)) });
 });

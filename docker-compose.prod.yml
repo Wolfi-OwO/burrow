@@ -38,7 +38,9 @@ services:
     volumes:
       - /opt/burrow/data:/data
     networks: [edge-net, vision-net, db-net, llm-net]
-    mem_limit: 512m
+    # 512m was too little: a "Sort now" over a few hundred big pictures reached 433 MB, was killed at the limit, and the
+    # run resumed on every start and was killed again, a restart loop that took the site down. Measured 2026-12-12.
+    mem_limit: 1g
     read_only: true
     tmpfs:
       - /tmp

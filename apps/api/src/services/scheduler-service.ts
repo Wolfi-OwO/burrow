@@ -92,13 +92,13 @@ const SORT_NOW_BUDGET_MS = 4 * 60_000;
  * Works through the whole backlog batch after batch. A file that failed stays unclassified, so it is skipped for
  * the rest of this run instead of being fetched again forever.
  */
-async function runUntilEmpty(): Promise<{ decided: number; remaining: number }> {
+async function runUntilEmpty(userId: string): Promise<{ decided: number; remaining: number }> {
     const deadline = Date.now() + SORT_NOW_BUDGET_MS;
     const tried: string[] = [];
     const perUser = new Map<string, number>();
     let decided = 0;
     while (Date.now() < deadline) {
-        const batch = await fileRepository.nextBacklog(config.sorting.batchSize, tried);
+        const batch = await fileRepository.nextBacklog(config.sorting.batchSize, tried, userId);
         if (batch.length === 0) break;
         for (const file of batch) {
             tried.push(file.id);
@@ -109,10 +109,10 @@ async function runUntilEmpty(): Promise<{ decided: number; remaining: number }> 
         }
     }
     tell(perUser);
-    return { decided, remaining: await fileRepository.backlogSize() };
+    return { decided, remaining: await fileRepository.backlogSize(userId) };
 }
 
-/** The one "Sort now" that may run at a time: the page shows its progress and reloads can find it again. */
+/** One account's "Sort now": the page shows its progress and reloads can find it again. */
 export interface SortJob {
     running: boolean;
     total: number;
@@ -122,17 +122,21 @@ export interface SortJob {
 }
 /** Set when the server is shutting down: a run cut short by that is not over, it is resumed by the next start. */
 let stopping = false;
-let job: SortJob = { running: false, total: 0, done: 0, startedAt: null };
-/** The run as the status page shows it. Read from the database: the replica asked is not always the one running it. */
-export const sortJob = (): Promise<SortJob> => schedulerRepository.progress();
+/** The runs this process is working on, per account: two accounts sort at the same time, never sharing a bar. */
+const jobs = new Map<string, SortJob>();
+/** The account's own run as its status page shows it. Read from the database: the replica asked is not always the one running it. */
+export const sortJob = (userId: string): Promise<SortJob> => schedulerRepository.progress(userId);
 
 /**
- * Works through the whole backlog in the background, no time limit, a few files at a time, telling each owner how it
- * goes. When it ends, every owner's SFW / NSFW folders are checked against the classifier's scores.
+ * Works through one account's backlog in the background, no time limit, a few files at a time, telling that account how
+ * it goes. When it ends, its SFW / NSFW folders are checked against the classifier's scores. Only that account's files
+ * are touched, and only that account hears about it.
  */
-async function runInBackground(): Promise<void> {
+async function runInBackground(userId: string): Promise<void> {
+    const job = jobs.get(userId);
+    if (!job) return;
     const tried: string[] = [];
-    const perUser = new Map<string, number>();
+    let decidedHere = 0;
     let lastTold = 0;
     // False when another replica already runs the sort: then this call must leave its bookkeeping alone.
     let acquired = false;
@@ -143,7 +147,7 @@ async function runInBackground(): Promise<void> {
     let progressWriting = false;
     const claim = (): Promise<FileRecord | undefined> => {
         const next = gate.then(async () => {
-            const [file] = await fileRepository.nextBacklog(1, tried);
+            const [file] = await fileRepository.nextBacklog(1, tried, userId);
             if (file) tried.push(file.id);
             return file;
         });
@@ -154,31 +158,29 @@ async function runInBackground(): Promise<void> {
         for (;;) {
             const file = await claim();
             if (!file) return;
-            if (await classificationService.classify(file))
-                perUser.set(file.userId, (perUser.get(file.userId) ?? 0) + 1);
+            if (await classificationService.classify(file)) decidedHere += 1;
             job.done += 1;
             if (Date.now() - lastTold > 1000) {
                 lastTold = Date.now();
                 if (!progressWriting) {
                     progressWriting = true;
                     void schedulerRepository
-                        .setProgress(job.done)
+                        .setProgress(userId, job.done)
                         .catch(() => undefined)
                         .finally(() => {
                             progressWriting = false;
                         });
                 }
-                for (const userId of new Set([...perUser.keys(), file.userId]))
-                    publish(userId, {
-                        type: 'sorting.progress',
-                        data: { done: job.done, total: job.total },
-                    });
+                publish(userId, {
+                    type: 'sorting.progress',
+                    data: { done: job.done, total: job.total },
+                });
             }
         }
     };
     try {
         await getPool().transaction(async (tx) => {
-            if (!(await schedulerRepository.tryLock(tx))) return;
+            if (!(await schedulerRepository.tryLockUser(tx, userId))) return;
             acquired = true;
             // Written on its own connection, not on `tx`: the transaction stays open for the whole run, and a row lock
             // taken inside it made every progress write below queue behind it, one pooled connection each, until the
@@ -186,24 +188,22 @@ async function runInBackground(): Promise<void> {
             await schedulerRepository.markRun();
             await Promise.all(Array.from({ length: config.sorting.concurrency }, () => work()));
         });
-        for (const userId of perUser.keys())
-            await duplicateService.ratingFix(userId).catch(() => undefined);
-        tell(perUser);
+        await duplicateService.ratingFix(userId).catch(() => undefined);
+        tell(new Map([[userId, decidedHere]]));
     } catch (error) {
-        if (!stopping) logger.error({ err: error }, 'sort now failed');
+        if (!stopping) logger.error({ err: error, userId }, 'sort now failed');
     } finally {
-        job = { running: false, total: job.total, done: job.done, startedAt: job.startedAt };
+        jobs.delete(userId);
         if (acquired) {
-            await schedulerRepository.setProgress(job.done).catch(() => undefined);
+            await schedulerRepository.setProgress(userId, job.done).catch(() => undefined);
             // A run stopped by a shutdown stays written down as active, so the next start takes it up again, and the
             // pages are not told it finished.
             if (!stopping) {
-                for (const userId of perUser.keys())
-                    publish(userId, {
-                        type: 'sorting.progress',
-                        data: { done: job.done, total: job.total, finished: true },
-                    });
-                await schedulerRepository.endRun().catch((error: unknown) => {
+                publish(userId, {
+                    type: 'sorting.progress',
+                    data: { done: job.done, total: job.total, finished: true },
+                });
+                await schedulerRepository.endRun(userId).catch((error: unknown) => {
                     logger.error({ err: error }, 'could not write down the end of the sort run');
                 });
                 // The run produced many new picture embeddings: compare them now that the CPU is free again.
@@ -217,63 +217,76 @@ async function runInBackground(): Promise<void> {
 
 export const schedulerService = {
     /**
-     * "Sort now" without waiting: starts the background run and answers at once. A run already going is joined, not
-     * started twice.
+     * "Sort now" without waiting, for one account: starts that account's background run and answers at once. Its run
+     * already going is joined, not started twice; other accounts' runs are not its business.
      */
-    async startSortAll(): Promise<{ started: boolean; total: number; reason?: string }> {
+    async startSortAll(
+        userId: string,
+    ): Promise<{ started: boolean; total: number; reason?: string }> {
         if (!config.vision.url)
             return { started: false, total: 0, reason: 'The vision service is not set up.' };
-        const going = await schedulerRepository.progress();
-        if (job.running || going.running)
-            return { started: false, total: going.total || job.total, reason: 'Already sorting.' };
-        await fileRepository.requeueUnsorted();
-        const total = await fileRepository.backlogSize();
+        const going = await schedulerRepository.progress(userId);
+        if (jobs.has(userId) || going.running)
+            return {
+                started: false,
+                total: going.total || jobs.get(userId)?.total || 0,
+                reason: 'Already sorting.',
+            };
+        await fileRepository.requeueUnsorted(userId);
+        const total = await fileRepository.backlogSize(userId);
         if (total === 0) return { started: false, total: 0, reason: 'Nothing is waiting.' };
-        job = { running: true, total, done: 0, startedAt: new Date().toISOString() };
-        await schedulerRepository.beginRun(total);
-        void runInBackground();
+        jobs.set(userId, { running: true, total, done: 0, startedAt: new Date().toISOString() });
+        await schedulerRepository.beginRun(userId, total);
+        void runInBackground(userId);
         return { started: true, total };
     },
 
     /**
-     * Takes up a "Sort now" run that was going when the server stopped. The files already decided are not waiting any
-     * more, so the same total and what is left of the backlog give the same bar the page showed before.
+     * Takes up the "Sort now" runs that were going when the server stopped. The files already decided are not waiting
+     * any more, so the same total and what is left of the account's backlog give the same bar its page showed before.
+     *
+     * @returns Whether at least one run was taken up.
      */
     async resumeInterrupted(): Promise<boolean> {
-        if (!config.vision.url || job.running) return false;
-        const run = await schedulerRepository.activeRun();
-        if (!run) return false;
-        // Written down as active but a replica still holds the lock: it is running, not interrupted.
-        if (await schedulerRepository.lockHeld()) return false;
-        const left = await fileRepository.backlogSize();
-        if (left === 0) {
-            await schedulerRepository.endRun();
-            return false;
+        if (!config.vision.url) return false;
+        let resumed = false;
+        for (const run of await schedulerRepository.activeRuns()) {
+            if (jobs.has(run.userId)) continue;
+            // Written down as active but a replica still holds the lock: it is running, not interrupted.
+            if (await schedulerRepository.lockHeld(run.userId)) continue;
+            const left = await fileRepository.backlogSize(run.userId);
+            if (left === 0) {
+                await schedulerRepository.endRun(run.userId);
+                continue;
+            }
+            const total = Math.max(run.total, left);
+            jobs.set(run.userId, {
+                running: true,
+                total,
+                done: total - left,
+                startedAt: run.startedAt.toISOString(),
+            });
+            logger.info(
+                { total, left, userId: run.userId },
+                'resuming the sort run that was interrupted',
+            );
+            void runInBackground(run.userId);
+            resumed = true;
         }
-        const total = Math.max(run.total, left);
-        job = {
-            running: true,
-            total,
-            done: total - left,
-            startedAt: run.startedAt.toISOString(),
-        };
-        logger.info({ total, left }, 'resuming the sort run that was interrupted');
-        void runInBackground();
-        return true;
+        return resumed;
     },
 
     /**
-     * "Sort now": classifies everything still waiting, not just one batch.
+     * "Sort now": classifies everything of one account that is still waiting, not just one batch.
      *
-     * @returns The counts, or null when another run holds the lock or no vision service is configured.
+     * @returns The counts, or null when that account's run holds the lock or no vision service is configured.
      */
-    async sortAll(): Promise<{ decided: number; remaining: number } | null> {
+    async sortAll(userId: string): Promise<{ decided: number; remaining: number } | null> {
         if (!config.vision.url) return null;
-        if ((await fileRepository.backlogSize()) === 0) return { decided: 0, remaining: 0 };
+        if ((await fileRepository.backlogSize(userId)) === 0) return { decided: 0, remaining: 0 };
         const result = await getPool().transaction(async (tx) => {
-            if (!(await schedulerRepository.tryLock(tx))) return null;
-            await schedulerRepository.markRun(tx);
-            return runUntilEmpty();
+            if (!(await schedulerRepository.tryLockUser(tx, userId))) return null;
+            return runUntilEmpty(userId);
         });
         if (result) await duplicateService.checkAll();
         return result;
@@ -347,7 +360,7 @@ export const schedulerService = {
             }
             // The "same picture, other size" search trickles along a batch a minute, except while a sort run needs
             // the CPU (it compares everything itself when it ends).
-            if (!job.running) {
+            if (jobs.size === 0) {
                 duplicateService.keyBatch().catch((error: unknown) => {
                     logger.warn({ err: error }, 'content key step failed');
                 });

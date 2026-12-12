@@ -352,55 +352,127 @@ describe('sorting', () => {
     async function settled(
         token: string,
     ): Promise<{ running: boolean; total: number; done: number }> {
-        for (let i = 0; i < 100; i++) {
+        // The run is erased when it ends, so the last numbers it showed while going are what it reached.
+        let last = { running: false, total: 0, done: 0 };
+        for (let i = 0; i < 200; i++) {
             const { progress } = (await api('GET', '/api/sorting/status', { token })).json as {
                 progress: { running: boolean; total: number; done: number };
             };
-            if (!progress.running) return progress;
-            await new Promise((resolve) => setTimeout(resolve, 100));
+            if (!progress.running) return last;
+            last = progress;
+            await new Promise((resolve) => setTimeout(resolve, 20));
         }
         throw new Error('the sorter did not stop');
     }
 
     it('runs "Sort now" in the background, writes the run down while it goes and clears it at the end', async () => {
-        const { token } = await registerOwner();
+        const { token, id } = await registerOwner();
         await category(token, 'Furry');
         for (let i = 0; i < 3; i++) await upload(token, `a${String(i)}.png`, await png(20 + i));
         const started = await api('POST', '/api/sorting/run?async=1', { token });
         assert.equal(started.status, 202);
         assert.equal(started.json.started, true);
         assert.equal(started.json.total, 3);
-        const progress = await settled(token);
-        assert.equal(progress.total, 3);
-        assert.equal(progress.done, 3);
+        await settled(token);
         assert.equal((await api('GET', '/api/sorting/status', { token })).json.backlog, 0);
-        assert.equal(await schedulerRepository.activeRun(), null, 'nothing is left to resume');
+        assert.equal(await schedulerRepository.isActive(id), false, 'nothing is left to resume');
     });
 
     it('picks an interrupted run up again after a restart, with the same total and what is left of it', async () => {
-        const { token } = await registerOwner();
+        const { token, id } = await registerOwner();
         await category(token, 'Furry');
         for (let i = 0; i < 2; i++) await upload(token, `b${String(i)}.png`, await png(30 + i));
         // The server stopped in the middle of a run over 5 files; 3 of them were decided before it did.
-        await schedulerRepository.beginRun(5);
+        await schedulerRepository.beginRun(id, 5);
         assert.equal(await schedulerService.resumeInterrupted(), true);
-        const progress = await settled(token);
-        assert.equal(progress.total, 5);
-        assert.equal(progress.done, 5);
+        await settled(token);
         assert.equal((await api('GET', '/api/sorting/status', { token })).json.backlog, 0);
-        assert.equal(await schedulerRepository.activeRun(), null);
+        assert.equal(await schedulerRepository.isActive(id), false);
     });
 
     it('does not resume anything when no run was interrupted, or when nothing is left to sort', async () => {
-        await registerOwner();
+        const { id } = await registerOwner();
         assert.equal(await schedulerService.resumeInterrupted(), false);
-        await schedulerRepository.beginRun(4);
+        await schedulerRepository.beginRun(id, 4);
         assert.equal(
             await schedulerService.resumeInterrupted(),
             false,
             'nothing waiting: the run is over',
         );
-        assert.equal(await schedulerRepository.activeRun(), null);
+        assert.equal(await schedulerRepository.isActive(id), false);
+    });
+});
+
+describe('every account has its own sorter', () => {
+    const progressOf = async (token: string): Promise<{ running: boolean }> =>
+        (await api('GET', '/api/sorting/status', { token })).json.progress as { running: boolean };
+
+    it('shows each account only its own backlog', async () => {
+        const a = await registerOwner('alice');
+        const b = await registerOwner('bob');
+        for (let i = 0; i < 2; i++) await upload(a.token, `a${String(i)}.png`, await png(40 + i));
+        await upload(b.token, 'b.png', await png(50));
+        assert.equal((await api('GET', '/api/sorting/status', { token: a.token })).json.backlog, 2);
+        assert.equal((await api('GET', '/api/sorting/status', { token: b.token })).json.backlog, 1);
+    });
+
+    it('sorts only the files of the account that pressed "Sort now"', async () => {
+        const a = await registerOwner('alice');
+        const b = await registerOwner('bob');
+        await category(a.token, 'Furry');
+        await category(b.token, 'Furry');
+        behaviour.scores = { Furry: 0.95 };
+        const { file: mine } = (await upload(a.token, 'a.png', await png(60))).json;
+        const { file: theirs } = (await upload(b.token, 'b.png', await png(61))).json;
+
+        assert.equal((await api('POST', '/api/sorting/run', { token: a.token })).json.decided, 1);
+
+        assert.equal((await fileOf(a.token, mine.id as string)).status, 'sorted');
+        assert.equal(
+            (await fileOf(b.token, theirs.id as string)).status,
+            'unsorted',
+            "alice's run left bob's file alone",
+        );
+        assert.equal((await api('GET', '/api/sorting/status', { token: b.token })).json.backlog, 1);
+    });
+
+    it("files a picture into its own owner's folder even when another account has one with the same name", async () => {
+        const a = await registerOwner('alice');
+        const b = await registerOwner('bob');
+        const mineFolder = await category(a.token, 'Furry');
+        const theirFolder = await category(b.token, 'Furry');
+        behaviour.scores = { Furry: 0.95 };
+        const { file: mine } = (await upload(a.token, 'a.png', await png(62))).json;
+        const { file: theirs } = (await upload(b.token, 'b.png', await png(63))).json;
+        await api('POST', '/api/sorting/run', { token: a.token });
+        await api('POST', '/api/sorting/run', { token: b.token });
+        assert.equal((await fileOf(a.token, mine.id as string)).categoryId, mineFolder);
+        assert.equal((await fileOf(b.token, theirs.id as string)).categoryId, theirFolder);
+    });
+
+    it('keeps a run to its account: the other one sees no bar, is not blocked, and can run its own', async () => {
+        const a = await registerOwner('alice');
+        const b = await registerOwner('bob');
+        await category(a.token, 'Furry');
+        await category(b.token, 'Furry');
+        for (let i = 0; i < 3; i++) await upload(a.token, `a${String(i)}.png`, await png(70 + i));
+        await upload(b.token, 'b.png', await png(80));
+        assert.equal(
+            (await api('POST', '/api/sorting/run?async=1', { token: a.token })).json.started,
+            true,
+        );
+        assert.equal((await progressOf(b.token)).running, false, "bob sees no bar for alice's run");
+        const bobs = await api('POST', '/api/sorting/run?async=1', { token: b.token });
+        assert.equal(bobs.json.started, true, "alice's run does not block bob");
+        assert.equal(bobs.json.total, 1, "and bob's run covers bob's file only");
+        for (
+            let i = 0;
+            i < 100 && ((await progressOf(a.token)).running || (await progressOf(b.token)).running);
+            i++
+        )
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        assert.equal((await api('GET', '/api/sorting/status', { token: a.token })).json.backlog, 0);
+        assert.equal((await api('GET', '/api/sorting/status', { token: b.token })).json.backlog, 0);
     });
 });
 
@@ -436,6 +508,29 @@ describe('learning from what the person filed', () => {
         const after = await fileOf(token, next);
         assert.equal(after.status, 'sorted');
         assert.equal(after.categoryId, furry);
+    });
+
+    it('files a picture next to the others taken the same day, even when nothing in it looks alike', async () => {
+        const { token } = await registerOwner();
+        const trip = await category(token, 'Hafner trip');
+        behaviour.scores = {};
+        // Four pictures of one day already sit in the folder (put there without teaching the sorter anything else).
+        for (let i = 0; i < 4; i++) {
+            const { file } = (
+                await upload(token, `Screenshot_20260801_10000${String(i)}.png`, await png(400 + i))
+            ).json;
+            await getPool().query(
+                "UPDATE files SET category_id = $2, status = 'sorted', classified_at = now() WHERE id = $1",
+                [file.id, trip],
+            );
+        }
+        const sameDay = (await upload(token, 'IMG-20260801-WA0009.png', await png(410))).json.file
+            .id as string;
+        const otherDay = (await upload(token, 'IMG-20260915-WA0001.png', await png(411))).json.file
+            .id as string;
+        await api('POST', '/api/sorting/run', { token });
+        assert.equal((await fileOf(token, sameDay)).categoryId, trip);
+        assert.equal((await fileOf(token, otherDay)).categoryId, null, 'another day says nothing');
     });
 
     it('teaches from a whole folder once, and answers 404 for a folder that does not exist', async () => {

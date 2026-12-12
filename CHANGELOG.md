@@ -10,6 +10,7 @@ first release is cut.
 
 ### Added
 
+- The sorter takes the day a picture was taken into account: when nearly all of the pictures you filed from one day sit in one folder (at least three, 80 %), a new picture of that day gets a few extra votes for it, so an outing ends up in one folder even when a mountain top and a lunch table look nothing alike. A day spread over several folders says nothing.
 - Every folder can have its own filters (`GET/PUT/DELETE /api/categories/:id/rule`): file endings and kinds that may enter (strict by default, pictures only when pictures are among them), words in the file name, a description with "look for" and "do not take" phrases for the picture model, a confidence bar of its own, and one "everything else" folder per account. A folder named after an office program or a kind of file (`Word`, `Excel`, `PowerPoint`, `PDF`, `Video`, `Audio`, and their German names) is limited to its own file endings without any setup.
 - "Let the AI look at this folder" (`POST /api/categories/:id/analyse`) proposes a rule from the folder, its neighbours and the names of its files, and "Find more like these" (`GET/POST /api/categories/:id/similar`) lists unsorted pictures that resemble the ones filed there and files the chosen ones as examples.
 - A folder can be shown by day, month or year (`GET /api/categories/:id/timeline`), newest first, with sticky date headings and a date line at the edge, dated by when the photo was taken and else when it was uploaded.
@@ -26,6 +27,9 @@ first release is cut.
 
 ### Fixed
 
+- Every account has its own sorter. "Sort now", its progress bar, the number of waiting files and the "look at again" count used to belong to the whole server: one person's run sorted everyone's files, showed its bar to everyone and blocked everyone else. A run now covers the files of the account that started it, only that account sees it, and two accounts can sort at the same time. The schedule that sorts new uploads in the background leaves an account's files alone while its own run is going.
+- The filter dialog (and every other dialog) no longer jumps back to the top while the sorter's status is fetched: it moved the focus to its first button each time the page behind it redrew.
+- A failed save says what was wrong in plain words ("The page sent "categoryId", which the server does not accept here…") instead of "Validation failed.".
 - No picture ever got a date or a position: the upload read the metadata after the store had already moved the file away. It is read first now, and a picture without metadata takes the date from its file name (`20260828_222841.jpg`, `Screenshot_20260827_105434_App.png`). `node scripts/backfill-photo-dates.mjs` gives the pictures uploaded earlier theirs; the date line then shows when a picture was taken, not when it was uploaded.
 - Saving the filters of a folder that already had filters answered "Validation failed." The editor sent the folder's id back with the rest and the route refused the extra field. The editor no longer sends it, and the route accepts it.
 - Pictures in a grid loaded in a long single file: at most 6 were requested at once, a limit set for a rate limit that does not apply to thumbnails. Now 24 at once (measured on the live site: 234 thumbnails took 11 s, never more than 6 open).

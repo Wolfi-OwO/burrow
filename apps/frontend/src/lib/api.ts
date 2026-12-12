@@ -24,6 +24,34 @@ export function newTraceId(): string {
     return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** "nameContains" → "name contains": the field as a person would say it. */
+function fieldLabel(path: string): string {
+    const last = path.split('.').filter(Boolean).at(-1) ?? '';
+    return last.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+}
+
+/**
+ * The server lists what was wrong field by field in the schema library's own words ("Unrecognized key: "x""). A person
+ * gets a sentence instead: what could not be saved and which field to look at.
+ */
+export function describeIssues(issues: { path: string; message: string }[]): string {
+    const parts = issues.slice(0, 3).map((issue) => {
+        const field = fieldLabel(issue.path);
+        const unknown = /^Unrecognized key: "(.+)"$/.exec(issue.message);
+        if (unknown)
+            return `The page sent "${unknown[1] ?? ''}", which the server does not accept here. Reload the page and try again.`;
+        if (/received undefined|^Required$/i.test(issue.message))
+            return `${field ? `"${field}"` : 'A field'} is missing.`;
+        if (/too small|at least|must contain at least/i.test(issue.message))
+            return `${field ? `"${field}"` : 'A field'} is too short or too small.`;
+        if (/too big|at most|must contain at most/i.test(issue.message))
+            return `${field ? `"${field}"` : 'A field'} is too long or too large.`;
+        return field ? `"${field}": ${issue.message}` : issue.message;
+    });
+    const more = issues.length > 3 ? ` (and ${String(issues.length - 3)} more)` : '';
+    return `That could not be saved. ${parts.join(' ')}${more}`;
+}
+
 /**
  * What a person is told. A refusal (wrong input, not allowed, not found) is explained by the server's own words.
  * A failure that is not their doing (the server broke, or could not be reached) gets a plain sentence and the trace
@@ -33,8 +61,11 @@ export function describeFailure(
     status: number,
     message: string,
     traceId: string | undefined,
+    issues: { path: string; message: string }[] = [],
 ): string {
     const reference = traceId ? ` Reference: ${traceId}` : '';
+    if (status === 400 && message === 'Validation failed.' && issues.length > 0)
+        return `${describeIssues(issues)}${/Unrecognized key/.test(issues.map((i) => i.message).join()) ? reference : ''}`;
     if (status === 0)
         return `Could not reach the server. Check your connection and try again.${reference}`;
     // 507 is "your storage is full": a refusal with its own explanation, not a fault.
@@ -58,7 +89,7 @@ export class ApiError extends Error {
         traceId?: string,
         legacyLogin = false,
     ) {
-        super(describeFailure(status, message, traceId));
+        super(describeFailure(status, message, traceId, issues));
         this.status = status;
         this.issues = issues;
         this.traceId = traceId;
