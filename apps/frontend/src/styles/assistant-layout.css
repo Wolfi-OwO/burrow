@@ -96,7 +96,7 @@ a.btn {
 
 /* ---- sign-in, split layout ---- */
 .gate-split {
-    min-height: calc(100vh - var(--footer-h));
+    min-height: calc(100dvh - var(--footer-h));
     height: calc(100dvh - var(--footer-h));
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(360px, 480px);
@@ -232,7 +232,7 @@ a.btn {
 .disclosure summary {
     cursor: pointer;
     padding: 16px 16px;
-    font-weight: 650;
+    font-weight: 600;
     list-style: none;
     display: flex;
     align-items: center;

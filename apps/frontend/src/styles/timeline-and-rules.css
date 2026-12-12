@@ -53,7 +53,7 @@
 .tl-line {
     position: sticky;
     top: calc(var(--mast-h) + 16px);
-    height: calc(100vh - var(--mast-h) - 56px);
+    height: calc(100dvh - var(--mast-h) - 56px);
     min-height: 240px;
 }
 .tl-line ol {
