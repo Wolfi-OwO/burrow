@@ -129,6 +129,25 @@ describe('rules of a folder', () => {
         );
     });
 
+    it('takes a rule back exactly as it was read, folder id included', async () => {
+        // The filters dialog sends back what GET returned. That carried categoryId, and the strict schema answered
+        // "Validation failed." for every folder that already had filters.
+        const { token } = await registerOwner();
+        const id = await make(token, 'Receipts');
+        await api('PUT', `/api/categories/${String(id)}/rule`, {
+            token,
+            body: rule({ nameContains: ['receipt'] }),
+        });
+        const read = await api('GET', `/api/categories/${String(id)}/rule`, { token });
+        assert.equal(read.json.rule.categoryId, id);
+        const again = await api('PUT', `/api/categories/${String(id)}/rule`, {
+            token,
+            body: { ...read.json.rule, extensions: ['pdf'] },
+        });
+        assert.equal(again.status, 200, JSON.stringify(again.json));
+        assert.deepEqual(again.json.rule.extensions, ['pdf']);
+    });
+
     it('shows what the name alone already implies', async () => {
         const { token } = await registerOwner();
         const id = await make(token, 'Word');

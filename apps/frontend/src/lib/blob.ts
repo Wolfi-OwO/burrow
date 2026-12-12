@@ -16,8 +16,12 @@ interface Entry {
 const cache = new Map<string, Entry>();
 const MAX_CACHED = 400;
 
-/** A few thumbnails at a time: hundreds of simultaneous requests starve the page and trip the per-IP rate limit. */
-const MAX_PARALLEL = 6;
+/**
+ * Thumbnails in flight at once. It was 6 "to stay under the per-IP rate limit", but the server exempts thumbnails from that
+ * limit and the page is served over HTTP/3, so 6 only made a grid of 200 pictures load in a long single file (measured on
+ * the live site: 234 thumbnails in 11 s, never more than 6 open). Hundreds at once would still starve the page.
+ */
+const MAX_PARALLEL = 24;
 let running = 0;
 const waiting: (() => void)[] = [];
 

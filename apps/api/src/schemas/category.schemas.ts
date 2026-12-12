@@ -29,6 +29,8 @@ const words = (max: number, each = 80): z.ZodArray<z.ZodString> =>
     z.array(z.string().trim().min(1).max(each)).max(max);
 export const categoryRuleSchema = z
     .object({
+        // A rule read from the API carries its folder's id; a client that sends the whole thing back must not be refused.
+        categoryId: z.number().int().optional(),
         extensions: words(40, 16).default([]),
         kinds: z.array(z.enum(FILE_TYPES)).max(10).default([]),
         strict: z.boolean().default(true),
