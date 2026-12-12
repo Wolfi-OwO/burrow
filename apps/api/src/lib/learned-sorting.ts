@@ -12,7 +12,7 @@ import type { Category } from '../models/category.model.ts';
  * used unchanged, so a new account sorts exactly as before.
  */
 export interface Neighbour {
-    categoryId: number;
+    categoryId: string;
     /** Cosine similarity between the example's picture and the new one (1 = the same picture). */
     similarity: number;
 }
@@ -22,7 +22,7 @@ export interface Learned {
     /** Pictures like this one that were turned down for a folder (a review suggestion that was refused). */
     rejected?: Neighbour[];
     /** Every folder's parent, so an example filed deep in a branch counts for the branch being decided. */
-    parentOf: Map<number, number | null>;
+    parentOf: Map<string, string | null>;
 }
 
 /** 0 at the similarity floor, 1 for the same picture: how much one example counts. */
@@ -32,11 +32,11 @@ export function weightOf(similarity: number, floor = config.sorting.learnMinSimi
 
 /** The candidate that holds `categoryId`: the folder itself or the nearest ancestor among the candidates. */
 function holder(
-    categoryId: number,
-    candidates: Set<number>,
-    parentOf: Map<number, number | null>,
-): number | null {
-    let current: number | null = categoryId;
+    categoryId: string,
+    candidates: Set<string>,
+    parentOf: Map<string, string | null>,
+): string | null {
+    let current: string | null = categoryId;
     for (let depth = 0; current !== null && depth < 64; depth++) {
         if (candidates.has(current)) return current;
         current = parentOf.get(current) ?? null;
@@ -54,9 +54,9 @@ export function learnedShare(
     learned: Learned,
     candidates: Category[],
     fullWeight = config.sorting.learnFullWeight,
-): { share: Map<number, number>; strength: number } {
+): { share: Map<string, number>; strength: number } {
     const ids = new Set(candidates.map((c) => c.id));
-    const weights = new Map<number, number>();
+    const weights = new Map<string, number>();
     let total = 0;
     for (const n of learned.neighbours) {
         const w = weightOf(n.similarity);
@@ -65,7 +65,7 @@ export function learnedShare(
         weights.set(owner, (weights.get(owner) ?? 0) + w);
         total += w;
     }
-    const share = new Map<number, number>();
+    const share = new Map<string, number>();
     for (const [id, w] of weights) share.set(id, w / total);
     return { share, strength: Math.min(1, total / fullWeight) };
 }
@@ -92,9 +92,9 @@ export function rejectionFactors(
     candidates: Category[],
     fullWeight = config.sorting.learnFullWeight,
     maxPenalty = config.sorting.learnMaxPenalty,
-): Map<number, number> {
+): Map<string, number> {
     const ids = new Set(candidates.map((c) => c.id));
-    const weights = new Map<number, number>();
+    const weights = new Map<string, number>();
     for (const n of learned.rejected ?? []) {
         const w = weightOf(n.similarity);
         const owner = w > 0 ? holder(n.categoryId, ids, learned.parentOf) : null;

@@ -23,7 +23,7 @@ chatRouter.get('/chat', chat.state);
 chatRouter.post('/chat', chatRateLimiter, validateBody(chatSendSchema), chat.send);
 chatRouter.delete('/chat', chat.clear);
 chatRouter.post(
-    '/chat/messages/:id(\\d+)/actions/:index(\\d+)',
+    '/chat/messages/:id([0-9a-fA-F-]{36})/actions/:index(\\d+)',
     validateBody(chatActionSchema),
     chat.answerAction,
 );

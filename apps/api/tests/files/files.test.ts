@@ -39,7 +39,7 @@ describe('files', () => {
         ]);
         const folder = (
             await api('POST', '/api/categories', { token, body: { name: 'Trips', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const stream = await fetch(`${base}/api/events`, {
             headers: { authorization: `Bearer ${token}` },
         });
@@ -193,7 +193,7 @@ describe('files', () => {
         const { token } = await registerOwner();
         const cat = (
             await api('POST', '/api/categories', { token, body: { name: 'Box', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const a = Buffer.from(await (await png(31)).arrayBuffer());
         const stored = (await upload(token, 'stored.zip.keep', zipOf([{ name: 'x.png', data: a }])))
             .json.file.id as string;
@@ -219,7 +219,7 @@ describe('files', () => {
         await reader.cancel();
         const files = (await api('GET', '/api/files?limit=50', { token })).json.files as {
             name: string;
-            categoryId: number;
+            categoryId: string;
         }[];
         assert.deepEqual(
             files.map((f) => f.name),
@@ -354,7 +354,7 @@ describe('files', () => {
                 token,
                 body: { name: 'Nature', parentId: null },
             })
-        ).json.id as number;
+        ).json.id as string;
         const a = (await upload(token, 'wolf wolf wolf in snow.png', await png(8))).json.file;
         await upload(token, 'one wolf.png', await png(9));
         await upload(token, 'unrelated.png', await png(10));

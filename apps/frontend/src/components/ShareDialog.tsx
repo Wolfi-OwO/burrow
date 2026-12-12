@@ -325,7 +325,7 @@ export function ShareDialog({
 }: {
     target:
         | { kind: 'file'; id: string; name: string }
-        | { kind: 'category'; id: number; name: string }
+        | { kind: 'category'; id: string; name: string }
         | { kind: 'drive'; id: 'drive'; name: string };
     onClose: () => void;
 }): ReactNode {

@@ -68,7 +68,7 @@ export const answerAction = asyncHandler(async (req, res) => {
     res.json({
         action: await chatService.resolveAction(
             uid(req),
-            Number(req.params.id),
+            req.params.id as string,
             Number(req.params.index),
             decision,
         ),

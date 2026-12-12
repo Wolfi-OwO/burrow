@@ -76,11 +76,11 @@ beforeEach(async () => {
 const make = async (
     token: string,
     name: string,
-    parentId: number | null = null,
-): Promise<number> => {
+    parentId: string | null = null,
+): Promise<string> => {
     const reply = await api('POST', '/api/categories', { token, body: { name, parentId } });
     assert.equal(reply.status, 201);
-    return reply.json.id as number;
+    return reply.json.id as string;
 };
 const rule = (over: Record<string, unknown> = {}): Record<string, unknown> => ({ ...over });
 const sortAll = async (token: string): Promise<void> => {

@@ -33,7 +33,7 @@ export const reviewQueue = asyncHandler(async (req, res) => {
 export const reviewResolve = asyncHandler(async (req, res) => {
     const { action, categoryId } = req.body as {
         action: 'accept' | 'move' | 'leave';
-        categoryId?: number;
+        categoryId?: string;
     };
     const user = uid(req);
     const file = await fileRepository.findById(user, req.params.id as string);
@@ -47,7 +47,7 @@ export const reviewResolve = asyncHandler(async (req, res) => {
             throw new NotFoundError('There is no suggestion to accept.');
         await fileService.move(user, file.id, file.suggestedCategoryId);
     } else if (action === 'move') {
-        await fileService.move(user, file.id, categoryId as number);
+        await fileService.move(user, file.id, categoryId as string);
         if (turnedDown !== null && turnedDown !== categoryId)
             await fileRepository.rejectCategory(user, file.id, turnedDown);
     } else {

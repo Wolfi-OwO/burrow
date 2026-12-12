@@ -36,7 +36,7 @@ const PROPOSAL_SCHEMA = {
     },
 };
 
-async function owned(userId: string, id: number): Promise<Category> {
+async function owned(userId: string, id: string): Promise<Category> {
     const category = await categoryRepository.findById(userId, id);
     if (!category) throw new NotFoundError();
     return category;
@@ -58,7 +58,7 @@ export const categoryRuleService = {
     /** The rule of a folder, plus what its name alone already implies, so the editor can show both. */
     async get(
         userId: string,
-        id: number,
+        id: string,
     ): Promise<{ rule: CategoryRule | null; impliedByName: ReturnType<typeof gateFor> }> {
         const category = await owned(userId, id);
         const rule = await categoryRuleRepository.find(userId, id);
@@ -66,7 +66,7 @@ export const categoryRuleService = {
         return { rule, impliedByName: implied };
     },
 
-    async save(userId: string, id: number, input: RuleInput): Promise<CategoryRule> {
+    async save(userId: string, id: string, input: RuleInput): Promise<CategoryRule> {
         await owned(userId, id);
         const rule = cleanRule(input);
         if (rule.catchAll) {
@@ -79,7 +79,7 @@ export const categoryRuleService = {
         return categoryRuleRepository.save(userId, id, rule);
     },
 
-    async remove(userId: string, id: number): Promise<void> {
+    async remove(userId: string, id: string): Promise<void> {
         await owned(userId, id);
         await categoryRuleRepository.remove(userId, id);
     },
@@ -90,7 +90,7 @@ export const categoryRuleService = {
      */
     async timeline(
         userId: string,
-        id: number,
+        id: string,
         granularity: Granularity,
         subtree: boolean,
         limit: number,
@@ -122,7 +122,7 @@ export const categoryRuleService = {
      */
     async similar(
         userId: string,
-        id: number,
+        id: string,
         limit: number,
     ): Promise<{ file: FileView; similarity: number }[]> {
         const category = await owned(userId, id);
@@ -132,7 +132,7 @@ export const categoryRuleService = {
     },
 
     /** Files the chosen candidates under the folder as hand-filed examples, so the sorter learns from them. */
-    async acceptSimilar(userId: string, id: number, fileIds: string[]): Promise<number> {
+    async acceptSimilar(userId: string, id: string, fileIds: string[]): Promise<number> {
         const category = await owned(userId, id);
         const rule = await categoryRuleRepository.find(userId, id);
         if (!pictureAllowed(category, rule, acceptsPictures))
@@ -144,7 +144,7 @@ export const categoryRuleService = {
      * Looks at the folder (its name, where it sits, the names of what is in it) and proposes what to look for and what
      * to avoid. Without a language model the proposal is made from the name alone, so the button always answers.
      */
-    async analyse(userId: string, id: number): Promise<RuleProposal> {
+    async analyse(userId: string, id: string): Promise<RuleProposal> {
         const category = await owned(userId, id);
         const gate = gateFor(category, null);
         const base: RuleInput = {

@@ -64,16 +64,16 @@ beforeEach(async () => {
 const category = async (
     token: string,
     name: string,
-    parentId: number | null = null,
+    parentId: string | null = null,
     publicPreview = false,
-): Promise<number> =>
+): Promise<string> =>
     (await api('POST', '/api/categories', { token, body: { name, parentId, publicPreview } })).json
-        .id as number;
+        .id as string;
 interface FileJson {
     status: string;
-    categoryId: number | null;
+    categoryId: string | null;
     categoryPath: string[];
-    suggestedCategoryId: number | null;
+    suggestedCategoryId: string | null;
     nsfwScore: number;
     place: string | null;
 }
@@ -621,7 +621,7 @@ describe('learning from what the person filed', () => {
         await api('PATCH', `/api/files/${file.id as string}`, { token, body: { categoryId: b } });
         const rows = await getPool().query('SELECT category_id FROM sorting_examples');
         assert.equal(rows.rows.length, 1);
-        assert.equal(Number(rows.rows[0]?.category_id), b);
+        assert.equal(String(rows.rows[0]?.category_id), b);
         await api('PATCH', `/api/files/${file.id as string}`, {
             token,
             body: { categoryId: null },
@@ -672,7 +672,7 @@ describe('learning from what the person filed', () => {
         assert.equal(left.status, 200);
         const rejected = await getPool().query('SELECT category_id FROM sorting_rejections');
         assert.deepEqual(
-            rejected.rows.map((r) => Number(r.category_id)),
+            rejected.rows.map((r) => String(r.category_id)),
             [party],
         );
 
@@ -694,14 +694,14 @@ describe('learning from what the person filed', () => {
             token,
             body: { action: 'move', categoryId: furry },
         });
-        const rejected = async (): Promise<number[]> =>
+        const rejected = async (): Promise<string[]> =>
             (await getPool().query('SELECT category_id FROM sorting_rejections')).rows.map((r) =>
-                Number(r.category_id),
+                String(r.category_id),
             );
         assert.deepEqual(await rejected(), [party]);
         const filed = await getPool().query('SELECT category_id FROM sorting_examples');
         assert.deepEqual(
-            filed.rows.map((r) => Number(r.category_id)),
+            filed.rows.map((r) => String(r.category_id)),
             [furry],
         );
 

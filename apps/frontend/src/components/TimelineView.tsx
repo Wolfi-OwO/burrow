@@ -29,7 +29,7 @@ export function TimelineView({
     onOpen,
     onToggle,
 }: {
-    category: number;
+    category: string;
     granularity: Granularity;
     withSubfolders: boolean;
     openId: string | null;

@@ -8,6 +8,10 @@ first release is cut.
 
 ## [Unreleased]
 
+### Changed
+
+- Folder ids, chat message ids, folder hints and login identities are UUIDs now, like files, shares and accounts. A counting id (31, 32, ...) told a stranger how many folders exist. Migration `0025_category_uuid_ids.sql` moves every reference over in one transaction and rebuilds the folder tree paths; chat cards that named a folder follow it. Addresses with the old number (`?c=31`) open the drive without a folder instead of an error. The folder list keeps its order by creation time, and a tie between two folders that both claim a file goes to the first name alphabetically instead of the lower id.
+
 ### Added
 
 - The sorter takes the day a picture was taken into account: when nearly all of the pictures you filed from one day sit in one folder (at least three, 80 %), a new picture of that day gets a few extra votes for it, so an outing ends up in one folder even when a mountain top and a lunch table look nothing alike. A day spread over several folders says nothing.

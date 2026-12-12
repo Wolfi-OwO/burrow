@@ -68,7 +68,7 @@ async function unpack(
     userId: string,
     archive: string,
     stagingDir: string,
-    categoryId: number | null,
+    categoryId: string | null,
     onProgress?: (seen: number, total: number) => void,
     depth = 0,
     budget = { used: 0, cap: config.zip.maxTotalBytes },
@@ -134,7 +134,7 @@ export const fileService = {
         size: number,
         originalName: string,
         claimedMime: string,
-        categoryId: number | null = null,
+        categoryId: string | null = null,
         modifiedAt: Date | null = null,
     ): Promise<UploadResult> {
         stagedPath = resolve(stagedPath);
@@ -196,7 +196,7 @@ export const fileService = {
         userId: string,
         stagedPath: string,
         onProgress?: (seen: number, total: number) => void,
-        categoryId: number | null = null,
+        categoryId: string | null = null,
     ): Promise<ArchiveResult> {
         stagedPath = resolve(stagedPath);
         if (!stagedPath.startsWith(resolve(config.storage.dir) + sep))
@@ -272,7 +272,7 @@ export const fileService = {
     },
 
     /** Files a file by hand under a category (or back to unsorted with null). */
-    async move(userId: string, id: string, categoryId: number | null): Promise<FileView> {
+    async move(userId: string, id: string, categoryId: string | null): Promise<FileView> {
         if (categoryId !== null && !(await categoryRepository.findById(userId, categoryId)))
             throw new NotFoundError('Category not found.');
         if (!(await fileRepository.setCategory(userId, id, categoryId)))
@@ -286,7 +286,7 @@ export const fileService = {
      *
      * @returns How many files moved.
      */
-    async moveMany(userId: string, ids: string[], categoryId: number | null): Promise<number> {
+    async moveMany(userId: string, ids: string[], categoryId: string | null): Promise<number> {
         if (categoryId !== null && !(await categoryRepository.findById(userId, categoryId)))
             throw new NotFoundError('Category not found.');
         return fileRepository.setCategoryMany(userId, [...new Set(ids)], categoryId);
@@ -311,7 +311,7 @@ export const fileService = {
         }
     },
 
-    search(userId: string, query: string, limit: number, category?: number): Promise<FileView[]> {
+    search(userId: string, query: string, limit: number, category?: string): Promise<FileView[]> {
         return fileRepository.search(userId, query, limit, category);
     },
 };

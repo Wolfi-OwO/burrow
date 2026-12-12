@@ -1,8 +1,8 @@
 /** A node of the user's category tree. `path` is the ltree of surrogate ids (ADR-0003), never names. */
 export interface Category {
-    id: number;
+    id: string;
     userId: string;
-    parentId: number | null;
+    parentId: string | null;
     name: string;
     path: string;
     publicPreview: boolean;

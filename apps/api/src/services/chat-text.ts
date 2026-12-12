@@ -13,7 +13,11 @@ export function find(pool: Category[], wanted: string): Category | null {
         const byId = new Map(pool.map((c) => [c.id, c]));
         const full = pool.find((c) => {
             const names: string[] = [];
-            for (let n: Category | undefined = c; n; n = byId.get(n.parentId ?? -1))
+            for (
+                let n: Category | undefined = c;
+                n;
+                n = n.parentId === null ? undefined : byId.get(n.parentId)
+            )
                 names.unshift(n.name.toLowerCase());
             return (
                 names.join(' > ') ===

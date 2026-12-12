@@ -12,7 +12,7 @@ const expiresInHours = z
 export const shareCreateSchema = z
     .object({
         fileId: z.uuid().optional(),
-        categoryId: z.number().int().positive().optional(),
+        categoryId: z.uuid().optional(),
         drive: z.literal(true).optional(),
         access,
         expiresInHours: expiresInHours.default(null),

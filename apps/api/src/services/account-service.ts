@@ -43,7 +43,7 @@ export const accountService = {
             const pool = getPool();
             const [identities, categories, files] = await Promise.all([
                 pool.query(
-                    'SELECT provider, email, email_verified, created_at FROM user_identities WHERE user_id = $1 ORDER BY id',
+                    'SELECT provider, email, email_verified, created_at FROM user_identities WHERE user_id = $1 ORDER BY created_at, id',
                     [userId],
                 ),
                 pool.query(
@@ -58,16 +58,16 @@ export const accountService = {
                 ),
             ]);
 
-            const byId = new Map<number, DatabaseRow>(
-                categories.rows.map((c: DatabaseRow) => [Number(c.id), c]),
+            const byId = new Map<string, DatabaseRow>(
+                categories.rows.map((c: DatabaseRow) => [String(c.id), c]),
             );
-            const pathOf = (categoryId: number | null): string => {
+            const pathOf = (categoryId: string | null): string => {
                 const parts: string[] = [];
                 let cursor = categoryId === null ? undefined : byId.get(categoryId);
                 while (cursor) {
                     parts.unshift(safeName(cursor.name as string));
                     cursor =
-                        cursor.parent_id === null ? undefined : byId.get(Number(cursor.parent_id));
+                        cursor.parent_id === null ? undefined : byId.get(String(cursor.parent_id));
                 }
                 return parts.length > 0 ? parts.join('/') : 'Unsorted';
             };
@@ -119,7 +119,7 @@ export const accountService = {
                     ).rows,
                     learnedPhrases: (
                         await getPool().query(
-                            'SELECT category_id, phrase, created_at FROM category_hints WHERE user_id = $1 ORDER BY id',
+                            'SELECT category_id, phrase, created_at FROM category_hints WHERE user_id = $1 ORDER BY created_at, id',
                             [userId],
                         )
                     ).rows,
@@ -129,7 +129,7 @@ export const accountService = {
 
             const seen = new Set<string>();
             const entries = files.rows.map((f: DatabaseRow) => {
-                let entry = `files/${pathOf(f.category_id === null ? null : Number(f.category_id))}/${safeName(f.name as string)}`;
+                let entry = `files/${pathOf(f.category_id === null ? null : String(f.category_id))}/${safeName(f.name as string)}`;
                 // Two files with the same name in one folder must both survive: the id keeps the second one apart.
                 if (seen.has(entry.toLowerCase())) {
                     entry = `${entry}.${(f.id as string).slice(0, 8)}`;

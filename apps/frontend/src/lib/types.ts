@@ -10,8 +10,8 @@ export interface Account {
 }
 
 export interface CategoryNode {
-    id: number;
-    parentId: number | null;
+    id: string;
+    parentId: string | null;
     name: string;
     path: string;
     depth: number;
@@ -27,9 +27,9 @@ export interface FileItem {
     mime: string;
     size: number;
     status: FileStatus;
-    categoryId: number | null;
+    categoryId: string | null;
     categoryPath: string[];
-    suggestedCategoryId: number | null;
+    suggestedCategoryId: string | null;
     suggestedName?: string | null;
     confidence: number | null;
     nsfwScore: number | null;
@@ -72,7 +72,7 @@ export type ShareAccess = 'link' | 'users';
 
 /** A folder inside a shared folder, as a link's public page lists it. */
 export interface SharedFolder {
-    id: number;
+    id: string;
     name: string;
     fileCount: number;
 }
@@ -81,7 +81,7 @@ export interface Share {
     id: string;
     token: string;
     kind: 'file' | 'category' | 'drive';
-    targetId: string | number;
+    targetId: string;
     name: string;
     owner: string;
     access: ShareAccess;
@@ -132,7 +132,7 @@ export interface ChatAction {
     status: 'done' | 'exists' | 'skipped' | 'pending' | 'declined';
     label: string;
     detail?: string;
-    categoryId?: number;
+    categoryId?: string;
     /** The pictures a pending or finished add_matching card is about. */
     fileIds?: string[];
     fileId?: string;
@@ -140,7 +140,7 @@ export interface ChatAction {
 }
 
 export interface ChatMessage {
-    id: number;
+    id: string;
     role: 'user' | 'assistant';
     content: string;
     actions: ChatAction[];

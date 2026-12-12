@@ -205,7 +205,7 @@ describe('importing a link into the drive', () => {
                 token: owner.token,
                 body: { name: 'Docs', parentId: null },
             })
-        ).json.id as number;
+        ).json.id as string;
         handler = (_req, res) => {
             res.setHeader('content-type', 'text/csv');
             res.end('a,b\n1,2\n');

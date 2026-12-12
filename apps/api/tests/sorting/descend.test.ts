@@ -5,7 +5,7 @@ import type { Category } from '../../src/models/category.model.ts';
 import { descend } from '../../src/services/classification-service.ts';
 import { intervalMs, isDue, runsPerDay } from '../../src/services/scheduler-service.ts';
 
-const cat = (id: number, name: string, parentId: number | null): Category => ({
+const cat = (id: string, name: string, parentId: string | null): Category => ({
     id,
     userId: 'u',
     parentId,
@@ -14,13 +14,13 @@ const cat = (id: number, name: string, parentId: number | null): Category => ({
     publicPreview: false,
 });
 const TREE = [
-    cat(1, 'Furry', null),
-    cat(2, 'Nature', null),
-    cat(3, 'SFW', 1),
-    cat(4, 'NSFW', 1),
-    cat(5, 'WOLF', 3),
+    cat('1', 'Furry', null),
+    cat('2', 'Nature', null),
+    cat('3', 'SFW', '1'),
+    cat('4', 'NSFW', '1'),
+    cat('5', 'WOLF', '3'),
 ];
-const children = (parentId: number | null): Promise<Category[]> =>
+const children = (parentId: string | null): Promise<Category[]> =>
     Promise.resolve(TREE.filter((c) => c.parentId === parentId));
 /** A scorer that gives each named label the stated probability and the rest nothing. */
 const scorer = (known: Record<string, number>) => (labels: string[]) =>
@@ -49,7 +49,7 @@ describe('rating levels (SFW / NSFW) follow the NSFW score, not the labels', () 
     });
 
     it('does not mis-file an explicit picture when there is only a SFW category', async () => {
-        const only = [cat(1, 'Furry', null), cat(3, 'SFW', 1)];
+        const only = [cat('1', 'Furry', null), cat('3', 'SFW', '1')];
         const d = await descend(
             (id) => Promise.resolve(only.filter((c) => c.parentId === id)),
             scorer({ Furry: 0.9 }),
@@ -148,14 +148,14 @@ describe('a folder is scored under every phrasing, summed', () => {
 describe('a top-level folder that only holds other folders', () => {
     // "Private" is a place to keep things, not something a picture can look like.
     const PRIVATE = [
-        cat(10, 'Private', null),
-        cat(11, 'Matura', null),
-        cat(12, 'Animals', 10),
-        cat(13, 'Wolves', 12),
-        cat(14, 'Cats', 12),
-        cat(15, 'Documents', 10),
+        cat('10', 'Private', null),
+        cat('11', 'Matura', null),
+        cat('12', 'Animals', '10'),
+        cat('13', 'Wolves', '12'),
+        cat('14', 'Cats', '12'),
+        cat('15', 'Documents', '10'),
     ];
-    const kids = (parentId: number | null): Promise<Category[]> =>
+    const kids = (parentId: string | null): Promise<Category[]> =>
         Promise.resolve(PRIVATE.filter((c) => c.parentId === parentId));
 
     it('is looked through, so a picture reaches the folder inside that fits', async () => {

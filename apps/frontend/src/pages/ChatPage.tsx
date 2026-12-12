@@ -59,7 +59,7 @@ const KIND = {
     create_file: { icon: FileText, titles: ['File written', '', 'Not written'] },
 } as const;
 
-type Answer = (messageId: number, index: number, decision: 'confirm' | 'decline') => Promise<void>;
+type Answer = (messageId: string, index: number, decision: 'confirm' | 'decline') => Promise<void>;
 
 function ActionCard({
     action,
@@ -70,7 +70,7 @@ function ActionCard({
 }: {
     action: ChatAction;
     index: number;
-    messageId?: number;
+    messageId?: string;
     onAnswer?: Answer;
     onOpen?: (action: ChatAction) => void;
 }): ReactNode {
@@ -152,7 +152,7 @@ function Bubble({
     onAnswer,
     onOpen,
 }: {
-    message: Pick<ChatMessage, 'role' | 'content' | 'actions'> & { id?: number };
+    message: Pick<ChatMessage, 'role' | 'content' | 'actions'> & { id?: string };
     onAnswer?: Answer;
     onOpen?: (action: ChatAction) => void;
 }): ReactNode {
@@ -196,7 +196,8 @@ export function ChatPage(): ReactNode {
     const [text, setText] = useState('');
     const [sentText, setSentText] = useState<string | null>(null);
     // The newest saved message when the person pressed send: anything newer from them is the message just sent.
-    const [baseId, setBaseId] = useState(0);
+    // The messages that were there when the page opened: a user message outside this set is one sent since.
+    const [seenIds, setSeenIds] = useState<ReadonlySet<string>>(new Set());
     const [draft, setDraft] = useState<Draft | null>(null);
     const [opened, setOpened] = useState<ChatAction | null>(null);
     const end = useRef<HTMLDivElement>(null);
@@ -251,7 +252,7 @@ export function ChatPage(): ReactNode {
         const message = raw.trim();
         if (message === '' || busy) return;
         setText('');
-        setBaseId(Math.max(0, ...(state.data?.messages ?? []).map((m) => m.id)));
+        setSeenIds(new Set((state.data?.messages ?? []).map((m) => m.id)));
         setSentText(message);
         setDraft({ text: '', actions: [], queued: 0 });
         let created = false;
@@ -406,7 +407,7 @@ export function ChatPage(): ReactNode {
                     ))}
 
                     {sentText !== null &&
-                    !messages.some((m) => m.role === 'user' && m.id > baseId) ? (
+                    !messages.some((m) => m.role === 'user' && !seenIds.has(m.id)) ? (
                         <Bubble message={{ role: 'user', content: sentText, actions: [] }} />
                     ) : null}
                     {shown ? (

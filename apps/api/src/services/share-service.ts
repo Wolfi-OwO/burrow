@@ -18,7 +18,7 @@ const expiry = (hours: number | null): Date | null =>
 
 /** A folder inside a shared folder, as the public page lists it. */
 export interface SharedFolder {
-    id: number;
+    id: string;
     name: string;
     fileCount: number;
 }
@@ -79,7 +79,7 @@ export const shareService = {
         ownerId: string,
         input: {
             fileId?: string;
-            categoryId?: number;
+            categoryId?: string;
             drive?: true;
             access: ShareAccess;
             expiresInHours: number | null;
@@ -162,7 +162,7 @@ export const shareService = {
         token: string,
         viewerId: string | null,
         offset = 0,
-        folderId?: number,
+        folderId?: string,
     ): Promise<{
         share: Share;
         files: FileView[];

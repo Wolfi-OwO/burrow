@@ -137,14 +137,14 @@ describe('account deletion (Art 17 DSGVO)', () => {
         await upload(second.token, 'shared-too.png', shared);
         await upload(second.token, 'only-theirs.png', ownOnly);
         // A three-level tree: categories reference their parent with ON DELETE RESTRICT, so order matters.
-        let parentId: number | null = null;
+        let parentId: string | null = null;
         for (const name of ['Parent', 'Child', 'Grandchild']) {
             const made = await api('POST', '/api/categories', {
                 token: second.token,
                 body: { name, parentId },
             });
             assert.equal(made.status, 201);
-            parentId = made.json.id as number;
+            parentId = made.json.id as string;
         }
 
         const { rows } = await getPool().query(

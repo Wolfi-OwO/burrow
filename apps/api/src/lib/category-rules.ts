@@ -7,7 +7,7 @@ import type { FileType } from './file-types.ts';
  * which file may enter which folder live here as plain functions, so they can be tested without a database or a model.
  */
 export interface CategoryRule {
-    categoryId: number;
+    categoryId: string;
     /** Lower case, no dot ("docx", "tar.gz"). */
     extensions: string[];
     kinds: FileType[];
@@ -248,7 +248,7 @@ const CLAIM = {
 export function claimFolder(
     file: { name: string; mime: string },
     categories: Category[],
-    rules: Map<number, CategoryRule>,
+    rules: Map<string, CategoryRule>,
 ): Category | null {
     const lowerName = file.name.toLowerCase();
     const ext = extensionOf(file.name);
@@ -260,7 +260,7 @@ export function claimFolder(
             (strength === best.strength &&
                 (depthOf(category) > depthOf(best.category) ||
                     (depthOf(category) === depthOf(best.category) &&
-                        category.id < best.category.id)))
+                        category.name < best.category.name)))
         )
             best = { category, strength };
     };
@@ -306,7 +306,7 @@ export function claimFolder(
 export function catchAllFor(
     file: { name: string; mime: string },
     categories: Category[],
-    rules: Map<number, CategoryRule>,
+    rules: Map<string, CategoryRule>,
 ): Category | null {
     for (const category of categories) {
         const rule = rules.get(category.id);

@@ -95,7 +95,7 @@ export function CategoryRulesDialog({
     name,
     onClose,
 }: {
-    id: number;
+    id: string;
     name: string;
     onClose: () => void;
 }): ReactNode {
@@ -120,7 +120,7 @@ export function CategoryRulesDialog({
             // The rule that came back from the server carries the folder's id; the save route takes the editable fields only.
             // Sending the id too made the server answer "Validation failed." for every folder that already had filters.
             const { categoryId: _folder, ...editable } = rule as CategoryRule & {
-                categoryId?: number;
+                categoryId?: string;
             };
             return api('PUT', `/api/categories/${String(id)}/rule`, editable);
         },

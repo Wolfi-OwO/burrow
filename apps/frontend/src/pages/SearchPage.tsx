@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 
 import { ProtectedImage, RowSkeletons } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
+import { isId } from '../lib/ids.ts';
 import { formatBytes } from '../lib/format.ts';
 import type { CategoryNode, FileItem } from '../lib/types.ts';
 import { EmptyFigure } from '../components/EmptyFigure.tsx';
@@ -13,7 +14,7 @@ export function SearchPage(): ReactNode {
     const [params] = useSearchParams();
     const q = params.get('q') ?? '';
     const folderParam = params.get('c') ?? '';
-    const folderId = /^\d{1,12}$/.test(folderParam) ? Number(folderParam) : null;
+    const folderId = isId(folderParam) ? folderParam : null;
     const tree = useQuery({
         queryKey: ['tree'],
         queryFn: () => api<{ categories: CategoryNode[] }>('GET', '/api/categories'),
@@ -26,7 +27,7 @@ export function SearchPage(): ReactNode {
             api<{
                 total: number;
                 empty: boolean;
-                files: (FileItem & { categoryId: number | null })[];
+                files: (FileItem & { categoryId: string | null })[];
             }>(
                 'GET',
                 `/api/search?q=${encodeURIComponent(q)}${folderId === null ? '' : `&category=${String(folderId)}`}`,

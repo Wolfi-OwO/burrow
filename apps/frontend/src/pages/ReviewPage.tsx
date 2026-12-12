@@ -82,7 +82,7 @@ export function ReviewPage(): ReactNode {
             void client.invalidateQueries({ queryKey: [key] });
     };
     const resolve = useMutation({
-        mutationFn: (v: { id: string; action: 'accept' | 'move' | 'leave'; categoryId?: number }) =>
+        mutationFn: (v: { id: string; action: 'accept' | 'move' | 'leave'; categoryId?: string }) =>
             api('POST', `/api/review/${v.id}`, {
                 action: v.action,
                 ...(v.categoryId ? { categoryId: v.categoryId } : {}),
@@ -101,7 +101,7 @@ export function ReviewPage(): ReactNode {
     // Files that were resolved elsewhere drop out of the selection by themselves.
     const chosen = files.filter((f) => selected.has(f.id));
     const guesses = useMemo(() => {
-        const byId = new Map<number, { name: string; count: number }>();
+        const byId = new Map<string, { name: string; count: number }>();
         for (const f of files) {
             if (f.suggestedCategoryId === null) continue;
             const entry = byId.get(f.suggestedCategoryId) ?? {
@@ -146,7 +146,7 @@ export function ReviewPage(): ReactNode {
                 try {
                     await api('POST', `/api/review/${f.id}`, {
                         action,
-                        ...(action === 'move' ? { categoryId: Number(bulkTarget) } : {}),
+                        ...(action === 'move' ? { categoryId: bulkTarget } : {}),
                     });
                 } catch {
                     failed += 1;
@@ -296,7 +296,7 @@ export function ReviewPage(): ReactNode {
                                 style={{ width: 210, minHeight: 32 }}
                                 value=""
                                 onChange={(event) => {
-                                    const id = Number(event.target.value);
+                                    const id = event.target.value;
                                     setSelected(
                                         new Set([
                                             ...selected,
@@ -395,7 +395,7 @@ function ReviewItem({
     onPick: (event: MouseEvent) => void;
     categories: CategoryNode[];
     busy: boolean;
-    onResolve: (v: { action: 'accept' | 'move' | 'leave'; categoryId?: number }) => void;
+    onResolve: (v: { action: 'accept' | 'move' | 'leave'; categoryId?: string }) => void;
 }): ReactNode {
     const [other, setOther] = useState('');
     return (
@@ -478,7 +478,7 @@ function ReviewItem({
                 <button
                     className="btn sm ghost"
                     disabled={busy || other === ''}
-                    onClick={() => onResolve({ action: 'move', categoryId: Number(other) })}
+                    onClick={() => onResolve({ action: 'move', categoryId: other })}
                 >
                     <FolderInput size={15} />
                     File there

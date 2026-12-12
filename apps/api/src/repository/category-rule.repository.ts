@@ -8,7 +8,7 @@ const COLUMNS = `category_id, extensions, kinds, strict, name_contains, descript
 
 function toRule(row: DatabaseRow): CategoryRule {
     return {
-        categoryId: Number(row.category_id),
+        categoryId: String(row.category_id),
         extensions: row.extensions as string[],
         kinds: (row.kinds as string[]).filter(isFileType),
         strict: row.strict as boolean,
@@ -25,7 +25,7 @@ export const categoryRuleRepository = {
     /** @returns The rule of one folder, or null when it has none. */
     async find(
         userId: string,
-        categoryId: number,
+        categoryId: string,
         db: Queryable = getPool(),
     ): Promise<CategoryRule | null> {
         const { rows } = await db.query(
@@ -39,12 +39,12 @@ export const categoryRuleRepository = {
     async listByUser(
         userId: string,
         db: Queryable = getPool(),
-    ): Promise<Map<number, CategoryRule>> {
+    ): Promise<Map<string, CategoryRule>> {
         const { rows } = await db.query(
             `SELECT ${COLUMNS} FROM category_rules WHERE user_id = $1`,
             [userId],
         );
-        return new Map(rows.map((row) => [Number(row.category_id), toRule(row)]));
+        return new Map(rows.map((row) => [String(row.category_id), toRule(row)]));
     },
 
     /**
@@ -53,7 +53,7 @@ export const categoryRuleRepository = {
      */
     async save(
         userId: string,
-        categoryId: number,
+        categoryId: string,
         rule: RuleInput,
         db: Queryable = getPool(),
     ): Promise<CategoryRule> {
@@ -89,7 +89,7 @@ export const categoryRuleRepository = {
     },
 
     /** Removes the rule; the folder goes back to being sorted by its name alone. */
-    async remove(userId: string, categoryId: number, db: Queryable = getPool()): Promise<boolean> {
+    async remove(userId: string, categoryId: string, db: Queryable = getPool()): Promise<boolean> {
         const { rowCount } = await db.query(
             'DELETE FROM category_rules WHERE category_id = $1 AND user_id = $2',
             [categoryId, userId],
@@ -102,11 +102,11 @@ export const categoryRuleRepository = {
     },
 
     /** Another folder of the same person that is already the catch-all, if any. */
-    async catchAllOf(userId: string, db: Queryable = getPool()): Promise<number | null> {
+    async catchAllOf(userId: string, db: Queryable = getPool()): Promise<string | null> {
         const { rows } = await db.query(
             'SELECT category_id FROM category_rules WHERE user_id = $1 AND catch_all',
             [userId],
         );
-        return rows[0] ? Number(rows[0].category_id) : null;
+        return rows[0] ? String(rows[0].category_id) : null;
     },
 };

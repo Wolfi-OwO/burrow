@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Outlet, useNavigate, useSearchParams } from 'react-router';
 
 import { api } from '../lib/api.ts';
+import { isId } from '../lib/ids.ts';
 import { DuplicateCleanProvider } from '../lib/duplicate-clean.tsx';
 import { SortRunProvider } from '../lib/sort-run.tsx';
 import type { FileItem } from '../lib/types.ts';
@@ -68,7 +69,7 @@ export function Shell(): ReactNode {
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const raw = params.get('c');
-    const selected = raw === null ? null : raw === 'unsorted' ? 'unsorted' : Number(raw);
+    const selected = raw === 'unsorted' ? 'unsorted' : isId(raw) ? raw : null;
     const review = useQuery({
         queryKey: ['review'],
         queryFn: () => api<{ files: FileItem[] }>('GET', '/api/review'),
@@ -89,7 +90,11 @@ export function Shell(): ReactNode {
                 >
                     <Masthead
                         waiting={waiting}
-                        folder={typeof selected === 'number' ? selected : undefined}
+                        folder={
+                            typeof selected === 'string' && selected !== 'unsorted'
+                                ? selected
+                                : undefined
+                        }
                     />
                     <aside className="rail">
                         <div

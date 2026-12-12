@@ -1,3 +1,4 @@
+import { isId } from '../lib/ids.ts';
 import {
     ChevronDown,
     ClipboardCheck,
@@ -60,7 +61,7 @@ export function Masthead({
 }: {
     waiting: number;
     /** The category open in the drive, so an upload from any page lands where the user is looking. */
-    folder: number | undefined;
+    folder: string | undefined;
 }): ReactNode {
     const navigate = useNavigate();
     const { upload } = useUploads();
@@ -98,10 +99,7 @@ export function Masthead({
             window.location.pathname === '/'
                 ? new URLSearchParams(window.location.search).get('c')
                 : null;
-        if (q)
-            navigate(
-                `/search?q=${encodeURIComponent(q)}${folder && /^\d{1,12}$/.test(folder) ? `&c=${folder}` : ''}`,
-            );
+        if (q) navigate(`/search?q=${encodeURIComponent(q)}${isId(folder) ? `&c=${folder}` : ''}`);
         setSearching(false);
         search.current?.blur();
     };

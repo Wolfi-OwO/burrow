@@ -35,7 +35,7 @@ async function run(
     userId: string,
     job: string,
     link: string,
-    categoryId: number | null,
+    categoryId: string | null,
 ): Promise<void> {
     const destination = join(staging, job);
     let name = provisionalName(link);
@@ -125,7 +125,7 @@ export const importService = {
      */
     async start(
         userId: string,
-        input: { url: string; categoryId: number | null; job?: string },
+        input: { url: string; categoryId: string | null; job?: string },
     ): Promise<{ job: string; done: Promise<void> }> {
         if (!config.importUrl.enabled)
             throw new ForbiddenError('Importing from a link is switched off on this server.');

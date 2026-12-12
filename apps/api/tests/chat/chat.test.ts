@@ -313,14 +313,14 @@ describe('the assistant changing and removing what is there', () => {
     async function ask(
         token: string,
         actions: object[],
-    ): Promise<{ id: number; actions: { status: string }[] }> {
+    ): Promise<{ id: string; actions: { status: string }[] }> {
         next = turn('ok', actions);
         const events = await talk(token, 'tidy up my folders');
-        return events.at(-1)?.data.message as { id: number; actions: { status: string }[] };
+        return events.at(-1)?.data.message as { id: string; actions: { status: string }[] };
     }
     const answer = (
         token: string,
-        id: number,
+        id: string,
         index: number,
         decision: string,
     ): ReturnType<typeof api> =>
@@ -328,10 +328,10 @@ describe('the assistant changing and removing what is there', () => {
             token,
             body: { decision },
         });
-    async function filed(token: string): Promise<{ name: string; categoryId: number | null }> {
+    async function filed(token: string): Promise<{ name: string; categoryId: string | null }> {
         const cat = (
             await api('POST', '/api/categories', { token, body: { name: 'Pics', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const id = (await upload(token, 'a.png', await png(1))).json.file.id as string;
         await api('PATCH', `/api/files/${id}`, { token, body: { categoryId: cat } });
         return { name: 'Pics', categoryId: cat };
@@ -387,13 +387,13 @@ describe('the assistant changing and removing what is there', () => {
                 token,
                 body: { name: 'Travel', parentId: null },
             })
-        ).json.id as number;
+        ).json.id as string;
         const child = (
             await api('POST', '/api/categories', {
                 token,
                 body: { name: 'Italy', parentId: parent },
             })
-        ).json.id as number;
+        ).json.id as string;
         const id = (await upload(token, 'rome.png', await png(2))).json.file.id as string;
         await api('PATCH', `/api/files/${id}`, { token, body: { categoryId: child } });
 
@@ -422,7 +422,7 @@ describe('the assistant changing and removing what is there', () => {
             0,
         );
         const files = (await api('GET', '/api/files?limit=5', { token })).json.files as {
-            categoryId: number | null;
+            categoryId: string | null;
         }[];
         assert.equal(files.length, 1, 'the file is still there');
         assert.equal(files[0]?.categoryId, null);
@@ -432,10 +432,10 @@ describe('the assistant changing and removing what is there', () => {
         const { token } = await registerOwner();
         const a = (
             await api('POST', '/api/categories', { token, body: { name: 'A', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const b = (
             await api('POST', '/api/categories', { token, body: { name: 'B', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const fa = (await upload(token, 'a.png', await png(3))).json.file.id as string;
         const fb = (await upload(token, 'b.png', await png(4))).json.file.id as string;
         await api('PATCH', `/api/files/${fa}`, { token, body: { categoryId: a } });
@@ -598,7 +598,7 @@ describe('the assistant writing files', () => {
 });
 
 describe('what the chat taught the sorter', () => {
-    const cat = (id: number, name: string): Category => ({
+    const cat = (id: string, name: string): Category => ({
         id,
         userId: 'u',
         parentId: null,
@@ -606,8 +606,8 @@ describe('what the chat taught the sorter', () => {
         path: String(id),
         publicPreview: false,
     });
-    const tree = [cat(1, 'Cats'), cat(2, 'Dogs')];
-    const children = (parentId: number | null): Promise<Category[]> =>
+    const tree = [cat('1', 'Cats'), cat('2', 'Dogs')];
+    const children = (parentId: string | null): Promise<Category[]> =>
         Promise.resolve(parentId === null ? tree : []);
     const scorer = (known: Record<string, number>) => (labels: string[]) =>
         Promise.resolve(labels.map((label) => ({ label, score: known[label] ?? 0 })));
@@ -615,14 +615,14 @@ describe('what the chat taught the sorter', () => {
     it('scores a folder under its taught phrases too, which can tip a picture into it', async () => {
         const score = scorer({ 'a picture of Luna': 0.7, Dogs: 0.2 });
         const without = await descend(children, score, 0.6, null, 0.3);
-        assert.equal(without.category?.id === 1 && without.status === 'sorted', false);
+        assert.equal(without.category?.id === '1' && without.status === 'sorted', false);
         const taught = await descend(
             children,
             score,
             0.6,
             null,
             0.3,
-            new Map([[1, ['a picture of Luna']]]),
+            new Map([['1', ['a picture of Luna']]]),
         );
         assert.equal(taught.status, 'sorted');
         assert.equal(taught.category?.name, 'Cats');
@@ -681,8 +681,8 @@ describe('the assistant finding pictures and filing them', () => {
         next = turn('Found some.', [act('add_matching', 'Dogs', { phrase: 'a dog' })]);
         const events = await talk(token, 'put the dogs into Dogs');
         const message = events.at(-1)?.data.message as {
-            id: number;
-            actions: { status: string; fileIds: string[]; categoryId: number }[];
+            id: string;
+            actions: { status: string; fileIds: string[]; categoryId: string }[];
         };
         const card = message.actions[0];
         assert.equal(card?.status, 'pending');
@@ -731,7 +731,7 @@ describe('the assistant answering a plain yes or no, and not claiming what it di
     async function waitingUnsort(token: string): Promise<{ id: number }> {
         const cat = (
             await api('POST', '/api/categories', { token, body: { name: 'Pics', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const id = (await upload(token, 'a.png', await png(31))).json.file.id as string;
         await api('PATCH', `/api/files/${id}`, { token, body: { categoryId: cat } });
         next = turn('Confirm below.', [act('unsort_all')]);

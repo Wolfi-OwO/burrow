@@ -27,7 +27,7 @@ interface Meta {
     size: number;
     chunkBytes: number;
     chunks: number;
-    categoryId: number | null;
+    categoryId: string | null;
     /** What the page sends to recognise the same file again (size and last-modified time); older sessions have none. */
     fingerprint?: string;
 }
@@ -84,7 +84,7 @@ async function receivedIn(dir: string): Promise<number[]> {
  */
 async function findResumable(
     userId: string,
-    input: { name: string; size: number; categoryId: number | null; fingerprint: string },
+    input: { name: string; size: number; categoryId: string | null; fingerprint: string },
 ): Promise<{ dir: string; session: UploadSession } | null> {
     let best: { dir: string; session: UploadSession } | null = null;
     for (const entry of await readdir(root)) {
@@ -153,7 +153,7 @@ export const chunkedUpload = {
             name: string;
             mime: string;
             size: number;
-            categoryId: number | null;
+            categoryId: string | null;
             fingerprint?: string;
         },
         maxBytes: number = config.maxFileBytes,
@@ -224,7 +224,7 @@ export const chunkedUpload = {
         size: number;
         name: string;
         mime: string;
-        categoryId: number | null;
+        categoryId: string | null;
     }> {
         const { dir, meta } = await sessionOf(userId, id);
         const received = await receivedIn(dir);

@@ -114,18 +114,18 @@ export interface Decision {
  *   bar. A folder without a rule is scored exactly as before.
  */
 export async function descend(
-    children: (parentId: number | null) => Promise<Category[]>,
+    children: (parentId: string | null) => Promise<Category[]>,
     score: (labels: string[]) => Promise<{ label: string; score: number }[]>,
     threshold: number,
     nsfw: number | null = null,
     reviewFloor = 0.3,
-    hints: Map<number, string[]> = new Map(),
+    hints: Map<string, string[]> = new Map(),
     learned: Learned | null = null,
-    rules: Map<number, CategoryRule> = new Map(),
+    rules: Map<string, CategoryRule> = new Map(),
 ): Promise<Decision> {
     let current: Category | null = null;
     let confidence: number | null = null;
-    let parentId: number | null = null;
+    let parentId: string | null = null;
     let reason: UnsortedReason = 'weak';
 
     for (;;) {
@@ -234,14 +234,14 @@ export async function descend(
  */
 async function lookThrough(
     candidates: Category[],
-    children: (parentId: number | null) => Promise<Category[]>,
+    children: (parentId: string | null) => Promise<Category[]>,
     score: (labels: string[]) => Promise<{ label: string; score: number }[]>,
     threshold: number,
     nsfw: number | null,
     reviewFloor: number,
-    hints: Map<number, string[]>,
+    hints: Map<string, string[]>,
     learned: Learned | null,
-    rules: Map<number, CategoryRule>,
+    rules: Map<string, CategoryRule>,
 ): Promise<Decision | null> {
     let best: Decision | null = null;
     for (const container of candidates) {

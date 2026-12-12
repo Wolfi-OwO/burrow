@@ -30,7 +30,7 @@ export type Provider = 'github' | 'microsoft' | 'google';
 
 /** A linked login provider (FR-009). */
 export interface UserIdentity {
-    id: number;
+    id: string;
     userId: string;
     provider: Provider;
     providerUserId: string;
