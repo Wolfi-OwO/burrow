@@ -586,9 +586,9 @@ describe('learning from what the person filed', () => {
                 [file.id, trip],
             );
         }
-        const sameDay = (await upload(token, 'IMG-20260801-WA0009.png', await png(410))).json.file
+        const sameDay = (await upload(token, 'photo 2026-08-01 at 18.30.png', await png(410))).json.file
             .id as string;
-        const otherDay = (await upload(token, 'IMG-20260915-WA0001.png', await png(411))).json.file
+        const otherDay = (await upload(token, 'photo 2026-09-15 at 09.10.png', await png(411))).json.file
             .id as string;
         await api('POST', '/api/sorting/run', { token });
         assert.equal((await fileOf(token, sameDay)).categoryId, trip);
