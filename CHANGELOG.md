@@ -26,6 +26,7 @@ first release is cut.
 
 ### Fixed
 
+- No picture ever got a date or a position: the upload read the metadata after the store had already moved the file away. It is read first now, and a picture without metadata takes the date from its file name (`20260828_222841.jpg`, `Screenshot_20260827_105434_App.png`). `node scripts/backfill-photo-dates.mjs` gives the pictures uploaded earlier theirs; the date line then shows when a picture was taken, not when it was uploaded.
 - Saving the filters of a folder that already had filters answered "Validation failed." The editor sent the folder's id back with the rest and the route refused the extra field. The editor no longer sends it, and the route accepts it.
 - Pictures in a grid loaded in a long single file: at most 6 were requested at once, a limit set for a rate limit that does not apply to thumbnails. Now 24 at once (measured on the live site: 234 thumbnails took 11 s, never more than 6 open).
 
