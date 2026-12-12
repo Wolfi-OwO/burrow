@@ -10,6 +10,7 @@ import { getPool } from '../database/connection.ts';
 import { blobStore } from '../lib/blob-store.ts';
 import { NotFoundError, QuotaExceededError, ServiceUnavailableError } from '../lib/errors.ts';
 import { readExif } from '../lib/exif.ts';
+import { dateFromName } from '../lib/file-date.ts';
 import { contentKey } from '../lib/content-key.ts';
 import { sha256File } from '../lib/hashing.ts';
 import { extractZip } from '../lib/zip-extract.ts';
@@ -147,6 +148,9 @@ export const fileService = {
                 const key = await contentKey(stagedPath, originalName, mime).catch(() => null);
                 await blobRepository.setContentKey(sha256, key);
             }
+            // Photos from a phone carry where and when they were taken. Read BEFORE the store takes the staged file: put()
+            // moves it away, and reading afterwards found nothing, silently, so no picture ever got a date or a position.
+            const exif = mime.startsWith('image/') ? await readExif(stagedPath) : null;
             await blobStore.put(sha256, stagedPath, mime);
             const file = await fileRepository.create({
                 userId,
@@ -158,11 +162,14 @@ export const fileService = {
             });
             // The INSERT already filed it; this only teaches the sorter the folder's new example.
             if (categoryId !== null) await fileRepository.setCategory(userId, file.id, categoryId);
-            // Read before the staged file is removed. Photos from a phone carry where and when they were taken.
-            const exif = mime.startsWith('image/') ? await readExif(stagedPath) : null;
-            if (exif) {
-                await fileRepository.setExif(file.id, exif);
-                Object.assign(file, exif);
+            // No date of its own (messengers and screenshot tools strip it): the name often has one.
+            const named = mime.startsWith('image/') ? dateFromName(originalName) : null;
+            const info =
+                exif ?? (named ? { latitude: null, longitude: null, takenAt: named } : null);
+            if (info) {
+                if (info.takenAt === null && named) info.takenAt = named;
+                await fileRepository.setExif(file.id, info);
+                Object.assign(file, info);
             }
             return { file, deduplicated: !fresh };
         } finally {
