@@ -71,6 +71,23 @@ export function TimelineView({
         return () => observer.disconnect();
     }, [sections]);
 
+    // Older files load by themselves when the end of the page comes into view, so scrolling never stops at a button.
+    const sentinel = useRef<HTMLDivElement | null>(null);
+    const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
+    useEffect(() => {
+        const el = sentinel.current;
+        if (!el || !hasNextPage) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((e) => e.isIntersecting) && !isFetchingNextPage)
+                    void fetchNextPage();
+            },
+            { rootMargin: '600px 0px' },
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [hasNextPage, isFetchingNextPage, fetchNextPage, files.length]);
+
     const jump = useCallback(
         async (tickKey: string): Promise<void> => {
             let found = sectionForTick(sections, tickKey);
@@ -154,7 +171,11 @@ export function TimelineView({
                     </section>
                 ))}
                 {query.hasNextPage ? (
-                    <div className="row" style={{ justifyContent: 'center', margin: '20px 0' }}>
+                    <div
+                        ref={sentinel}
+                        className="row"
+                        style={{ justifyContent: 'center', margin: '20px 0' }}
+                    >
                         <button
                             className="btn"
                             disabled={query.isFetchingNextPage}
