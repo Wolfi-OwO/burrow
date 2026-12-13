@@ -104,14 +104,14 @@
     border: 0;
     background: transparent;
     color: var(--muted);
-    font-size: 0.6875rem;
+    font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
     transition: color var(--dur) var(--ease);
 }
 .tl-tick.major {
     color: var(--text);
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     font-weight: 600;
 }
 .tl-tick i {
@@ -281,7 +281,7 @@
     padding: 1px 5px;
     border-radius: var(--r-s);
     background: color-mix(in srgb, var(--bg) 88%, transparent);
-    font-size: 0.6875rem;
+    font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
 }
 .similar-grid label.on {

@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import {
     CalendarDays,
     Download,
+    Ellipsis,
     FileText,
     FolderInput,
     FolderOpen,
@@ -40,6 +41,11 @@ import { formatBytes } from '../lib/format.ts';
 import { FILE_KINDS } from '../lib/types.ts';
 import type { CategoryNode, FileItem, Granularity } from '../lib/types.ts';
 import { EmptyFigure } from '../components/EmptyFigure.tsx';
+
+function fileCountLabel(loaded: number, total: number | undefined): string {
+    const word = (n: number) => `${String(n)} file${n === 1 ? '' : 's'}`;
+    return total !== undefined && total > loaded ? `${String(loaded)} of ${word(total)}` : word(loaded);
+}
 
 export function DrivePage(): ReactNode {
     const [params, setParams] = useSearchParams();
@@ -279,9 +285,7 @@ export function DrivePage(): ReactNode {
                             <span key={i}>{name} /</span>
                         ))}
                         <span>
-                            {files.data
-                                ? `${String(files.data.files.length)} file${files.data.files.length === 1 ? '' : 's'}`
-                                : ''}
+                            {files.data ? fileCountLabel(files.data.files.length, counts.data?.counts[kind ?? 'all']) : ''}
                         </span>
                     </div>
                 </div>
@@ -321,6 +325,15 @@ export function DrivePage(): ReactNode {
                                   : 'Sort all now'}
                         </button>
                     ) : null}
+                    <details className="more-menu">
+                        <summary className="btn ghost">
+                            <Ellipsis size={16} aria-hidden="true" />
+                            More
+                        </summary>
+                        <div
+                            className="more-list"
+                            onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+                        >
                     <button className="btn ghost" onClick={() => setImporting(true)}>
                         <Link2 size={16} />
                         Import from a link
@@ -342,6 +355,8 @@ export function DrivePage(): ReactNode {
                             Share my drive
                         </button>
                     ) : null}
+                        </div>
+                    </details>
                     <form
                         className="searchbar"
                         role="search"
