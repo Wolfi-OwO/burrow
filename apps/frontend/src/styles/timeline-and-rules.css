@@ -18,17 +18,30 @@
 .timeline {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 64px;
+    grid-template-rows: minmax(0, 1fr);
     gap: 8px;
-    align-items: start;
+    align-items: stretch;
+    /* The pictures scroll inside this pane and the page around it stays put. */
+    height: max(320px, calc(100dvh - var(--mast-h) - var(--footer-h) - 190px));
+}
+.tl-body {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Scrollable by wheel, touch, keys and the date line, but with no bar drawn beside the pictures. */
+    scrollbar-width: none;
+    outline: none;
+}
+.tl-body::-webkit-scrollbar {
+    display: none;
 }
 .tl-section {
     margin: 0 0 28px;
-    scroll-margin-top: calc(var(--mast-h) + 12px);
 }
 /* The heading stays under the masthead while its pictures scroll, so a long month never loses its name. */
 .tl-heading {
     position: sticky;
-    top: var(--mast-h);
+    top: 0;
     z-index: 3;
     display: flex;
     align-items: baseline;
@@ -51,10 +64,11 @@
 
 /* The line at the edge: its height is the length of the folder, marks sit where their period starts. */
 .tl-line {
-    position: sticky;
-    top: calc(var(--mast-h) + 16px);
-    height: calc(100dvh - var(--mast-h) - 56px);
+    height: 100%;
     min-height: 240px;
+    /* The first and last mark sit half outside their position; this keeps them inside the pane. */
+    padding: 10px 0;
+    box-sizing: border-box;
 }
 .tl-line ol {
     position: relative;
@@ -122,6 +136,18 @@
     width: 18px;
     background: var(--accent);
 }
+.tl-tick.busy i {
+    animation: tl-travel 0.9s var(--ease) infinite alternate;
+    background: var(--accent);
+}
+@keyframes tl-travel {
+    from {
+        width: 8px;
+    }
+    to {
+        width: 22px;
+    }
+}
 .tl-tick:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -139,6 +165,7 @@
     .tl-tick,
     .tl-tick i {
         transition: none;
+        animation: none;
     }
 }
 

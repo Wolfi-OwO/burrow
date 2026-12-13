@@ -131,21 +131,41 @@ export function scrubberTicks(
 /**
  * Places the marks for a line of known height. Where every mark fits one below the other with `gapPx` between them,
  * all of them stay and the ones that sit too close are pushed apart (a month with three files in a folder of
- * thousands would otherwise vanish); where they do not fit, the crowded months are dropped as in `spreadTicks`.
+ * thousands would otherwise vanish). Where they do not fit, all years stay and months are kept only where there is
+ * room for their name.
  */
 export function layoutTicks(ticks: Tick[], heightPx: number, gapPx = 16): Tick[] {
     if (ticks.length === 0 || heightPx <= 0) return ticks;
-    if (ticks.length * gapPx > heightPx) return spreadTicks(ticks, (gapPx / heightPx) * 100);
-    const y = ticks.map((t) => (t.offset / 100) * heightPx);
-    for (let i = 1; i < y.length; i++) y[i] = Math.max(y[i] ?? 0, (y[i - 1] ?? 0) + gapPx);
-    // Pushed down past the end: walk back up so the last mark sits on the line and nothing overlaps.
-    const last = y.length - 1;
-    y[last] = Math.min(y[last] ?? 0, heightPx);
-    for (let i = last - 1; i >= 0; i--) y[i] = Math.min(y[i] ?? 0, (y[i + 1] ?? 0) - gapPx);
-    return ticks.map((t, i) => ({
+    const at = (t: Tick): number => (t.offset / 100) * heightPx;
+    const toTick = (t: Tick, y: number): Tick => ({
         ...t,
-        offset: Math.round(((y[i] ?? 0) / heightPx) * 1000) / 10,
-    }));
+        offset: Math.round((y / heightPx) * 1000) / 10,
+    });
+    /** Pushes marks apart down the line, then back up from the end, so none overlaps and all stay on the line. */
+    const spread = (list: Tick[], gap: number): number[] => {
+        const y = list.map(at);
+        for (let i = 1; i < y.length; i++) y[i] = Math.max(y[i] ?? 0, (y[i - 1] ?? 0) + gap);
+        const last = y.length - 1;
+        y[last] = Math.min(y[last] ?? 0, heightPx);
+        for (let i = last - 1; i >= 0; i--) y[i] = Math.min(y[i] ?? 0, (y[i + 1] ?? 0) - gap);
+        return y;
+    };
+    if (ticks.length * gapPx <= heightPx) {
+        const y = spread(ticks, gapPx);
+        return ticks.map((t, i) => toTick(t, y[i] ?? 0));
+    }
+    // Not room for everything: every year stays (a folder reaching back to 2010 must show 2010), months only where
+    // they fit between the marks already kept.
+    const years = ticks.filter((t) => t.major);
+    const gap = Math.min(gapPx, heightPx / Math.max(1, years.length));
+    const yearY = new Map(years.map((t, i) => [t, spread(years, gap)[i] ?? 0]));
+    const kept = new Map<Tick, number>(yearY);
+    for (const t of ticks) {
+        if (t.major) continue;
+        const y = at(t);
+        if ([...kept.values()].every((other) => Math.abs(other - y) >= gapPx)) kept.set(t, y);
+    }
+    return ticks.filter((t) => kept.has(t)).map((t) => toTick(t, kept.get(t) ?? 0));
 }
 
 /**

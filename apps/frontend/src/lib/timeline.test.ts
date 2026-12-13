@@ -190,4 +190,18 @@ describe('date line layout', () => {
             ['2026', '2025'],
         );
     });
+    it('keeps every year of a long folder even when the old ones hold a few files each', () => {
+        const years = Array.from({ length: 17 }, (_, i) =>
+            t(String(2026 - i), true, i < 5 ? i * 8 : 95 + (i - 5) * 0.2),
+        );
+        const months = [t('Dec', false, 1), t('Nov', false, 2), t('Mar', false, 50)];
+        const out = layoutTicks([...years, ...months], 300);
+        for (const y of years)
+            assert.ok(
+                out.some((o) => o.label === y.label),
+                y.label,
+            );
+        for (let i = 1; i < out.length; i++)
+            assert.ok(((out[i]?.offset ?? 0) - (out[i - 1]?.offset ?? 0)) * 3 >= 15.5);
+    });
 });
