@@ -8,7 +8,7 @@ const COLUMNS = `category_id, extensions, kinds, strict, name_contains, descript
 
 function toRule(row: DatabaseRow): CategoryRule {
     return {
-        categoryId: String(row.category_id),
+        categoryId: row.category_id as string,
         extensions: row.extensions as string[],
         kinds: (row.kinds as string[]).filter(isFileType),
         strict: row.strict as boolean,
@@ -44,7 +44,7 @@ export const categoryRuleRepository = {
             `SELECT ${COLUMNS} FROM category_rules WHERE user_id = $1`,
             [userId],
         );
-        return new Map(rows.map((row) => [String(row.category_id), toRule(row)]));
+        return new Map(rows.map((row) => [row.category_id as string, toRule(row)]));
     },
 
     /**
@@ -107,6 +107,6 @@ export const categoryRuleRepository = {
             'SELECT category_id FROM category_rules WHERE user_id = $1 AND catch_all',
             [userId],
         );
-        return rows[0] ? String(rows[0].category_id) : null;
+        return rows[0] ? (rows[0].category_id as string) : null;
     },
 };

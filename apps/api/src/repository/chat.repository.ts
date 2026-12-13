@@ -39,7 +39,7 @@ export interface ChatMessage {
 
 function toMessage(row: DatabaseRow): ChatMessage {
     return {
-        id: String(row.id),
+        id: row.id as string,
         role: row.role as 'user' | 'assistant',
         content: row.content as string,
         actions: row.actions as ChatAction[],
@@ -113,7 +113,7 @@ export const chatRepository = {
         );
         const byCategory = new Map<string, string[]>();
         for (const row of rows) {
-            const id = String(row.category_id);
+            const id = row.category_id as string;
             byCategory.set(id, [...(byCategory.get(id) ?? []), row.phrase as string]);
         }
         return byCategory;

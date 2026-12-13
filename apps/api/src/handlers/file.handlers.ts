@@ -20,7 +20,7 @@ const uid = (req: Request): string => (req.user as { sub: string }).sub;
 
 export const list = asyncHandler(async (req, res) => {
     const q = req.query as unknown as {
-        category?: string | 'unsorted';
+        category?: string;
         status?: FileListFilter['status'];
         type?: FileListFilter['type'];
         subtree: boolean;

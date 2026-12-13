@@ -59,7 +59,7 @@ export const accountService = {
             ]);
 
             const byId = new Map<string, DatabaseRow>(
-                categories.rows.map((c: DatabaseRow) => [String(c.id), c]),
+                categories.rows.map((c: DatabaseRow) => [c.id as string, c]),
             );
             const pathOf = (categoryId: string | null): string => {
                 const parts: string[] = [];
@@ -67,7 +67,9 @@ export const accountService = {
                 while (cursor) {
                     parts.unshift(safeName(cursor.name as string));
                     cursor =
-                        cursor.parent_id === null ? undefined : byId.get(String(cursor.parent_id));
+                        cursor.parent_id === null
+                            ? undefined
+                            : byId.get(cursor.parent_id as string);
                 }
                 return parts.length > 0 ? parts.join('/') : 'Unsorted';
             };
@@ -129,7 +131,7 @@ export const accountService = {
 
             const seen = new Set<string>();
             const entries = files.rows.map((f: DatabaseRow) => {
-                let entry = `files/${pathOf(f.category_id === null ? null : String(f.category_id))}/${safeName(f.name as string)}`;
+                let entry = `files/${pathOf(f.category_id === null ? null : (f.category_id as string))}/${safeName(f.name as string)}`;
                 // Two files with the same name in one folder must both survive: the id keeps the second one apart.
                 if (seen.has(entry.toLowerCase())) {
                     entry = `${entry}.${(f.id as string).slice(0, 8)}`;

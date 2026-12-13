@@ -41,7 +41,7 @@ function toShare(row: DatabaseRow): Share {
         ownerId: row.owner_id as string,
         token: row.token as string,
         fileId: row.file_id as string | null,
-        categoryId: row.category_id === null ? null : String(row.category_id),
+        categoryId: row.category_id === null ? null : (row.category_id as string),
         wholeDrive: row.whole_drive as boolean,
         access: row.access as ShareAccess,
         expiresAt: row.expires_at as Date | null,

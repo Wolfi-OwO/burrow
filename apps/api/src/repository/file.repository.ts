@@ -22,10 +22,10 @@ function toRecord(row: DatabaseRow): FileRecord {
         name: row.name as string,
         mime: row.mime as string,
         size: Number(row.size),
-        categoryId: row.category_id === null ? null : String(row.category_id),
+        categoryId: row.category_id === null ? null : (row.category_id as string),
         status: row.status as FileStatus,
         suggestedCategoryId:
-            row.suggested_category_id === null ? null : String(row.suggested_category_id),
+            row.suggested_category_id === null ? null : (row.suggested_category_id as string),
         confidence: row.confidence === null ? null : Number(row.confidence),
         nsfwScore: row.nsfw_score === null ? null : Number(row.nsfw_score),
         classifiedAt: row.classified_at as Date | null,
@@ -48,7 +48,7 @@ function toView(row: DatabaseRow): FileView {
 
 export interface FileListFilter {
     /** A category id, or `unsorted` for files in no category. Omitted → everything. */
-    category?: string | 'unsorted';
+    category?: string;
     status?: FileStatus;
     /** Only files of this kind (pictures, documents, archives ...). */
     type?: FileType;
@@ -364,9 +364,9 @@ export const fileRepository = {
             [userId, `[${vector.join(',')}]`, exceptCategory, limit],
         );
         return rows.map((r: DatabaseRow) => ({
-            id: String(r.id),
+            id: r.id as string,
             name: String(r.name),
-            categoryId: r.category_id === null ? null : String(r.category_id),
+            categoryId: r.category_id === null ? null : (r.category_id as string),
             similarity: Number(r.similarity),
         }));
     },
@@ -564,7 +564,7 @@ export const fileRepository = {
              GROUP BY category_id`,
             [userId, exceptId, takenAt],
         );
-        return rows.map((r) => ({ categoryId: String(r.category_id), count: Number(r.n) }));
+        return rows.map((r) => ({ categoryId: r.category_id as string, count: Number(r.n) }));
     },
 
     /** The pictures a folder was turned down for that look most like this one, nearest first. */
@@ -583,7 +583,7 @@ export const fileRepository = {
             [userId, `[${embedding.join(',')}]`, limit],
         );
         return rows.map((r) => ({
-            categoryId: String(r.category_id),
+            categoryId: r.category_id as string,
             similarity: Number(r.similarity),
         }));
     },
@@ -607,7 +607,7 @@ export const fileRepository = {
             [userId, `[${embedding.join(',')}]`, limit],
         );
         return rows.map((r) => ({
-            categoryId: String(r.category_id),
+            categoryId: r.category_id as string,
             similarity: Number(r.similarity),
         }));
     },
@@ -768,7 +768,7 @@ export const fileRepository = {
         );
         return rows.map((r) => ({
             id: r.id as string,
-            toCategoryId: String(r.to_id),
+            toCategoryId: r.to_id as string,
             toExplicit: r.from_explicit !== true,
         }));
     },
@@ -854,7 +854,7 @@ export const fileRepository = {
      */
     async typeCounts(
         userId: string,
-        category?: string | 'unsorted',
+        category?: string,
         db: Queryable = getPool(),
     ): Promise<Record<string, number>> {
         const cols = FILE_TYPES.map(

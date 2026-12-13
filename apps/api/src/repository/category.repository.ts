@@ -6,9 +6,9 @@ const COLUMNS = 'id, user_id, parent_id, name, path::text AS path, public_previe
 
 function toCategory(row: DatabaseRow): Category {
     return {
-        id: String(row.id),
+        id: row.id as string,
         userId: row.user_id as string,
-        parentId: row.parent_id === null ? null : String(row.parent_id),
+        parentId: row.parent_id === null ? null : (row.parent_id as string),
         name: row.name as string,
         path: row.path as string,
         publicPreview: row.public_preview as boolean,
@@ -237,7 +237,7 @@ export const categoryRepository = {
              ORDER BY nlevel(path) DESC, id`,
             [userId, top],
         );
-        return rows.map((r) => String(r.id));
+        return rows.map((r) => r.id as string);
     },
 
     /** Deletes one node; its children and files must already have been moved away. */

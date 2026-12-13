@@ -241,7 +241,7 @@ describe('deleting folders with everything below them', () => {
         const wolf = await make(token, 'WOLF', sfw);
         const nsfw = await make(token, 'NSFW', furry);
         const nature = await make(token, 'Nature');
-        const put = async (name: string, seed: number, category: number): Promise<string> => {
+        const put = async (name: string, seed: number, category: string): Promise<string> => {
             const id = (await upload(token, name, await png(seed))).json.file.id as string;
             await api('PATCH', `/api/files/${id}`, { token, body: { categoryId: category } });
             return id;
