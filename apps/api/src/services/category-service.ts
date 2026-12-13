@@ -28,7 +28,7 @@ export function plainName(name: string): string {
 
 export const categoryService = {
     /** Throws a 404 unless the folder is the user's. */
-    async assertOwned(userId: string, id: number): Promise<void> {
+    async assertOwned(userId: string, id: string): Promise<void> {
         if (!(await categoryRepository.findById(userId, id))) throw new NotFoundError();
     },
 
@@ -45,7 +45,7 @@ export const categoryService = {
      */
     async create(
         userId: string,
-        parentId: number | null,
+        parentId: string | null,
         rawName: string,
         publicPreview = false,
     ): Promise<Category> {
@@ -62,7 +62,7 @@ export const categoryService = {
     },
 
     /** Renames a category at any depth (FR-011). */
-    async rename(userId: string, id: number, rawName: string): Promise<Category> {
+    async rename(userId: string, id: string, rawName: string): Promise<Category> {
         const name = plainName(rawName);
         try {
             const updated = await categoryRepository.rename(userId, id, name);
@@ -73,7 +73,7 @@ export const categoryService = {
         }
     },
 
-    async setPublicPreview(userId: string, id: number, value: boolean): Promise<void> {
+    async setPublicPreview(userId: string, id: string, value: boolean): Promise<void> {
         if (!(await categoryRepository.findById(userId, id)))
             throw new NotFoundError('Category not found.');
         await categoryRepository.setPublicPreview(userId, id, value);
@@ -84,7 +84,7 @@ export const categoryService = {
      *
      * @throws {BadRequestError} When the target lies inside the moved subtree.
      */
-    async move(userId: string, id: number, newParentId: number | null): Promise<Category> {
+    async move(userId: string, id: string, newParentId: string | null): Promise<Category> {
         try {
             const moved = await getPool().transaction((tx) =>
                 categoryRepository.move(userId, id, newParentId, tx),
@@ -107,7 +107,7 @@ export const categoryService = {
      *
      * @throws {ConflictError} When it has content and the mode is `block`.
      */
-    async remove(userId: string, id: number, onNonEmpty: 'block' | 'moveUp'): Promise<void> {
+    async remove(userId: string, id: string, onNonEmpty: 'block' | 'moveUp'): Promise<void> {
         const node = await categoryRepository.findById(userId, id);
         if (!node) throw new NotFoundError('Category not found.');
 
@@ -136,7 +136,7 @@ export const categoryService = {
      *
      * @throws {NotFoundError} When any id is not the user's (nothing is removed then).
      */
-    async removeTree(userId: string, ids: number[]): Promise<RemovedTree> {
+    async removeTree(userId: string, ids: string[]): Promise<RemovedTree> {
         const all = await categoryRepository.listAll(userId);
         const byId = new Map(all.map((c) => [c.id, c]));
         const asked = [...new Set(ids)];

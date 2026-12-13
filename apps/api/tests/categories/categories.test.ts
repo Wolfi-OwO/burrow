@@ -6,18 +6,18 @@ import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../
 after(closeServer);
 
 interface Node {
-    id: number;
+    id: string;
     name: string;
     depth: number;
     path: string;
-    parentId: number | null;
+    parentId: string | null;
     fileCount: number;
 }
 
-async function make(token: string, name: string, parentId: number | null = null): Promise<number> {
+async function make(token: string, name: string, parentId: string | null = null): Promise<string> {
     const reply = await api('POST', '/api/categories', { token, body: { name, parentId } });
     assert.equal(reply.status, 201, JSON.stringify(reply.json));
-    return reply.json.id as number;
+    return reply.json.id as string;
 }
 const tree = async (token: string): Promise<Node[]> =>
     (await api('GET', '/api/categories', { token })).json.categories as Node[];
@@ -221,11 +221,11 @@ describe('category tree', () => {
 });
 
 interface Setup {
-    furry: number;
-    sfw: number;
-    wolf: number;
-    nsfw: number;
-    nature: number;
+    furry: string;
+    sfw: string;
+    wolf: string;
+    nsfw: string;
+    nature: string;
     wolfFile: string;
     sfwFile: string;
     natureFile: string;
@@ -241,7 +241,7 @@ describe('deleting folders with everything below them', () => {
         const wolf = await make(token, 'WOLF', sfw);
         const nsfw = await make(token, 'NSFW', furry);
         const nature = await make(token, 'Nature');
-        const put = async (name: string, seed: number, category: number): Promise<string> => {
+        const put = async (name: string, seed: number, category: string): Promise<string> => {
             const id = (await upload(token, name, await png(seed))).json.file.id as string;
             await api('PATCH', `/api/files/${id}`, { token, body: { categoryId: category } });
             return id;
@@ -257,8 +257,8 @@ describe('deleting folders with everything below them', () => {
             natureFile: await put('n.png', 3, nature),
         };
     }
-    const where = async (token: string, id: string): Promise<number | null> =>
-        (await api('GET', `/api/files/${id}`, { token })).json.categoryId as number | null;
+    const where = async (token: string, id: string): Promise<string | null> =>
+        (await api('GET', `/api/files/${id}`, { token })).json.categoryId as string | null;
 
     it('removes the folder and all folders below it, and moves their files up to the parent', async () => {
         const { token } = await registerOwner();

@@ -53,8 +53,9 @@ export const searchUsers = asyncHandler(async (req, res) => {
 export const open = asyncHandler(async (req, res) => {
     const offset = Math.max(0, Number(req.query.offset) || 0);
     const folder =
-        typeof req.query.folder === 'string' && /^\d{1,12}$/.test(req.query.folder)
-            ? Number(req.query.folder)
+        typeof req.query.folder === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.query.folder)
+            ? req.query.folder
             : undefined;
     const { share, files, hasMore, folders, trail } = await shareService.open(
         req.params.token as string,

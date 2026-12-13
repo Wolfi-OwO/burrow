@@ -6,9 +6,9 @@ const COLUMNS = 'id, user_id, parent_id, name, path::text AS path, public_previe
 
 function toCategory(row: DatabaseRow): Category {
     return {
-        id: Number(row.id),
+        id: row.id as string,
         userId: row.user_id as string,
-        parentId: row.parent_id === null ? null : Number(row.parent_id),
+        parentId: row.parent_id === null ? null : (row.parent_id as string),
         name: row.name as string,
         path: row.path as string,
         publicPreview: row.public_preview as boolean,
@@ -19,7 +19,7 @@ export const categoryRepository = {
     /** @returns One of the user's categories, or null. */
     async findById(
         userId: string,
-        id: number,
+        id: string,
         db: Queryable = getPool(),
     ): Promise<Category | null> {
         const { rows } = await db.query(
@@ -40,7 +40,9 @@ export const categoryRepository = {
             `SELECT c.id, c.user_id, c.parent_id, c.name, c.path::text AS path, c.public_preview,
                     nlevel(c.path) - 1 AS depth,
                     (SELECT count(*)::int FROM files f WHERE f.category_id = c.id) AS file_count
-             FROM categories c WHERE c.user_id = $1 ORDER BY c.path`,
+             FROM categories c WHERE c.user_id = $1
+             ORDER BY (SELECT array_agg(a.created_at ORDER BY nlevel(a.path)) FROM categories a
+                       WHERE a.user_id = c.user_id AND a.path @> c.path), c.path`,
             [userId],
         );
         return rows.map((row) => ({
@@ -53,7 +55,7 @@ export const categoryRepository = {
     /** @returns The direct children of a node, or the top level when `parentId` is null. */
     async listChildren(
         userId: string,
-        parentId: number | null,
+        parentId: string | null,
         db: Queryable = getPool(),
     ): Promise<Category[]> {
         const { rows } = await db.query(
@@ -72,7 +74,7 @@ export const categoryRepository = {
      */
     async create(
         userId: string,
-        parentId: number | null,
+        parentId: string | null,
         name: string,
         publicPreview: boolean,
         db: Queryable = getPool(),
@@ -82,7 +84,7 @@ export const categoryRepository = {
              VALUES ($1, $2, $3, ''::ltree, $4) RETURNING id`,
             [userId, parentId, name, publicPreview],
         );
-        const id = Number((rows[0] as DatabaseRow).id);
+        const id = String((rows[0] as DatabaseRow).id);
         const updated = await db.query(
             `UPDATE categories c
              SET path = COALESCE((SELECT p.path FROM categories p WHERE p.id = c.parent_id), ''::ltree) || c.id::text::ltree
@@ -95,7 +97,7 @@ export const categoryRepository = {
     /** Renames a node (FR-011). The path never contains the name, so nothing else moves. */
     async rename(
         userId: string,
-        id: number,
+        id: string,
         name: string,
         db: Queryable = getPool(),
     ): Promise<Category | null> {
@@ -109,7 +111,7 @@ export const categoryRepository = {
     /** Toggles the flag the NSFW gate (FR-037) reads. */
     async setPublicPreview(
         userId: string,
-        id: number,
+        id: string,
         value: boolean,
         db: Queryable = getPool(),
     ): Promise<void> {
@@ -132,8 +134,8 @@ export const categoryRepository = {
      */
     async move(
         userId: string,
-        id: number,
-        newParentId: number | null,
+        id: string,
+        newParentId: string | null,
         db: Queryable = getPool(),
     ): Promise<Category | null> {
         const node = await this.findById(userId, id, db);
@@ -167,7 +169,7 @@ export const categoryRepository = {
     /** @returns How many files sit anywhere under a node (the node included). */
     async countFilesInSubtree(
         userId: string,
-        id: number,
+        id: string,
         db: Queryable = getPool(),
     ): Promise<number> {
         const { rows } = await db.query(
@@ -179,7 +181,7 @@ export const categoryRepository = {
     },
 
     /** @returns How many direct children a node has. */
-    async countChildren(userId: string, id: number, db: Queryable = getPool()): Promise<number> {
+    async countChildren(userId: string, id: string, db: Queryable = getPool()): Promise<number> {
         const { rows } = await db.query(
             'SELECT count(*)::int AS n FROM categories WHERE user_id = $1 AND parent_id = $2',
             [userId, id],
@@ -190,12 +192,12 @@ export const categoryRepository = {
     /** Re-files the files of a node into another category (or none). */
     async refileFiles(
         userId: string,
-        from: number,
-        to: number | null,
+        from: string,
+        to: string | null,
         db: Queryable = getPool(),
     ): Promise<void> {
         await db.query(
-            `UPDATE files SET category_id = $3, status = CASE WHEN $3::bigint IS NULL THEN 'unsorted' ELSE status END
+            `UPDATE files SET category_id = $3, status = CASE WHEN $3::uuid IS NULL THEN 'unsorted' ELSE status END
              WHERE user_id = $1 AND category_id = $2`,
             [userId, from, to],
         );
@@ -209,12 +211,12 @@ export const categoryRepository = {
      */
     async refileSubtree(
         userId: string,
-        top: number,
-        to: number | null,
+        top: string,
+        to: string | null,
         db: Queryable = getPool(),
     ): Promise<number> {
         const { rowCount } = await db.query(
-            `UPDATE files SET category_id = $3, status = CASE WHEN $3::bigint IS NULL THEN 'unsorted' ELSE status END
+            `UPDATE files SET category_id = $3, status = CASE WHEN $3::uuid IS NULL THEN 'unsorted' ELSE status END
              WHERE user_id = $1 AND category_id IN (
                  SELECT id FROM categories WHERE user_id = $1
                    AND path <@ (SELECT path FROM categories WHERE id = $2 AND user_id = $1))`,
@@ -226,20 +228,20 @@ export const categoryRepository = {
     /** The ids of a folder and everything below it, the deepest first: the order they can be deleted in. */
     async subtreeIdsDeepestFirst(
         userId: string,
-        top: number,
+        top: string,
         db: Queryable = getPool(),
-    ): Promise<number[]> {
+    ): Promise<string[]> {
         const { rows } = await db.query(
             `SELECT id FROM categories WHERE user_id = $1
                AND path <@ (SELECT path FROM categories WHERE id = $2 AND user_id = $1)
              ORDER BY nlevel(path) DESC, id`,
             [userId, top],
         );
-        return rows.map((r) => Number(r.id));
+        return rows.map((r) => r.id as string);
     },
 
     /** Deletes one node; its children and files must already have been moved away. */
-    async remove(userId: string, id: number, db: Queryable = getPool()): Promise<boolean> {
+    async remove(userId: string, id: string, db: Queryable = getPool()): Promise<boolean> {
         const { rowCount } = await db.query(
             'DELETE FROM categories WHERE id = $1 AND user_id = $2',
             [id, userId],

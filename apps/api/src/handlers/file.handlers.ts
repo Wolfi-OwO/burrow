@@ -20,7 +20,7 @@ const uid = (req: Request): string => (req.user as { sub: string }).sub;
 
 export const list = asyncHandler(async (req, res) => {
     const q = req.query as unknown as {
-        category?: number | 'unsorted';
+        category?: string;
         status?: FileListFilter['status'];
         type?: FileListFilter['type'];
         subtree: boolean;
@@ -44,7 +44,7 @@ export async function ingest(
     res: Response,
     userId: string,
     staged: { path: string; size: number; name: string; mime: string; modifiedAt?: Date | null },
-    categoryId: number | null,
+    categoryId: string | null,
 ): Promise<void> {
     if (categoryId !== null && !(await categoryRepository.findById(userId, categoryId))) {
         const safe = resolve(staged.path);
@@ -92,8 +92,11 @@ export async function ingest(
 }
 
 /** The optional `categoryId` field of an upload: file it straight into the folder the upload was started from. */
-export const folderOf = (raw: unknown): number | null =>
-    typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : null;
+export const folderOf = (raw: unknown): string | null =>
+    typeof raw === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)
+        ? raw
+        : null;
 
 /** FR-016/FR-017: one blob per content, an over-size upload never reaches the store. */
 /** The modified time the browser reports for the picked file (milliseconds since 1970), or null. */
@@ -153,12 +156,12 @@ export const thumbnail = asyncHandler(async (req, res) => {
 });
 
 export const moveMany = asyncHandler(async (req, res) => {
-    const { ids, categoryId } = req.body as { ids: string[]; categoryId: number | null };
+    const { ids, categoryId } = req.body as { ids: string[]; categoryId: string | null };
     res.json({ moved: await fileService.moveMany(uid(req), ids, categoryId) });
 });
 
 export const patch = asyncHandler(async (req, res) => {
-    const { name, categoryId } = req.body as { name?: string; categoryId?: number | null };
+    const { name, categoryId } = req.body as { name?: string; categoryId?: string | null };
     const id = req.params.id as string;
     if (name !== undefined) await fileService.rename(uid(req), id, name);
     if (categoryId !== undefined) await fileService.move(uid(req), id, categoryId);
@@ -174,7 +177,7 @@ export const search = asyncHandler(async (req, res) => {
     const { q, limit, category } = req.query as unknown as {
         q: string;
         limit: number;
-        category?: number;
+        category?: string;
     };
     // FR-022: the empty state is explicit, not a silently empty list.
     const files = await fileService.search(uid(req), q, limit, category);
@@ -186,8 +189,9 @@ export const typeCounts = asyncHandler(async (req, res) => {
     const category =
         raw === 'unsorted'
             ? 'unsorted'
-            : raw !== undefined && /^\d{1,12}$/.test(raw)
-              ? Number(raw)
+            : raw !== undefined &&
+                /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)
+              ? raw
               : undefined;
     res.json({ counts: await fileRepository.typeCounts(uid(req), category) });
 });

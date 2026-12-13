@@ -26,8 +26,8 @@ export const DRAG_FILES = 'application/x-burrow-files';
 export const DRAG_CATEGORY = 'application/x-burrow-category';
 
 interface Props {
-    selected: number | 'unsorted' | null;
-    onSelect: (value: number | 'unsorted' | null) => void;
+    selected: string | 'unsorted' | null;
+    onSelect: (value: string | 'unsorted' | null) => void;
 }
 
 type Modal =
@@ -47,8 +47,8 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
         queryKey: ['tree'],
         queryFn: () => api<{ categories: CategoryNode[] }>('GET', '/api/categories'),
     });
-    const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
-    const [over, setOver] = useState<number | 'unsorted' | null>(null);
+    const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+    const [over, setOver] = useState<string | 'unsorted' | null>(null);
     const [modal, setModal] = useState<Modal | null>(null);
 
     const nodes = tree.data?.categories ?? [];
@@ -67,11 +67,11 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
 
     // Select mode: tick several folders (shift-click takes a range of the visible rows) and delete them together.
     const [selecting, setSelecting] = useState(false);
-    const [picked, setPicked] = useState<Set<number>>(new Set());
-    const [anchor, setAnchor] = useState<number | null>(null);
+    const [picked, setPicked] = useState<Set<string>>(new Set());
+    const [anchor, setAnchor] = useState<string | null>(null);
     /** The folders that go when `ids` are deleted: each with everything below it. */
     const impact = (
-        ids: Iterable<number>,
+        ids: Iterable<string>,
     ): { tops: CategoryNode[]; folders: number; files: number } => {
         const wanted = new Set(ids);
         const chosen = nodes.filter((n) => wanted.has(n.id));
@@ -120,13 +120,13 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
     const fail = (error: Error): void => toast.say(error.message);
 
     const create = useMutation({
-        mutationFn: (v: { name: string; parentId: number | null }) =>
+        mutationFn: (v: { name: string; parentId: string | null }) =>
             api('POST', '/api/categories', v),
         onSuccess: refresh,
         onError: fail,
     });
     const rename = useMutation({
-        mutationFn: (v: { id: number; name: string }) =>
+        mutationFn: (v: { id: string; name: string }) =>
             api('PATCH', `/api/categories/${String(v.id)}`, { name: v.name }),
         onSuccess: refresh,
         onError: fail,
@@ -143,7 +143,7 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
         onError: (e: Error) => toast.say(e.message),
     });
     const move = useMutation({
-        mutationFn: (v: { id: number; parentId: number | null }) =>
+        mutationFn: (v: { id: string; parentId: string | null }) =>
             api('POST', `/api/categories/${String(v.id)}/move`, { parentId: v.parentId }),
         onSuccess: refresh,
         onError: fail,
@@ -172,14 +172,18 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
         onError: fail,
     });
     const removeMany = useMutation({
-        mutationFn: (ids: number[]) =>
+        mutationFn: (ids: string[]) =>
             api<{ categories: number; files: number }>('POST', '/api/categories/delete', { ids }),
         onSuccess: (r, ids) => {
             refresh();
             setModal(null);
             stopSelecting();
             removed(r);
-            if (typeof selected === 'number' && impact(ids).tops.length > 0) {
+            if (
+                typeof selected === 'string' &&
+                selected !== 'unsorted' &&
+                impact(ids).tops.length > 0
+            ) {
                 const gone = new Set(impact(ids).tops.map((t) => t.path));
                 const current = nodes.find((n) => n.id === selected);
                 if (
@@ -192,7 +196,7 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
         onError: fail,
     });
     const refile = useMutation({
-        mutationFn: (v: { fileId: string; categoryId: number | null }) =>
+        mutationFn: (v: { fileId: string; categoryId: string | null }) =>
             api('PATCH', `/api/files/${v.fileId}`, { categoryId: v.categoryId }),
         onSuccess: () => {
             refresh();
@@ -202,7 +206,7 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
     });
 
     const refileMany = useMutation({
-        mutationFn: (v: { ids: string[]; categoryId: number | null }) =>
+        mutationFn: (v: { ids: string[]; categoryId: string | null }) =>
             api<{ moved: number }>('POST', '/api/files/move', v),
         onSuccess: (result) => {
             refresh();
@@ -214,7 +218,7 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
         onError: fail,
     });
 
-    const drop = (event: DragEvent, target: number | 'unsorted'): void => {
+    const drop = (event: DragEvent, target: string | 'unsorted'): void => {
         event.preventDefault();
         setOver(null);
         const many = event.dataTransfer.getData(DRAG_FILES);
@@ -236,9 +240,9 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
         const categoryId = event.dataTransfer.getData(DRAG_CATEGORY);
         if (fileId) refile.mutate({ fileId, categoryId: target === 'unsorted' ? null : target });
         else if (categoryId && target !== 'unsorted')
-            move.mutate({ id: Number(categoryId), parentId: target });
+            move.mutate({ id: categoryId, parentId: target });
     };
-    const dropProps = (target: number | 'unsorted') => ({
+    const dropProps = (target: string | 'unsorted') => ({
         onDragOver: (event: DragEvent) => {
             event.preventDefault();
             setOver(target);
@@ -542,7 +546,7 @@ function MoveDialog(props: {
     node: CategoryNode;
     nodes: CategoryNode[];
     onClose: () => void;
-    onMove: (parentId: number | null) => void;
+    onMove: (parentId: string | null) => void;
 }): ReactNode {
     const [target, setTarget] = useState<string>('');
     const options = props.nodes.filter(
@@ -567,10 +571,7 @@ function MoveDialog(props: {
                 <button className="btn ghost" onClick={props.onClose}>
                     Cancel
                 </button>
-                <button
-                    className="btn"
-                    onClick={() => props.onMove(target === '' ? null : Number(target))}
-                >
+                <button className="btn" onClick={() => props.onMove(target === '' ? null : target)}>
                     Move
                 </button>
             </div>

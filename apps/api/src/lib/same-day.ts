@@ -18,7 +18,7 @@ const VOTE_SIMILARITY = 0.93;
  * @param byFolder - How many of the person's filed pictures of that day sit in each folder.
  * @returns Votes to add to the examples the picture looks like, or none.
  */
-export function dayVotes(byFolder: { categoryId: number; count: number }[]): Neighbour[] {
+export function dayVotes(byFolder: { categoryId: string; count: number }[]): Neighbour[] {
     const total = byFolder.reduce((sum, f) => sum + f.count, 0);
     const top = [...byFolder].sort((a, b) => b.count - a.count)[0];
     if (!top || total < MIN_DAY || top.count / total < MIN_PURITY) return [];

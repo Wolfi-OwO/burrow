@@ -22,10 +22,10 @@ function toRecord(row: DatabaseRow): FileRecord {
         name: row.name as string,
         mime: row.mime as string,
         size: Number(row.size),
-        categoryId: row.category_id === null ? null : Number(row.category_id),
+        categoryId: row.category_id === null ? null : (row.category_id as string),
         status: row.status as FileStatus,
         suggestedCategoryId:
-            row.suggested_category_id === null ? null : Number(row.suggested_category_id),
+            row.suggested_category_id === null ? null : (row.suggested_category_id as string),
         confidence: row.confidence === null ? null : Number(row.confidence),
         nsfwScore: row.nsfw_score === null ? null : Number(row.nsfw_score),
         classifiedAt: row.classified_at as Date | null,
@@ -48,7 +48,7 @@ function toView(row: DatabaseRow): FileView {
 
 export interface FileListFilter {
     /** A category id, or `unsorted` for files in no category. Omitted → everything. */
-    category?: number | 'unsorted';
+    category?: string;
     status?: FileStatus;
     /** Only files of this kind (pictures, documents, archives ...). */
     type?: FileType;
@@ -75,7 +75,7 @@ async function recordExamples(
     db: Queryable,
     userId: string,
     ids: string[],
-    categoryId: number | null,
+    categoryId: string | null,
 ): Promise<void> {
     if (categoryId === null) {
         await db.query(
@@ -107,15 +107,15 @@ export const fileRepository = {
             mime: string;
             size: number;
             /** Filed into this folder by the same INSERT, so no reader ever sees the file unfiled in between. */
-            categoryId?: number | null;
+            categoryId?: string | null;
         },
         db: Queryable = getPool(),
     ): Promise<FileRecord> {
         const { rows } = await db.query(
             `INSERT INTO files (user_id, blob_sha256, name, mime, size, category_id, status, classified_at)
-             VALUES ($1, $2, $3, $4, $5, $6::bigint,
-                     CASE WHEN $6::bigint IS NULL THEN 'unsorted' ELSE 'sorted' END,
-                     CASE WHEN $6::bigint IS NULL THEN NULL ELSE now() END)
+             VALUES ($1, $2, $3, $4, $5, $6::uuid,
+                     CASE WHEN $6::uuid IS NULL THEN 'unsorted' ELSE 'sorted' END,
+                     CASE WHEN $6::uuid IS NULL THEN NULL ELSE now() END)
              RETURNING id, user_id, blob_sha256, name, mime, size, category_id, status, suggested_category_id,
                        confidence, nsfw_score, classified_at, created_at, latitude, longitude, place, place_score,
                        taken_at`,
@@ -160,7 +160,7 @@ export const fileRepository = {
         if (filter.type) where.push(typeCondition(filter.type));
         if (filter.category === 'unsorted') {
             where.push('f.category_id IS NULL');
-        } else if (typeof filter.category === 'number') {
+        } else if (typeof filter.category === 'string') {
             values.push(filter.category);
             const idx = String(values.length);
             where.push(
@@ -215,7 +215,7 @@ export const fileRepository = {
         userId: string,
         query: string,
         limit: number,
-        category?: number,
+        category?: string,
         db: Queryable = getPool(),
     ): Promise<FileView[]> {
         // With a folder: only files in it or in any folder below it (the same subtree rule as the file list).
@@ -225,7 +225,7 @@ export const fileRepository = {
              CROSS JOIN websearch_to_tsquery('simple', $2) AS q(query)
              LEFT JOIN categories c ON c.id = f.category_id
              WHERE f.user_id = $1 AND f.search @@ q.query
-               AND ($4::bigint IS NULL
+               AND ($4::uuid IS NULL
                     OR c.path <@ (SELECT path FROM categories WHERE id = $4 AND user_id = $1))
              ORDER BY rank DESC, f.created_at DESC LIMIT $3`,
             [userId, query, limit, category ?? null],
@@ -310,8 +310,8 @@ export const fileRepository = {
         id: string,
         result: {
             status: FileStatus;
-            categoryId: number | null;
-            suggestedCategoryId: number | null;
+            categoryId: string | null;
+            suggestedCategoryId: string | null;
             confidence: number | null;
             nsfwScore: number | null;
             embedding: number[] | null;
@@ -350,23 +350,23 @@ export const fileRepository = {
     async nearest(
         userId: string,
         vector: number[],
-        exceptCategory: number | null,
+        exceptCategory: string | null,
         limit: number,
         db: Queryable = getPool(),
-    ): Promise<{ id: string; name: string; categoryId: number | null; similarity: number }[]> {
+    ): Promise<{ id: string; name: string; categoryId: string | null; similarity: number }[]> {
         const { rows } = await db.query(
             `SELECT f.id, f.name, f.category_id, 1 - (f.embedding <=> $2::vector) AS similarity
              FROM files f
              WHERE f.user_id = $1 AND f.embedding IS NOT NULL
-               AND ($3::bigint IS NULL OR f.category_id IS NULL OR f.category_id <> $3::bigint)
+               AND ($3::uuid IS NULL OR f.category_id IS NULL OR f.category_id <> $3::uuid)
              ORDER BY f.embedding <=> $2::vector
              LIMIT $4`,
             [userId, `[${vector.join(',')}]`, exceptCategory, limit],
         );
         return rows.map((r: DatabaseRow) => ({
-            id: String(r.id),
+            id: r.id as string,
             name: String(r.name),
-            categoryId: r.category_id === null ? null : Number(r.category_id),
+            categoryId: r.category_id === null ? null : (r.category_id as string),
             similarity: Number(r.similarity),
         }));
     },
@@ -378,12 +378,12 @@ export const fileRepository = {
     async setCategoryMany(
         userId: string,
         ids: string[],
-        categoryId: number | null,
+        categoryId: string | null,
         db: Queryable = getPool(),
         options: { teach?: boolean } = {},
     ): Promise<number> {
         const { rowCount } = await db.query(
-            `UPDATE files SET category_id = $3, status = CASE WHEN $3::bigint IS NULL THEN 'unsorted' ELSE 'sorted' END,
+            `UPDATE files SET category_id = $3, status = CASE WHEN $3::uuid IS NULL THEN 'unsorted' ELSE 'sorted' END,
                     suggested_category_id = NULL, classified_at = COALESCE(classified_at, now()), unsorted_reason = NULL
              WHERE id = ANY($1::uuid[]) AND user_id = $2`,
             [ids, userId, categoryId],
@@ -396,12 +396,12 @@ export const fileRepository = {
     async setCategory(
         userId: string,
         id: string,
-        categoryId: number | null,
+        categoryId: string | null,
         db: Queryable = getPool(),
         options: { teach?: boolean } = {},
     ): Promise<boolean> {
         const { rowCount } = await db.query(
-            `UPDATE files SET category_id = $3, status = CASE WHEN $3::bigint IS NULL THEN 'unsorted' ELSE 'sorted' END,
+            `UPDATE files SET category_id = $3, status = CASE WHEN $3::uuid IS NULL THEN 'unsorted' ELSE 'sorted' END,
                     suggested_category_id = NULL, classified_at = COALESCE(classified_at, now()), unsorted_reason = NULL
              WHERE id = $1 AND user_id = $2`,
             [id, userId, categoryId],
@@ -417,7 +417,7 @@ export const fileRepository = {
      */
     async timelineBuckets(
         userId: string,
-        categoryId: number,
+        categoryId: string,
         granularity: 'day' | 'month' | 'year',
         subtree: boolean,
         db: Queryable = getPool(),
@@ -444,7 +444,7 @@ export const fileRepository = {
     /** The files of a folder by their date, newest first; the same date rule as the buckets. */
     async timelineFiles(
         userId: string,
-        categoryId: number,
+        categoryId: string,
         subtree: boolean,
         limit: number,
         offset: number,
@@ -470,7 +470,7 @@ export const fileRepository = {
      */
     async similarToFolder(
         userId: string,
-        categoryId: number,
+        categoryId: string,
         minSimilarity: number,
         limit: number,
         db: Queryable = getPool(),
@@ -502,7 +502,7 @@ export const fileRepository = {
     /** Names of the files that are in a folder, for describing it. */
     async namesIn(
         userId: string,
-        categoryId: number,
+        categoryId: string,
         limit: number,
         db: Queryable = getPool(),
     ): Promise<string[]> {
@@ -519,7 +519,7 @@ export const fileRepository = {
      *
      * @returns How many pictures became new examples.
      */
-    async teachFromFolder(userId: string, categoryId: number, limit = 2000): Promise<number> {
+    async teachFromFolder(userId: string, categoryId: string, limit = 2000): Promise<number> {
         const { rowCount } = await getPool().query(
             `INSERT INTO sorting_examples (file_id, user_id, category_id)
              SELECT f.id, f.user_id, f.category_id FROM files f
@@ -535,7 +535,7 @@ export const fileRepository = {
     async rejectCategory(
         userId: string,
         fileId: string,
-        categoryId: number,
+        categoryId: string,
         db: Queryable = getPool(),
     ): Promise<void> {
         await db.query(
@@ -555,7 +555,7 @@ export const fileRepository = {
         takenAt: Date,
         exceptId: string,
         db: Queryable = getPool(),
-    ): Promise<{ categoryId: number; count: number }[]> {
+    ): Promise<{ categoryId: string; count: number }[]> {
         const { rows } = await db.query(
             `SELECT category_id, count(*)::int AS n FROM files
              WHERE user_id = $1 AND id <> $2 AND category_id IS NOT NULL AND taken_at IS NOT NULL
@@ -564,7 +564,7 @@ export const fileRepository = {
              GROUP BY category_id`,
             [userId, exceptId, takenAt],
         );
-        return rows.map((r) => ({ categoryId: Number(r.category_id), count: Number(r.n) }));
+        return rows.map((r) => ({ categoryId: r.category_id as string, count: Number(r.n) }));
     },
 
     /** The pictures a folder was turned down for that look most like this one, nearest first. */
@@ -573,7 +573,7 @@ export const fileRepository = {
         embedding: number[],
         limit: number,
         db: Queryable = getPool(),
-    ): Promise<{ categoryId: number; similarity: number }[]> {
+    ): Promise<{ categoryId: string; similarity: number }[]> {
         const { rows } = await db.query(
             `SELECT r.category_id, 1 - (f.embedding <=> $2::vector) AS similarity
              FROM sorting_rejections r JOIN files f ON f.id = r.file_id
@@ -583,7 +583,7 @@ export const fileRepository = {
             [userId, `[${embedding.join(',')}]`, limit],
         );
         return rows.map((r) => ({
-            categoryId: Number(r.category_id),
+            categoryId: r.category_id as string,
             similarity: Number(r.similarity),
         }));
     },
@@ -597,7 +597,7 @@ export const fileRepository = {
         embedding: number[],
         limit: number,
         db: Queryable = getPool(),
-    ): Promise<{ categoryId: number; similarity: number }[]> {
+    ): Promise<{ categoryId: string; similarity: number }[]> {
         const { rows } = await db.query(
             `SELECT e.category_id, 1 - (f.embedding <=> $2::vector) AS similarity
              FROM sorting_examples e JOIN files f ON f.id = e.file_id
@@ -607,7 +607,7 @@ export const fileRepository = {
             [userId, `[${embedding.join(',')}]`, limit],
         );
         return rows.map((r) => ({
-            categoryId: Number(r.category_id),
+            categoryId: r.category_id as string,
             similarity: Number(r.similarity),
         }));
     },
@@ -628,7 +628,7 @@ export const fileRepository = {
     async isInSubtree(
         ownerId: string,
         fileId: string,
-        categoryId: number,
+        categoryId: string,
         db: Queryable = getPool(),
     ): Promise<boolean> {
         const { rowCount } = await db.query(
@@ -756,7 +756,7 @@ export const fileRepository = {
     async ratingMisfiles(
         userId: string,
         db: Queryable = getPool(),
-    ): Promise<{ id: string; toCategoryId: number; toExplicit: boolean }[]> {
+    ): Promise<{ id: string; toCategoryId: string; toExplicit: boolean }[]> {
         const { rows } = await db.query(
             `SELECT f.id, s.id AS to_id, (c.name ~* $2) AS from_explicit
              FROM files f JOIN categories c ON c.id = f.category_id
@@ -768,7 +768,7 @@ export const fileRepository = {
         );
         return rows.map((r) => ({
             id: r.id as string,
-            toCategoryId: Number(r.to_id),
+            toCategoryId: r.to_id as string,
             toExplicit: r.from_explicit !== true,
         }));
     },
@@ -778,7 +778,7 @@ export const fileRepository = {
      */
     async requeueCategory(
         userId: string,
-        categoryId: number,
+        categoryId: string,
         db: Queryable = getPool(),
     ): Promise<number> {
         const { rowCount } = await db.query(
@@ -854,7 +854,7 @@ export const fileRepository = {
      */
     async typeCounts(
         userId: string,
-        category?: number | 'unsorted',
+        category?: string,
         db: Queryable = getPool(),
     ): Promise<Record<string, number>> {
         const cols = FILE_TYPES.map(
@@ -864,7 +864,7 @@ export const fileRepository = {
         let scope = '';
         if (category === 'unsorted') {
             scope = ' AND f.category_id IS NULL';
-        } else if (typeof category === 'number') {
+        } else if (typeof category === 'string') {
             values.push(category);
             scope =
                 ' AND c.path <@ (SELECT path FROM categories WHERE id = $2 AND user_id = f.user_id)';

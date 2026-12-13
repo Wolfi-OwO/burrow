@@ -44,7 +44,7 @@ export const MAX_TREE_LINES = 120;
 
 /** What the model is told about the drive: every folder with its number of files, and the totals. */
 export interface DriveSummary {
-    counts: Map<number, number>;
+    counts: Map<string, number>;
     total: number;
     unsorted: number;
     /** Files the sorter was not sure about, waiting on the Review page. */
@@ -55,7 +55,7 @@ export interface DriveSummary {
 
 export function describeTree(
     categories: Category[],
-    hints: Map<number, string[]>,
+    hints: Map<string, string[]>,
     drive: DriveSummary,
 ): string {
     const seen = drive.places?.length
@@ -70,7 +70,11 @@ export function describeTree(
     const byId = new Map(categories.map((c) => [c.id, c]));
     const lines = categories.slice(0, MAX_TREE_LINES).map((c) => {
         const names: string[] = [];
-        for (let node: Category | undefined = c; node; node = byId.get(node.parentId ?? -1))
+        for (
+            let node: Category | undefined = c;
+            node;
+            node = node.parentId === null ? undefined : byId.get(node.parentId)
+        )
             names.unshift(node.name);
         const learned = hints.get(c.id);
         const files = drive.counts.get(c.id) ?? 0;
@@ -83,7 +87,7 @@ export function describeTree(
 
 export function systemPrompt(
     categories: Category[],
-    hints: Map<number, string[]>,
+    hints: Map<string, string[]>,
     drive: DriveSummary = { counts: new Map(), total: 0, unsorted: 0 },
 ): string {
     return [

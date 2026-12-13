@@ -6,7 +6,7 @@ const COLUMNS = 'id, user_id, provider, provider_user_id, email, email_verified'
 
 function toIdentity(row: DatabaseRow): UserIdentity {
     return {
-        id: row.id as number,
+        id: row.id as string,
         userId: row.user_id as string,
         provider: row.provider as Provider,
         providerUserId: row.provider_user_id as string,

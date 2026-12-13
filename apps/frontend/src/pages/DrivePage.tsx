@@ -35,6 +35,7 @@ import { GettingStarted } from '../components/GettingStarted.tsx';
 import { Spinner, ProtectedImage, useToast, CardSkeletons } from '../components/ui.tsx';
 import { CategorySelect } from '../components/CategorySelect.tsx';
 import { api, downloadExport, fetchBlob } from '../lib/api.ts';
+import { isId } from '../lib/ids.ts';
 import { formatBytes } from '../lib/format.ts';
 import { FILE_KINDS } from '../lib/types.ts';
 import type { CategoryNode, FileItem, Granularity } from '../lib/types.ts';
@@ -50,7 +51,7 @@ export function DrivePage(): ReactNode {
         onError: (e: Error) => toast.say(e.message),
     });
     const raw = params.get('c');
-    const category = raw === null ? undefined : raw === 'unsorted' ? 'unsorted' : Number(raw);
+    const category = raw === 'unsorted' ? 'unsorted' : isId(raw) ? raw : undefined;
     const kindParam = params.get('t');
     const kind = FILE_KINDS.some((k) => k.key === kindParam) ? kindParam : null;
     // Grid or date line for a folder: kept in the address so a reload or a shared link opens the same view.
@@ -195,7 +196,7 @@ export function DrivePage(): ReactNode {
     const [sharingDrive, setSharingDrive] = useState(false);
     const [importing, setImporting] = useState(false);
     const teach = useMutation({
-        mutationFn: (id: number) =>
+        mutationFn: (id: string) =>
             api<{ taught: number }>('POST', `/api/categories/${String(id)}/teach`),
         onSuccess: (r) =>
             toast.say(
@@ -217,7 +218,7 @@ export function DrivePage(): ReactNode {
         enabled: category === 'unsorted',
     });
     const moveSelection = useMutation({
-        mutationFn: (v: { ids: string[]; categoryId: number | null }) =>
+        mutationFn: (v: { ids: string[]; categoryId: string | null }) =>
             api<{ moved: number }>('POST', '/api/files/move', v),
         onSuccess: (result) => {
             for (const key of ['tree', 'files', 'sorting', 'types', 'review'])
@@ -247,7 +248,7 @@ export function DrivePage(): ReactNode {
         if (event.dataTransfer.files.length > 0)
             void upload(
                 [...event.dataTransfer.files],
-                typeof category === 'number' ? category : undefined,
+                typeof category === 'string' && category !== 'unsorted' ? category : undefined,
             );
     };
 
@@ -285,7 +286,7 @@ export function DrivePage(): ReactNode {
                     </div>
                 </div>
                 <div className="head-actions">
-                    {typeof category === 'number' ? (
+                    {typeof category === 'string' && category !== 'unsorted' ? (
                         <button
                             className="btn ghost"
                             title="What this folder takes in: file types, words, what the AI looks for"
@@ -295,7 +296,7 @@ export function DrivePage(): ReactNode {
                             Filters
                         </button>
                     ) : null}
-                    {typeof category === 'number' ? (
+                    {typeof category === 'string' && category !== 'unsorted' ? (
                         <button
                             className="btn ghost"
                             disabled={teach.isPending}
@@ -348,7 +349,7 @@ export function DrivePage(): ReactNode {
                             event.preventDefault();
                             if (query.trim())
                                 navigate(
-                                    `/search?q=${encodeURIComponent(query.trim())}${typeof category === 'number' ? `&c=${String(category)}` : ''}`,
+                                    `/search?q=${encodeURIComponent(query.trim())}${typeof category === 'string' && category !== 'unsorted' ? `&c=${String(category)}` : ''}`,
                                 );
                         }}
                     >
@@ -403,7 +404,7 @@ export function DrivePage(): ReactNode {
                 <UploadCloud size={22} aria-hidden="true" />
                 <strong>{over ? 'Let go to drop it in' : 'Drop files into the burrow'}</strong>
                 <span>
-                    {typeof category === 'number'
+                    {typeof category === 'string' && category !== 'unsorted'
                         ? `They will be filed in "${crumbs.at(-1) ?? ''}". `
                         : ''}
                     or click to choose. Zip files are unpacked. The AI sorts the rest into your
@@ -419,7 +420,9 @@ export function DrivePage(): ReactNode {
                     if (event.target.files)
                         void upload(
                             [...event.target.files],
-                            typeof category === 'number' ? category : undefined,
+                            typeof category === 'string' && category !== 'unsorted'
+                                ? category
+                                : undefined,
                         );
                     event.target.value = '';
                 }}
@@ -448,7 +451,7 @@ export function DrivePage(): ReactNode {
                     </button>
                 </div>
             ) : null}
-            {editingRules && typeof category === 'number' ? (
+            {editingRules && typeof category === 'string' && category !== 'unsorted' ? (
                 <CategoryRulesDialog
                     id={category}
                     name={crumbs.at(-1) ?? 'Folder'}
@@ -457,7 +460,9 @@ export function DrivePage(): ReactNode {
             ) : null}
             {importing ? (
                 <ImportLinkDialog
-                    {...(typeof category === 'number' ? { folder: category } : {})}
+                    {...(typeof category === 'string' && category !== 'unsorted'
+                        ? { folder: category }
+                        : {})}
                     onClose={() => setImporting(false)}
                 />
             ) : null}
@@ -470,7 +475,7 @@ export function DrivePage(): ReactNode {
             {category === undefined && tree.data ? (
                 <GettingStarted categories={tree.data.categories} />
             ) : null}
-            {typeof category === 'number' ? (
+            {typeof category === 'string' && category !== 'unsorted' ? (
                 <div className="view-bar">
                     <div className="segmented view-switch" role="radiogroup" aria-label="View">
                         <button
@@ -546,7 +551,7 @@ export function DrivePage(): ReactNode {
                         onClick={() =>
                             moveSelection.mutate({
                                 ids: [...picked],
-                                categoryId: Number(moveTarget),
+                                categoryId: moveTarget,
                             })
                         }
                     >
@@ -566,7 +571,7 @@ export function DrivePage(): ReactNode {
                     </span>
                 </div>
             ) : null}
-            {timelineOn && typeof category === 'number' ? (
+            {timelineOn && typeof category === 'string' && category !== 'unsorted' ? (
                 <TimelineView
                     category={category}
                     granularity={granularity}
@@ -682,7 +687,7 @@ function Details({
             void client.invalidateQueries({ queryKey: [key] });
     };
     const patch = useMutation({
-        mutationFn: (body: { name?: string; categoryId?: number | null }) =>
+        mutationFn: (body: { name?: string; categoryId?: string | null }) =>
             api('PATCH', `/api/files/${file.id}`, body),
         onSuccess: done,
         onError: (e: Error) => toast.say(e.message),
@@ -768,9 +773,7 @@ function Details({
                 <CategorySelect
                     id="file-cat"
                     value={file.categoryId === null ? '' : String(file.categoryId)}
-                    onChange={(value) =>
-                        patch.mutate({ categoryId: value === '' ? null : Number(value) })
-                    }
+                    onChange={(value) => patch.mutate({ categoryId: value === '' ? null : value })}
                     categories={categories}
                     emptyLabel="Unsorted"
                     width="100%"

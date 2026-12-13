@@ -72,7 +72,7 @@ describe('the date of a picture', () => {
     it('keeps the date when the file is moved to a folder or back', async () => {
         const { token } = await registerOwner();
         const folder = (await api('POST', '/api/categories', { token, body: { name: 'Trip' } }))
-            .json.id as number;
+            .json.id as string;
         const { file } = (await upload(token, '20221225_101500.png', await png(31))).json;
         const before = (await api('GET', `/api/files/${file.id as string}`, { token })).json;
         await api('POST', '/api/files/move', {

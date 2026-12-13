@@ -39,7 +39,7 @@ export const KIND_FOLDER_NAME: Record<FileType, string> = {
 export function folderForFile(
     file: { name: string; mime: string },
     categories: Category[],
-    rules: Map<number, CategoryRule> = new Map(),
+    rules: Map<string, CategoryRule> = new Map(),
 ): Category | null {
     return claimFolder(file, categories, rules);
 }

@@ -14,7 +14,7 @@ export interface Share {
     ownerId: string;
     token: string;
     fileId: string | null;
-    categoryId: number | null;
+    categoryId: string | null;
     /** True for a link to everything the owner has. */
     wholeDrive: boolean;
     access: ShareAccess;
@@ -41,7 +41,7 @@ function toShare(row: DatabaseRow): Share {
         ownerId: row.owner_id as string,
         token: row.token as string,
         fileId: row.file_id as string | null,
-        categoryId: row.category_id === null ? null : Number(row.category_id),
+        categoryId: row.category_id === null ? null : (row.category_id as string),
         wholeDrive: row.whole_drive as boolean,
         access: row.access as ShareAccess,
         expiresAt: row.expires_at as Date | null,
@@ -59,7 +59,7 @@ export const shareRepository = {
             ownerId: string;
             token: string;
             fileId: string | null;
-            categoryId: number | null;
+            categoryId: string | null;
             wholeDrive: boolean;
             access: ShareAccess;
             expiresAt: Date | null;

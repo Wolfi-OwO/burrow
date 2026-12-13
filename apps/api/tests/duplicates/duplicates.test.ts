@@ -60,7 +60,7 @@ describe('duplicates and ratings', () => {
         const { token } = await registerOwner();
         const cat = (
             await api('POST', '/api/categories', { token, body: { name: 'Pics', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const same = await png(7);
         const first = (await upload(token, 'a.png', same)).json.file.id as string;
         const second = (await upload(token, 'b.png', same)).json.file.id as string;
@@ -213,13 +213,13 @@ describe('duplicates and ratings', () => {
         const { token } = await registerOwner();
         const furry = (
             await api('POST', '/api/categories', { token, body: { name: 'Furry', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const sfw = (
             await api('POST', '/api/categories', { token, body: { name: 'SFW', parentId: furry } })
-        ).json.id as number;
+        ).json.id as string;
         const nsfw = (
             await api('POST', '/api/categories', { token, body: { name: 'NSFW', parentId: furry } })
-        ).json.id as number;
+        ).json.id as string;
         const wrong = (await upload(token, 'x.png', await png(50))).json.file.id as string;
         const right = (await upload(token, 'y.png', await png(51))).json.file.id as string;
         for (const [id, score] of [
@@ -240,7 +240,7 @@ describe('duplicates and ratings', () => {
         const { token } = await registerOwner();
         const cat = (
             await api('POST', '/api/categories', { token, body: { name: 'Pics', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const ids: string[] = [];
         for (let i = 0; i < 3; i++)
             ids.push(
@@ -267,7 +267,7 @@ describe('duplicates and ratings', () => {
         const { token } = await registerOwner();
         const cat = (
             await api('POST', '/api/categories', { token, body: { name: 'Pics', parentId: null } })
-        ).json.id as number;
+        ).json.id as string;
         const id = (await upload(token, 'a.png', await png(60))).json.file.id as string;
         await api('PATCH', `/api/files/${id}`, { token, body: { categoryId: cat } });
         const queued = await api('POST', '/api/sorting/resort', {

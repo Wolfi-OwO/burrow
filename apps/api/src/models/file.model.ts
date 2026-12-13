@@ -8,9 +8,9 @@ export interface FileRecord {
     name: string;
     mime: string;
     size: number;
-    categoryId: number | null;
+    categoryId: string | null;
     status: FileStatus;
-    suggestedCategoryId: number | null;
+    suggestedCategoryId: string | null;
     confidence: number | null;
     nsfwScore: number | null;
     classifiedAt: Date | null;

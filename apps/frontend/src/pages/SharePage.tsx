@@ -9,6 +9,7 @@ import { Lightbox } from '../components/Lightbox.tsx';
 import { Mark } from '../components/Masthead.tsx';
 import { ProtectedImage, Spinner } from '../components/ui.tsx';
 import { api, ApiError, fetchBlob } from '../lib/api.ts';
+import { isId } from '../lib/ids.ts';
 import { useAuth } from '../lib/auth.tsx';
 import { formatBytes } from '../lib/format.ts';
 import type { FileItem, Share, SharedFolder } from '../lib/types.ts';
@@ -18,7 +19,7 @@ export function SharePage(): ReactNode {
     const { token = '' } = useParams();
     const { user } = useAuth();
     const [params, setParams] = useSearchParams();
-    const folder = /^\d{1,12}$/.test(params.get('f') ?? '') ? (params.get('f') as string) : null;
+    const folder = isId(params.get('f')) ? (params.get('f') as string) : null;
     const [open, setOpen] = useState<FileItem | null>(null);
     const pages = useInfiniteQuery({
         queryKey: ['share', token, user?.id ?? 'guest', folder ?? 'root'],

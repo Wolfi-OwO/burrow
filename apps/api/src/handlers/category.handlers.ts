@@ -8,7 +8,7 @@ import type { Granularity } from '../services/category-rule-service.ts';
 import { categoryService } from '../services/category-service.ts';
 
 const uid = (req: Request): string => (req.user as { sub: string }).sub;
-const id = (req: Request): number => Number(req.params.id);
+const id = (req: Request): string => req.params.id as string;
 
 export const tree = asyncHandler(async (req, res) => {
     res.json({ categories: await categoryService.tree(uid(req)) });
@@ -17,7 +17,7 @@ export const tree = asyncHandler(async (req, res) => {
 export const create = asyncHandler(async (req, res) => {
     const { name, parentId, publicPreview } = req.body as {
         name: string;
-        parentId: number | null;
+        parentId: string | null;
         publicPreview: boolean;
     };
     res.status(201).json(await categoryService.create(uid(req), parentId, name, publicPreview));
@@ -32,7 +32,7 @@ export const patch = asyncHandler(async (req, res) => {
 });
 
 export const move = asyncHandler(async (req, res) => {
-    const { parentId } = req.body as { parentId: number | null };
+    const { parentId } = req.body as { parentId: string | null };
     await categoryService.move(uid(req), id(req), parentId);
     res.json({ categories: await categoryService.tree(uid(req)) });
 });
@@ -49,7 +49,7 @@ export const remove = asyncHandler(async (req, res) => {
 
 /** Several folders at once, each with everything below it. */
 export const removeMany = asyncHandler(async (req, res) => {
-    const { ids } = req.body as { ids: number[] };
+    const { ids } = req.body as { ids: string[] };
     res.json(await categoryService.removeTree(uid(req), ids));
 });
 

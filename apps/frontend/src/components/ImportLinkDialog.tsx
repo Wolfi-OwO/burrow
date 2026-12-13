@@ -9,7 +9,7 @@ export function ImportLinkDialog({
     folder,
     onClose,
 }: {
-    folder?: number;
+    folder?: string;
     onClose: () => void;
 }): ReactNode {
     const { importLink } = useUploads();

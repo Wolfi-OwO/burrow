@@ -62,7 +62,7 @@ describe('resuming an interrupted upload', () => {
                 token: owner.token,
                 body: { name: 'F', parentId: null },
             })
-        ).json.id as number;
+        ).json.id as string;
         const a = await start(owner.token);
         await piece(owner.token, a.json.id, 0, PIECE);
         for (const over of [

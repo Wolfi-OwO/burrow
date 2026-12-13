@@ -21,7 +21,7 @@ export interface ChatAction {
     status: 'done' | 'exists' | 'skipped' | 'pending' | 'declined';
     label: string;
     detail?: string;
-    categoryId?: number;
+    categoryId?: string;
     /** The pictures an add_matching card would move, kept so a yes moves exactly those. */
     fileIds?: string[];
     /** A file the assistant wrote into the drive: what the page needs to open it. */
@@ -30,7 +30,7 @@ export interface ChatAction {
 }
 
 export interface ChatMessage {
-    id: number;
+    id: string;
     role: 'user' | 'assistant';
     content: string;
     actions: ChatAction[];
@@ -39,7 +39,7 @@ export interface ChatMessage {
 
 function toMessage(row: DatabaseRow): ChatMessage {
     return {
-        id: Number(row.id),
+        id: row.id as string,
         role: row.role as 'user' | 'assistant',
         content: row.content as string,
         actions: row.actions as ChatAction[],
@@ -55,7 +55,7 @@ export const chatRepository = {
     async recent(userId: string, limit: number, db: Queryable = getPool()): Promise<ChatMessage[]> {
         const { rows } = await db.query(
             `SELECT id, role, content, actions, created_at FROM chat_messages
-              WHERE user_id = $1 ORDER BY id DESC LIMIT $2`,
+              WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2`,
             [userId, limit],
         );
         return rows.map(toMessage).reverse();
@@ -77,7 +77,7 @@ export const chatRepository = {
     },
 
     /** One of the person's own messages, or null. */
-    async find(userId: string, id: number, db: Queryable = getPool()): Promise<ChatMessage | null> {
+    async find(userId: string, id: string, db: Queryable = getPool()): Promise<ChatMessage | null> {
         const { rows } = await db.query(
             `SELECT id, role, content, actions, created_at FROM chat_messages
               WHERE id = $1 AND user_id = $2`,
@@ -88,7 +88,7 @@ export const chatRepository = {
 
     async setActions(
         userId: string,
-        id: number,
+        id: string,
         actions: ChatAction[],
         db: Queryable = getPool(),
     ): Promise<void> {
@@ -106,14 +106,14 @@ export const chatRepository = {
     async hintsByCategory(
         userId: string,
         db: Queryable = getPool(),
-    ): Promise<Map<number, string[]>> {
+    ): Promise<Map<string, string[]>> {
         const { rows } = await db.query(
-            'SELECT category_id, phrase FROM category_hints WHERE user_id = $1 ORDER BY id',
+            'SELECT category_id, phrase FROM category_hints WHERE user_id = $1 ORDER BY created_at, id',
             [userId],
         );
-        const byCategory = new Map<number, string[]>();
+        const byCategory = new Map<string, string[]>();
         for (const row of rows) {
-            const id = Number(row.category_id);
+            const id = row.category_id as string;
             byCategory.set(id, [...(byCategory.get(id) ?? []), row.phrase as string]);
         }
         return byCategory;
@@ -122,7 +122,7 @@ export const chatRepository = {
     /** @returns `added`, `exists` (same phrase already there) or `full` (the folder carries enough already). */
     async addHint(
         userId: string,
-        categoryId: number,
+        categoryId: string,
         phrase: string,
         db: Queryable = getPool(),
     ): Promise<'added' | 'exists' | 'full'> {

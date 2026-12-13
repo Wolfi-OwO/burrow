@@ -7,7 +7,7 @@ import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../
 async function setup(): Promise<{
     owner: string;
     guest: { token: string; id: string };
-    categoryId: number;
+    categoryId: string;
     inside: string;
     outside: string;
 }> {
@@ -18,7 +18,7 @@ async function setup(): Promise<{
             token: owner,
             body: { name: 'Trips', parentId: null },
         })
-    ).json.id as number;
+    ).json.id as string;
     const inside = (await upload(owner, 'in.png', await png(1))).json.file.id as string;
     const outside = (await upload(owner, 'out.png', await png(2))).json.file.id as string;
     await api('PATCH', `/api/files/${inside}`, { token: owner, body: { categoryId } });
@@ -62,12 +62,12 @@ describe('shares', () => {
                 token: owner,
                 body: { name: 'Alps', parentId: categoryId },
             })
-        ).json.id as number;
+        ).json.id as string;
         const deep = (await upload(owner, 'deep.png', await png(3))).json.file.id as string;
         await api('PATCH', `/api/files/${deep}`, { token: owner, body: { categoryId: sub } });
         const other = (
             await api('POST', '/api/categories', { token: owner, body: { name: 'Elsewhere' } })
-        ).json.id as number;
+        ).json.id as string;
         const made = await api('POST', '/api/shares', {
             token: owner,
             body: { categoryId, access: 'link', expiresInHours: null },
@@ -110,7 +110,7 @@ describe('shares', () => {
         assert.equal(here.json.counts.all, 1);
         const empty = (
             await api('POST', '/api/categories', { token: owner, body: { name: 'Empty' } })
-        ).json.id as number;
+        ).json.id as string;
         assert.equal(
             (await api('GET', `/api/files/types?category=${String(empty)}`, { token: owner })).json
                 .counts.all,

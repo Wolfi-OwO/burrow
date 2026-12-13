@@ -21,7 +21,7 @@ export const start = asyncHandler(async (req, res) => {
         name: string;
         size: number;
         mime?: string;
-        categoryId?: number;
+        categoryId?: string;
         fingerprint?: string;
     };
     if (categoryId !== undefined && !(await categoryRepository.findById(uid(req), categoryId)))

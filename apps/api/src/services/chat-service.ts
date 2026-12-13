@@ -33,7 +33,7 @@ export const chatService = {
     /** The person's yes or no to one waiting action of one message. @returns The action as it stands afterwards. */
     async resolveAction(
         userId: string,
-        messageId: number,
+        messageId: string,
         index: number,
         decision: 'confirm' | 'decline',
     ): Promise<ChatAction> {

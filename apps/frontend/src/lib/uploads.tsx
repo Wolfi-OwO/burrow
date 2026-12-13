@@ -29,9 +29,9 @@ const rateKey = (id: number, phase: 'up' | 'in' | 'un'): string => `${String(id)
 
 interface UploadsApi {
     uploads: UploadState[];
-    upload: (list: File[], folder?: number) => Promise<void>;
+    upload: (list: File[], folder?: string) => Promise<void>;
     /** Has the server download a link, so a slow uplink does not matter. */
-    importLink: (url: string, folder?: number) => Promise<void>;
+    importLink: (url: string, folder?: string) => Promise<void>;
     clearFinished: () => void;
 }
 const UploadsContext = createContext<UploadsApi>({
@@ -52,7 +52,7 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
     /** One file (or one zip) with a patient retry when the server says "slow down". */
     const sendOne = async (
         file: File,
-        folder: number | undefined,
+        folder: string | undefined,
         onProgress: (fraction: number) => void,
     ): Promise<{ file?: FileItem; duplicate: boolean; job?: string }> => {
         for (let attempt = 0; ; attempt++) {
@@ -149,7 +149,7 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
             }),
         );
     });
-    const upload = async (list: File[], folder?: number): Promise<void> => {
+    const upload = async (list: File[], folder?: string): Promise<void> => {
         const rows = list.map((file) => ({ id: Date.now() + Math.random(), file }));
         setUploads((u) => [
             ...rows
@@ -212,7 +212,7 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
         void client.invalidateQueries({ queryKey: ['sorting'] });
     };
 
-    const importLink = async (url: string, folder?: number): Promise<void> => {
+    const importLink = async (url: string, folder?: string): Promise<void> => {
         // The page picks the job id, so it is already listening when the first progress event arrives.
         const job = crypto.randomUUID();
         const id = Date.now() + Math.random();

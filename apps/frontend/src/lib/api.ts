@@ -356,7 +356,7 @@ const PIECE_TRIES = 4;
 export async function uploadChunked<T>(
     file: File,
     onProgress: (fraction: number) => void,
-    categoryId?: number,
+    categoryId?: string,
 ): Promise<T> {
     // Asking again for the same file (same name, size and last-modified time) returns the unfinished session and the
     // pieces that already arrived, so an interrupted upload continues instead of starting from zero.
