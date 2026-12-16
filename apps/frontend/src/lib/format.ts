@@ -43,12 +43,29 @@ export function ago(iso: string | null): string {
  * Phones and exports name files with a bare id, which as a caption is noise. An id-like name is replaced by the
  * AI's suggested name when there is one, otherwise by the kind and the day it arrived.
  */
-export function displayName(file: { name: string; mime: string; createdAt: string; suggestedName?: string | null }): string {
+export function displayName(file: {
+    name: string;
+    mime: string;
+    createdAt: string;
+    suggestedName?: string | null;
+}): string {
     const stem = file.name.replace(/\.[^.]+$/, '');
-    const idLike = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(stem) || /^[0-9a-f]{20,}$/i.test(stem);
+    const idLike =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(stem) ||
+        /^[0-9a-f]{20,}$/i.test(stem);
     if (!idLike) return file.name;
     if (file.suggestedName?.trim()) return file.suggestedName.trim();
-    const kind = file.mime.startsWith('image/') ? 'Picture' : file.mime.startsWith('video/') ? 'Video' : file.mime.startsWith('audio/') ? 'Audio' : 'File';
-    const day = new Date(file.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const kind = file.mime.startsWith('image/')
+        ? 'Picture'
+        : file.mime.startsWith('video/')
+          ? 'Video'
+          : file.mime.startsWith('audio/')
+            ? 'Audio'
+            : 'File';
+    const day = new Date(file.createdAt).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    });
     return `${kind} · ${day}`;
 }

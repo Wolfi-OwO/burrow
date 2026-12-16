@@ -44,7 +44,9 @@ import { EmptyFigure } from '../components/EmptyFigure.tsx';
 
 function fileCountLabel(loaded: number, total: number | undefined): string {
     const word = (n: number) => `${String(n)} file${n === 1 ? '' : 's'}`;
-    return total !== undefined && total > loaded ? `${String(loaded)} of ${word(total)}` : word(loaded);
+    return total !== undefined && total > loaded
+        ? `${String(loaded)} of ${word(total)}`
+        : word(loaded);
 }
 
 export function DrivePage(): ReactNode {
@@ -285,7 +287,12 @@ export function DrivePage(): ReactNode {
                             <span key={i}>{name} /</span>
                         ))}
                         <span>
-                            {files.data ? fileCountLabel(files.data.files.length, counts.data?.counts[kind ?? 'all']) : ''}
+                            {files.data
+                                ? fileCountLabel(
+                                      files.data.files.length,
+                                      counts.data?.counts[kind ?? 'all'],
+                                  )
+                                : ''}
                         </span>
                     </div>
                 </div>
@@ -332,29 +339,31 @@ export function DrivePage(): ReactNode {
                         </summary>
                         <div
                             className="more-list"
-                            onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}
+                            onClick={(event) =>
+                                event.currentTarget.closest('details')?.removeAttribute('open')
+                            }
                         >
-                    <button className="btn ghost" onClick={() => setImporting(true)}>
-                        <Link2 size={16} />
-                        Import from a link
-                    </button>
-                    {category === undefined ? (
-                        <button
-                            className="btn ghost"
-                            disabled={exportAll.isPending}
-                            title="Download every file as one zip, sorted into your folders, with the file list"
-                            onClick={() => exportAll.mutate()}
-                        >
-                            {exportAll.isPending ? <Spinner /> : <Download size={16} />}
-                            Export all
-                        </button>
-                    ) : null}
-                    {category === undefined ? (
-                        <button className="btn ghost" onClick={() => setSharingDrive(true)}>
-                            <Share2 size={16} />
-                            Share my drive
-                        </button>
-                    ) : null}
+                            <button className="btn ghost" onClick={() => setImporting(true)}>
+                                <Link2 size={16} />
+                                Import from a link
+                            </button>
+                            {category === undefined ? (
+                                <button
+                                    className="btn ghost"
+                                    disabled={exportAll.isPending}
+                                    title="Download every file as one zip, sorted into your folders, with the file list"
+                                    onClick={() => exportAll.mutate()}
+                                >
+                                    {exportAll.isPending ? <Spinner /> : <Download size={16} />}
+                                    Export all
+                                </button>
+                            ) : null}
+                            {category === undefined ? (
+                                <button className="btn ghost" onClick={() => setSharingDrive(true)}>
+                                    <Share2 size={16} />
+                                    Share my drive
+                                </button>
+                            ) : null}
                         </div>
                     </details>
                     <form
