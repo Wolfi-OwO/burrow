@@ -1,5 +1,5 @@
 import { startEventBus } from './lib/events.ts';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +31,8 @@ import { versionRouter } from './routes/version.routes.ts';
 import { startUploadSweep } from './lib/chunked-upload.ts';
 import { schedulerService } from './services/scheduler-service.ts';
 import { isKnownRoute } from './lib/known-routes.ts';
+import { PAGES } from './seo/pages.ts';
+import { renderIndex } from './seo/render.ts';
 
 /**
  * The one startup file: it configures the app at module scope and only listens when run directly, so a test
@@ -116,6 +118,13 @@ const frontendDist = join(dirname(fileURLToPath(import.meta.url)), '..', 'public
 const API_PREFIXES = ['/api', '/health', '/livez', '/readyz', '/metrics'];
 if (existsSync(frontendDist)) {
     app.use(express.static(frontendDist, staticCache(frontendDist)));
+    // Read once: index.html only changes with a deploy, and a failed read falls back to sending the file untouched.
+    let indexTemplate: string | undefined;
+    try {
+        indexTemplate = readFileSync(join(frontendDist, 'index.html'), 'utf8');
+    } catch {
+        indexTemplate = undefined;
+    }
     // RFC 9116. express.static skips dot-directories, and a path with an extension never reaches the fallback below,
     // so this one file is served by hand.
     app.get('/.well-known/security.txt', (_req, res, next) => {
@@ -139,9 +148,17 @@ if (existsSync(frontendDist)) {
         }
         // Only the paths the app has a page for are a 200. A made-up address gets the same shell with a 404, so
         // crawlers drop it and the client renders its not-found page.
-        res.status(isKnownRoute(req.path) ? 200 : 404)
-            .set('Cache-Control', REVALIDATE)
-            .sendFile(join(frontendDist, 'index.html'));
+        const known = isKnownRoute(req.path);
+        res.status(known ? 200 : 404).set('Cache-Control', REVALIDATE);
+        // The drive, share links and sign-in step are not content. The client adds the same noindex and Caddy sends the
+        // header too, but the app is the one owner that knows which routes are public, so it says so on the first fetch.
+        const normalised = req.path.length > 1 ? req.path.replace(/\/+$/, '') : req.path;
+        if (known && PAGES[normalised] === undefined) res.set('X-Robots-Tag', 'noindex, nofollow');
+        if (indexTemplate === undefined) {
+            res.sendFile(join(frontendDist, 'index.html'));
+            return;
+        }
+        res.type('html').send(renderIndex(indexTemplate, req.path));
     });
 }
 
