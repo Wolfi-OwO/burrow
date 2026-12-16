@@ -49,7 +49,7 @@ svg.lucide {
     font-weight: 600;
 }
 .rail-title {
-    font: 600 0.6875rem/1 var(--font-body);
+    font: 600 0.8rem/1 var(--font-body);
     letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--muted);
@@ -170,7 +170,7 @@ svg.lucide {
     background: var(--accent);
 }
 .room .n {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: var(--muted);
 }
 .room.active .n {
@@ -211,7 +211,7 @@ svg.lucide {
     background: color-mix(in srgb, currentColor 11%, transparent);
     box-shadow: none;
     font-weight: 600;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
 }
 .chips .chip {
     background: var(--surface-2);
@@ -326,7 +326,7 @@ html[data-theme='dark'] .thumb::after {
 }
 .card .meta {
     font-family: var(--font-body);
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: var(--muted);
 }
 .panel {

@@ -4,7 +4,7 @@
     grid-row: span 2;
 }
 .acc {
-    font: 500 0.76rem/1 var(--font-mono);
+    font: 500 0.8rem/1 var(--font-mono);
     letter-spacing: 0.1em;
     color: var(--muted);
 }
@@ -82,7 +82,7 @@ html[data-theme='dark'] .thumb::after {
     white-space: nowrap;
 }
 .card .meta {
-    font: 400 0.75rem/1.2 var(--font-mono);
+    font: 400 0.8rem/1.2 var(--font-mono);
     color: var(--muted);
     display: flex;
     justify-content: space-between;
@@ -249,7 +249,7 @@ html[data-theme='dark'] .thumb::after {
 }
 .kicker {
     margin: 0 0 8px !important;
-    font: 500 0.76rem/1 var(--font-mono);
+    font: 500 0.8rem/1 var(--font-mono);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--accent) !important;

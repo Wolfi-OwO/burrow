@@ -115,6 +115,66 @@
     font-weight: 600;
 }
 .card .meta {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: var(--muted);
+}
+
+/* Import, export and share are occasional; one quiet menu keeps the header to a single row of choices. */
+.more-menu {
+    position: relative;
+}
+.more-menu > summary {
+    list-style: none;
+    cursor: pointer;
+}
+.more-menu > summary::-webkit-details-marker {
+    display: none;
+}
+.more-list {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+    display: grid;
+    gap: 2px;
+    min-width: 200px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+}
+.more-list .btn {
+    justify-content: flex-start;
+    width: 100%;
+}
+
+/* On a phone the explanation cannot fit beside the title; the title alone says what the strip does. */
+.hole strong {
+    white-space: nowrap;
+}
+@media (max-width: 640px) {
+    .hole span {
+        display: none;
+    }
+}
+
+/* A phone shows two files across; one 360px tile per row is mostly scrolling. */
+@media (max-width: 520px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 12px;
+    }
+    .head-actions {
+        justify-content: flex-start;
+    }
+    .head-actions .searchbar {
+        flex: 1 1 0;
+    }
+}
+/* The hint no longer fits beside the title below the width where the sidebar and file area share the row. */
+@media (max-width: 1100px) {
+    .hole span {
+        display: none;
+    }
 }

@@ -5,6 +5,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import {
     CalendarDays,
     Download,
+    Ellipsis,
     FileText,
     FolderInput,
     FolderOpen,
@@ -40,6 +41,13 @@ import { formatBytes } from '../lib/format.ts';
 import { FILE_KINDS } from '../lib/types.ts';
 import type { CategoryNode, FileItem, Granularity } from '../lib/types.ts';
 import { EmptyFigure } from '../components/EmptyFigure.tsx';
+
+function fileCountLabel(loaded: number, total: number | undefined): string {
+    const word = (n: number) => `${String(n)} file${n === 1 ? '' : 's'}`;
+    return total !== undefined && total > loaded
+        ? `${String(loaded)} of ${word(total)}`
+        : word(loaded);
+}
 
 export function DrivePage(): ReactNode {
     const [params, setParams] = useSearchParams();
@@ -280,7 +288,10 @@ export function DrivePage(): ReactNode {
                         ))}
                         <span>
                             {files.data
-                                ? `${String(files.data.files.length)} file${files.data.files.length === 1 ? '' : 's'}`
+                                ? fileCountLabel(
+                                      files.data.files.length,
+                                      counts.data?.counts[kind ?? 'all'],
+                                  )
                                 : ''}
                         </span>
                     </div>
@@ -321,27 +332,40 @@ export function DrivePage(): ReactNode {
                                   : 'Sort all now'}
                         </button>
                     ) : null}
-                    <button className="btn ghost" onClick={() => setImporting(true)}>
-                        <Link2 size={16} />
-                        Import from a link
-                    </button>
-                    {category === undefined ? (
-                        <button
-                            className="btn ghost"
-                            disabled={exportAll.isPending}
-                            title="Download every file as one zip, sorted into your folders, with the file list"
-                            onClick={() => exportAll.mutate()}
+                    <details className="more-menu">
+                        <summary className="btn ghost">
+                            <Ellipsis size={16} aria-hidden="true" />
+                            More
+                        </summary>
+                        <div
+                            className="more-list"
+                            onClick={(event) =>
+                                event.currentTarget.closest('details')?.removeAttribute('open')
+                            }
                         >
-                            {exportAll.isPending ? <Spinner /> : <Download size={16} />}
-                            Export all
-                        </button>
-                    ) : null}
-                    {category === undefined ? (
-                        <button className="btn ghost" onClick={() => setSharingDrive(true)}>
-                            <Share2 size={16} />
-                            Share my drive
-                        </button>
-                    ) : null}
+                            <button className="btn ghost" onClick={() => setImporting(true)}>
+                                <Link2 size={16} />
+                                Import from a link
+                            </button>
+                            {category === undefined ? (
+                                <button
+                                    className="btn ghost"
+                                    disabled={exportAll.isPending}
+                                    title="Download every file as one zip, sorted into your folders, with the file list"
+                                    onClick={() => exportAll.mutate()}
+                                >
+                                    {exportAll.isPending ? <Spinner /> : <Download size={16} />}
+                                    Export all
+                                </button>
+                            ) : null}
+                            {category === undefined ? (
+                                <button className="btn ghost" onClick={() => setSharingDrive(true)}>
+                                    <Share2 size={16} />
+                                    Share my drive
+                                </button>
+                            ) : null}
+                        </div>
+                    </details>
                     <form
                         className="searchbar"
                         role="search"
