@@ -12,7 +12,7 @@ describe('route heads', () => {
         const seen = new Set<string>();
         for (const [route, page] of Object.entries(PAGES)) {
             const html = renderIndex(SHELL, route);
-            assert.match(html, new RegExp(`<title>${page.title.replace(/[|]/g, '\\|')}</title>`));
+            assert.ok(html.includes(`<title>${page.title}</title>`), route);
             assert.ok(
                 html.includes(
                     `<link rel="canonical" href="https://burrow.woofi-developments.at${route}" />`,
