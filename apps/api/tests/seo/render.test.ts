@@ -8,6 +8,14 @@ import { renderIndex } from '../../src/seo/render.ts';
 const SHELL = readFileSync(new URL('../../../frontend/index.html', import.meta.url), 'utf8');
 
 describe('route heads', () => {
+    it('states the product and publisher as structured data on the home page only', () => {
+        const home = renderIndex(SHELL, '/');
+        const json = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(home)![1]!;
+        const types = (JSON.parse(json)['@graph'] as { '@type': string }[]).map((g) => g['@type']);
+        assert.deepEqual(types, ['WebSite', 'Organization', 'SoftwareApplication']);
+        assert.ok(!renderIndex(SHELL, '/privacy').includes('ld+json'));
+    });
+
     it('gives every public page its own title, description and canonical', () => {
         const seen = new Set<string>();
         for (const [route, page] of Object.entries(PAGES)) {

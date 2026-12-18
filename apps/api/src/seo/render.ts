@@ -10,6 +10,46 @@ const escape = (text: string): string =>
 const normalise = (pathname: string): string =>
     pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
 
+const REPO_URL = 'https://github.com/Wolfi-OwO/burrow';
+
+/** The product and its publisher, stated once on the home page so a search for the bare name can tell it apart. */
+function homeJsonLd(description: string): string {
+    const graph = [
+        {
+            '@type': 'WebSite',
+            '@id': `${ORIGIN}/#website`,
+            name: 'burrow',
+            url: `${ORIGIN}/`,
+            inLanguage: 'en',
+            publisher: { '@id': `${ORIGIN}/#publisher` },
+        },
+        {
+            '@type': 'Organization',
+            '@id': `${ORIGIN}/#publisher`,
+            name: 'Woofi Developments',
+            url: 'https://woofi-developments.at/',
+            sameAs: [REPO_URL],
+        },
+        {
+            '@type': 'SoftwareApplication',
+            name: 'burrow',
+            url: `${ORIGIN}/`,
+            applicationCategory: 'UtilitiesApplication',
+            operatingSystem: 'Any (runs in the browser)',
+            description,
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+            publisher: { '@id': `${ORIGIN}/#publisher` },
+            sameAs: [REPO_URL],
+        },
+    ];
+    // "<" is escaped so no text in the data can close the script element.
+    const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(
+        /</g,
+        '\\u003c',
+    );
+    return `<script type="application/ld+json">${json}</script>`;
+}
+
 /** Visually hidden: the real page replaces it as soon as the app mounts; a crawler reads it as the page text. */
 function snapshot(heading: string, intro: string): string {
     return `<div data-prerender style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"><h1>${escape(heading)}</h1><p>${escape(intro)}</p></div>`;
@@ -38,6 +78,7 @@ export function renderIndex(template: string, rawPath: string): string {
     html = setAttr(html, /(<meta\s+property="og:title"\s+content=")[^"]*(")/, title);
     html = setAttr(html, /(<meta\s+property="og:description"\s+content=")[^"]*(")/, description);
     html = setAttr(html, /(<meta\s+property="og:url"\s+content=")[^"]*(")/, url);
+    if (key === '/') html = html.replace('</head>', () => `${homeJsonLd(page.description)}</head>`);
     return html.replace(
         '<div id="root"></div>',
         () => `<div id="root">${snapshot(page.heading, page.intro)}</div>`,
