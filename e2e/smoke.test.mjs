@@ -92,9 +92,10 @@ describe('burrow smoke', { concurrency: false }, () => {
         const html = await page.text();
         assert.match(html, /<div id="root">/);
         // The CSP forbids inline scripts, so one in the shell would silently never run in production.
+        // A JSON-LD block is data the browser never executes, so it is not an inline script.
         assert.doesNotMatch(
             html,
-            /<script(?![^>]*\bsrc=)[^>]*>/,
+            /<script(?![^>]*\bsrc=)(?![^>]*ld\+json)[^>]*>/,
             'index.html must not contain an inline script',
         );
         const csp = page.headers.get('content-security-policy') ?? '';
