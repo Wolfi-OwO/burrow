@@ -1,0 +1,220 @@
+/* Vibrant pass: the same oat/clay/moss palette, lifted, with colour doing the wayfinding. Loaded last so it wins over the
+   older soft-look layers without rewriting them. One hue per feature group (see --hue-* in the tokens). */
+.mast {
+    background: color-mix(in srgb, var(--surface) 82%, var(--bg));
+    box-shadow:
+        inset 0 -1px 0 var(--line),
+        0 8px 24px -22px var(--accent);
+}
+.brand-name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.45rem;
+    letter-spacing: -0.04em;
+}
+
+/* Navigation: icon in a tinted well, the open page gets a filled pill in its own hue instead of an underline. */
+.tabs {
+    align-self: center;
+    gap: 4px;
+}
+.tabs a {
+    --hue: var(--accent);
+    align-self: center;
+    height: 40px;
+    gap: 9px;
+    padding: 0 12px 0 6px;
+    border-radius: 999px;
+    font-weight: 600;
+    transition:
+        background var(--dur) var(--ease),
+        color var(--dur) var(--ease);
+}
+.tabs a[data-tour='nav-drive'] {
+    --hue: var(--hue-drive);
+}
+.tabs a[data-tour='nav-review'] {
+    --hue: var(--hue-review);
+}
+.tabs a[data-tour='nav-assistant'] {
+    --hue: var(--hue-assistant);
+}
+.tabs a[data-tour='nav-duplicates'] {
+    --hue: var(--hue-duplicates);
+}
+.tabs a[data-tour='nav-shared'] {
+    --hue: var(--hue-shared);
+}
+.tabs a > svg {
+    flex: none;
+    box-sizing: content-box;
+    width: 17px;
+    height: 17px;
+    padding: 5px;
+    border-radius: 999px;
+    color: var(--hue);
+    background: color-mix(in srgb, var(--hue) 16%, transparent);
+    transition: transform var(--dur) var(--ease);
+}
+.tabs a:hover {
+    background: color-mix(in srgb, var(--hue) 9%, transparent);
+    color: var(--text);
+}
+.tabs a:hover > svg {
+    transform: scale(1.08);
+}
+.tabs a.active {
+    background: color-mix(in srgb, var(--hue) 14%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 35%, transparent);
+    color: var(--text);
+}
+.tabs a.active > svg {
+    background: var(--hue);
+    color: var(--surface);
+}
+.tabs a.active::after,
+.tabs a.active::before {
+    display: none;
+}
+
+/* Buttons: solid clay, a touch taller, with a warm lift. */
+.btn {
+    border-radius: 999px;
+    font-weight: 650;
+}
+.btn.primary,
+.btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: 0 6px 16px -8px var(--accent);
+}
+.btn.primary:hover,
+.btn-primary:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--accent-2));
+    transform: translateY(-1px);
+}
+
+/* Headings: a clear step up, display face, tighter. */
+h1 {
+    font-size: 2.6rem;
+}
+h2 {
+    font-size: 1.5rem;
+}
+main h1 {
+    font-weight: 800;
+}
+
+/* Cards and panels: bigger corners, a warm raise. */
+.card,
+.panel,
+.drop,
+.empty,
+.sorter-card {
+    border-radius: var(--r-l);
+}
+
+/* Sidebar: categories read as chips with a clay marker. */
+.tree a.active,
+.tree .active {
+    background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+    border-radius: var(--r-s);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tabs a,
+    .tabs a > svg,
+    .btn {
+        transition: none;
+    }
+    .tabs a:hover > svg,
+    .btn.primary:hover,
+    .btn-primary:hover {
+        transform: none;
+    }
+}
+
+/* Sign-in on a phone is the form and nothing else: the claim and the illustration only make people scroll past it. */
+.gate-brand {
+    display: none;
+}
+@media (max-width: 860px) {
+    .gate-art {
+        display: none;
+    }
+    .gate-split {
+        min-height: calc(100dvh - var(--footer-h));
+    }
+    .gate-pane {
+        min-height: inherit;
+        align-content: center;
+        padding-top: 72px;
+    }
+    .gate-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+    }
+}
+
+/* The tab bar is fixed over the bottom of the page on phones; without room reserved for it the footer links ended up under it. */
+
+/* Phone bottom: a floating, rounded tab bar with room around it, and a footer that is one quiet line above it. */
+@media (max-width: 880px) {
+    .tabs {
+        left: 10px;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        height: 62px;
+        padding: 0 4px;
+        border-radius: 22px;
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        box-shadow:
+            0 0 0 1px var(--line),
+            0 14px 32px -12px color-mix(in srgb, #7a3a10 45%, transparent);
+        backdrop-filter: blur(14px);
+    }
+    .tabs a,
+    .tabs a:not(.active) {
+        height: auto;
+        padding: 6px 2px;
+        border-radius: 16px;
+        gap: 3px;
+        font-size: 0.72rem;
+        font-weight: 650;
+    }
+    .tabs a.active {
+        box-shadow: none;
+        background: color-mix(in srgb, var(--hue) 15%, transparent);
+        color: var(--text);
+    }
+    .tabs a > svg {
+        padding: 4px;
+    }
+    body:has(.mast .tabs) {
+        padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+    .app-footer {
+        border-top: 0;
+        background: transparent;
+        padding-top: 8px;
+    }
+    .app-footer .footer-links {
+        justify-content: center;
+        gap: 14px;
+    }
+    .app-footer .footer-link,
+    .app-footer .footer-copy {
+        font-size: 0.75rem;
+        color: var(--muted);
+    }
+    .app-footer .footer-copy {
+        justify-content: center;
+        padding: 0 0 4px;
+    }
+    .app-footer .footer-build {
+        display: none;
+    }
+}
