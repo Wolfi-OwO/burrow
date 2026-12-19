@@ -1,0 +1,9 @@
+# Burrow
+
+> Burrow is a private, self-hosted file drive that sorts your files into folders automatically with a model that runs on your own server. Made by Woofi Developments, a one-person software studio in Villach, Austria.
+
+## Links
+- [Home](https://burrow.woofi-developments.at/): sign in or read the legal pages
+- [Case study](https://www.woofi-developments.at/case-studies/burrow): how the sorting works and the decisions behind it
+- Source: https://github.com/Wolfi-OwO/burrow
+- Author site: https://www.woofi-developments.at/
