@@ -77,6 +77,10 @@ export function GatePage(): ReactNode {
             <main id="main" className="gate-pane">
                 <ThemeToggle className="gate-theme" />
                 <div className="gate-card2">
+                    <div className="gate-brand">
+                        <Mark size={34} />
+                        <span className="brand-name">burrow</span>
+                    </div>
                     <div>
                         <h1>{mode === 'login' ? 'Welcome back' : 'Dig your first room'}</h1>
                         <p className="muted" style={{ marginTop: 6 }}>
