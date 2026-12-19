@@ -64,8 +64,8 @@ services:
     environment:
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
     networks: [vision-net]
-    # ADR-0004 measured ~1.07 GiB peak; a long sorting run (300+ files, three at once) was OOM-killed at 1.25 GiB, so 2.25 GiB. One worker, because a second process doubles it.
-    mem_limit: 2304m
+    # ADR-0004 measured ~1.07 GiB peak; a long sorting run (300+ files, three at once) was OOM-killed at 1.25 GiB, then at 2.25 GiB (2026-12-16: peaks of 2.5 GiB, 27 kills in a few hours, so the app showed the vision service as not answering), so 4 GiB. Memory drops back to about 1.5 GiB afterwards, it does not leak. One worker, because a second process doubles it.
+    mem_limit: 4096m
     cpu_shares: 256
     read_only: true
     tmpfs:

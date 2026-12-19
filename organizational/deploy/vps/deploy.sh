@@ -31,6 +31,12 @@ if [ "$CMD" = "status" ]; then
     exit 0
 fi
 
+
+# One deploy at a time on this VPS. Two stacks pulling images at once collide in containerd
+# ("rename ... ingest ... no such file or directory"), so a second deploy waits here, up to 20 minutes, instead of failing.
+exec 7>/run/lock/vps-deploy.lock
+flock -w 1200 7 || { echo "another deploy held the VPS lock for 20 minutes" >&2; exit 1; }
+
 API="" VISION="" VERSION="" REVISION=""
 if [[ "$CMD" =~ $RELEASE_RE ]]; then
     API="$CMD" VISION="$CMD" VERSION="$CMD" REVISION=""
