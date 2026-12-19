@@ -15,7 +15,7 @@
     --muted: #6a5a48;
     --line: #ecdfca;
     --line-strong: #8e7d68;
-    --accent: #c84a1a;
+    --accent: #b33e13;
     --accent-2: #f08a3c;
     --on-accent: #fffaf4;
     --live: #2e8f4b;
@@ -36,7 +36,7 @@
     --carved: color-mix(in srgb, var(--surface) 70%, var(--surface-2));
     --raise:
         0 1px 2px color-mix(in srgb, #7a3a10 10%, transparent),
-        0 6px 16px -10px color-mix(in srgb, #c84a1a 30%, transparent);
+        0 6px 16px -10px color-mix(in srgb, #b33e13 30%, transparent);
     --pop: 0 18px 44px -16px color-mix(in srgb, #7a3a10 38%, transparent), 0 0 0 1px var(--line);
     color-scheme: light;
 }
