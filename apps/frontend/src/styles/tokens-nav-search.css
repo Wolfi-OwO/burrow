@@ -20,12 +20,6 @@
     --on-accent: #fffaf4;
     --live: #2e8f4b;
     --danger: #cc3519;
-    /* One hue per feature group, used on nav icons and tinted icon wells: the colour does the wayfinding. */
-    --hue-drive: #c84a1a;
-    --hue-review: #c98a0a;
-    --hue-assistant: #1f8a78;
-    --hue-duplicates: #b8407a;
-    --hue-shared: #2f72c4;
     --footer-h: 0px;
     --mast-h: 64px;
     --r: 14px;
@@ -60,11 +54,6 @@ html[data-theme='dark'] {
     --on-accent: #2a1000;
     --live: #6fe090;
     --danger: #ff9a80;
-    --hue-drive: #ff8e5c;
-    --hue-review: #ffc15e;
-    --hue-assistant: #55d6bd;
-    --hue-duplicates: #ff8cbc;
-    --hue-shared: #7db7ff;
     --raise: 0 0 0 1px var(--line);
     --pop: 0 20px 48px -16px #000, 0 0 0 1px var(--line);
     color-scheme: dark;
