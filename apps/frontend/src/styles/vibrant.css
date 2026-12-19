@@ -2,15 +2,13 @@
    older soft-look layers without rewriting them. */
 .mast {
     background: color-mix(in srgb, var(--surface) 82%, var(--bg));
-    box-shadow:
-        inset 0 -1px 0 var(--line),
-        0 8px 24px -22px var(--accent);
+    box-shadow: inset 0 -1px 0 var(--line);
 }
 .brand-name {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: 700;
     font-size: 1.45rem;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.03em;
 }
 
 /* Navigation: plain icons from one set, one stroke. The open page is a quiet clay-tinted pill; no coloured boxes per item. */
@@ -23,7 +21,7 @@
     height: 40px;
     gap: 8px;
     padding: 0 14px;
-    border-radius: 999px;
+    border-radius: var(--r-s);
     font-weight: 600;
     transition:
         background var(--dur) var(--ease),
@@ -44,14 +42,13 @@
 
 /* Buttons: solid clay, a touch taller, with a warm lift. */
 .btn {
-    border-radius: 999px;
-    font-weight: 650;
+    border-radius: var(--r-s);
+    font-weight: 600;
 }
 .btn.primary,
 .btn-primary {
     background: var(--accent);
     color: var(--on-accent);
-    box-shadow: 0 6px 16px -8px var(--accent);
 }
 .btn.primary:hover,
 .btn-primary:hover {
@@ -67,7 +64,7 @@ h2 {
     font-size: 1.5rem;
 }
 main h1 {
-    font-weight: 800;
+    font-weight: 700;
 }
 
 /* Cards and panels: bigger corners, a warm raise. */
@@ -133,11 +130,10 @@ main h1 {
         height: 62px;
         padding: 0 4px;
         border-radius: 22px;
-        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        background: var(--surface);
         box-shadow:
             0 0 0 1px var(--line),
-            0 14px 32px -12px color-mix(in srgb, #7a3a10 45%, transparent);
-        backdrop-filter: blur(14px);
+            0 10px 24px -14px rgb(0 0 0 / 0.35);
     }
     .tabs a,
     .tabs a:not(.active) {
@@ -177,4 +173,20 @@ main h1 {
     .app-footer .footer-build {
         display: none;
     }
+}
+
+/* Labels in sentence case, and neutral depth on raised surfaces (the older layers tinted their shadows clay). */
+.rail-title,
+.section-h {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.8125rem;
+}
+:root {
+    --raise: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 16px -12px rgb(0 0 0 / 0.18);
+    --pop: 0 18px 44px -18px rgb(0 0 0 / 0.35), 0 0 0 1px var(--line);
+}
+html[data-theme='dark'] {
+    --raise: 0 0 0 1px var(--line);
+    --pop: 0 20px 48px -16px #000, 0 0 0 1px var(--line);
 }

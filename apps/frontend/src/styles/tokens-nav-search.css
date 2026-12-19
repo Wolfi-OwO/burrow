@@ -41,14 +41,14 @@
     color-scheme: light;
 }
 html[data-theme='dark'] {
-    --bg: #121a17;
+    --bg: #16171a;
     --carved: color-mix(in srgb, var(--surface-2) 62%, #2b2118);
-    --surface: #19231f;
-    --surface-2: #233029;
-    --text: #f3efe6;
-    --muted: #b0b5a8;
-    --line: #2a3832;
-    --line-strong: #7a867c;
+    --surface: #1e2024;
+    --surface-2: #282b30;
+    --text: #f1eee8;
+    --muted: #aeb0b4;
+    --line: #2e3136;
+    --line-strong: #787c82;
     --accent: #ff8e5c;
     --accent-2: #ffc15e;
     --on-accent: #2a1000;
