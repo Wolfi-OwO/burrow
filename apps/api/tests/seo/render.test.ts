@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { KNOWN_ROUTES } from '../../src/lib/known-routes.ts';
-import { PAGES } from '../../src/seo/pages.ts';
+import { PAGES, SEO_ALIASES } from '../../src/seo/pages.ts';
 import { renderIndex } from '../../src/seo/render.ts';
 
 const SHELL = readFileSync(new URL('../../../frontend/index.html', import.meta.url), 'utf8');
@@ -48,6 +48,19 @@ describe('route heads', () => {
         );
         assert.deepEqual([...listed].sort(), Object.keys(PAGES).sort());
         for (const route of Object.keys(PAGES)) assert.ok(KNOWN_ROUTES.has(route));
+    });
+
+    it('gives /login the front page head: it is where the root leads, so it must be indexable', () => {
+        for (const [alias, target] of Object.entries(SEO_ALIASES)) {
+            assert.ok(PAGES[target], `${alias} points at a page that exists`);
+            assert.ok(KNOWN_ROUTES.has(alias));
+        }
+        assert.equal(SEO_ALIASES['/login'], '/');
+        assert.ok(
+            renderIndex(SHELL, '/').includes(
+                'rel="canonical" href="https://burrow.woofi-developments.at/"',
+            ),
+        );
     });
 
     it('treats a trailing slash as the same page and leaves other paths alone', () => {

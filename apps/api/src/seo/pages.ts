@@ -12,6 +12,9 @@ export interface PageMeta {
     intro: string;
 }
 
+/** Routes that show another public page's content and take its metadata, canonical included. */
+export const SEO_ALIASES: Readonly<Record<string, string>> = { '/login': '/' };
+
 export const PAGES: Readonly<Record<string, PageMeta>> = {
     '/': {
         title: 'burrow: private file drive with automatic sorting',

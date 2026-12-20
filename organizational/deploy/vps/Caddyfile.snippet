@@ -17,7 +17,7 @@ burrow.woofi-developments.at {
     }
 
     # Only the sign-in page and the legal pages may be indexed; share links, the API and every signed-in view stay out.
-    @private not path / /demo /impressum /privacy /terms
+    @private not path / /login /demo /impressum /privacy /terms
     header @private X-Robots-Tag "noindex, nofollow"
 
     import access_log
