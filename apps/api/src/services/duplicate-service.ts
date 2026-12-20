@@ -10,6 +10,7 @@ import { getPool } from '../database/connection.ts';
 import { duplicateRepository } from '../repository/duplicate.repository.ts';
 import { fileRepository } from '../repository/file.repository.ts';
 import { fileService } from './file-service.ts';
+import sharp from 'sharp';
 
 export type DuplicateMode = 'exact' | 'similar';
 
@@ -120,6 +121,39 @@ async function runClean(userId: string, mode: DuplicateMode, total: number): Pro
     }
 }
 
+/** Side of the grey grid two pictures are reduced to before they are compared. */
+const GRID = 32;
+/**
+ * Mean difference per cell (0 to 255) up to which two reduced pictures count as the same picture. Measured: a
+ * resized or re-compressed copy scores 0.2 or less, a different digit in the same big type 6 to 8, a black square
+ * against a digit 32. 3 keeps every real copy and rejects all of those.
+ */
+export const SAME_SIGHT_MAX_DIFF = 3;
+
+async function grid(sha256: string): Promise<Buffer> {
+    const path = await blobStore.ensureLocal(sha256);
+    return sharp(path, { failOn: 'none' })
+        .rotate()
+        .resize(GRID, GRID, { fit: 'fill' })
+        .flatten({ background: '#000' })
+        .greyscale()
+        .raw()
+        .toBuffer();
+}
+
+/** True when two pictures look the same at 32x32: the embedding found them alike, this keeps only real copies. */
+export async function samePicture(shaA: string, shaB: string): Promise<boolean> {
+    try {
+        const [a, b] = await Promise.all([grid(shaA), grid(shaB)]);
+        let sum = 0;
+        for (let i = 0; i < a.length; i++) sum += Math.abs((a[i] as number) - (b[i] as number));
+        return sum / a.length <= SAME_SIGHT_MAX_DIFF;
+    } catch {
+        // A blob that cannot be read or decoded is never offered for deletion on the embedding's word alone.
+        return false;
+    }
+}
+
 export const duplicateService = {
     /**
      * One background step of the "same picture, other size" search: compares the next few files that were never
@@ -133,7 +167,12 @@ export const duplicateService = {
                 if (!(await duplicateRepository.tryLock(tx))) return 0;
                 const ids = await duplicateRepository.pending(limit, tx);
                 if (ids.length === 0) return 0;
-                await duplicateRepository.compare(ids, config.duplicateMaxDistance, tx);
+                await duplicateRepository.compare(
+                    ids,
+                    config.duplicateMaxDistance,
+                    samePicture,
+                    tx,
+                );
                 return { count: ids.length, owners: await duplicateRepository.ownersOf(ids, tx) };
             })
             .then((result) => {
