@@ -152,6 +152,11 @@ jobs:
     with:
       ref: ${{ needs.plan.outputs.tag }}
       image: burrow-api
+      title: Burrow
+      description: Private self-hosted file drive with vision-based auto-sorting into a category tree (API and web app)
+      version: ${{ needs.plan.outputs.tag }}
+      revision: ${{ needs.plan.outputs.sha }}
+      created: ${{ needs.plan.outputs.built }}
       tag: ${{ needs.plan.outputs.web_tag }}
       context: .
       file: apps/api/Dockerfile
@@ -172,6 +177,11 @@ jobs:
     with:
       ref: ${{ needs.plan.outputs.tag }}
       image: burrow-vision
+      title: Burrow Vision
+      description: Image classifier service of Burrow, the private file drive
+      version: ${{ needs.plan.outputs.tag }}
+      revision: ${{ needs.plan.outputs.sha }}
+      created: ${{ needs.plan.outputs.built }}
       tag: ${{ needs.plan.outputs.vision_tag }}
       context: apps/vision
       cache-scope: vision

@@ -31,6 +31,22 @@ on:
       build-args:
         type: string
         default: ''
+      title:
+        type: string
+        required: true
+      description:
+        type: string
+        required: true
+      version:
+        description: Release the image is built in
+        type: string
+        required: true
+      revision:
+        type: string
+        required: true
+      created:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -59,6 +75,18 @@ jobs:
           push: true
           tags: ghcr.io/wolfi-owo/${{ inputs.image }}:${{ inputs.tag }}
           build-args: ${{ inputs.build-args }}
+          labels: |
+            org.opencontainers.image.title=${{ inputs.title }}
+            org.opencontainers.image.description=${{ inputs.description }}
+            org.opencontainers.image.url=https://burrow.woofi-developments.at
+            org.opencontainers.image.documentation=https://github.com/Wolfi-OwO/burrow#readme
+            org.opencontainers.image.source=https://github.com/Wolfi-OwO/burrow
+            org.opencontainers.image.vendor=Woofi Developments
+            org.opencontainers.image.authors=Wolfi-OwO
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.version=${{ inputs.version }}
+            org.opencontainers.image.revision=${{ inputs.revision }}
+            org.opencontainers.image.created=${{ inputs.created }}
           # No provenance or SBOM attestations: they are extra untagged registry entries nobody reads.
           provenance: false
           sbom: false
