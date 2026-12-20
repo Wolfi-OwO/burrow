@@ -130,15 +130,22 @@ const GRID = 32;
  */
 export const SAME_SIGHT_MAX_DIFF = 3;
 
+/**
+ * The picture reduced to a grey grid, once on black and once on white. A transparent PNG with black digits turns
+ * into one all-black square when it is only flattened onto black, so every such picture looked like every other;
+ * on white the digits show, and the pair has to agree on both backgrounds.
+ */
 async function grid(sha256: string): Promise<Buffer> {
     const path = await blobStore.ensureLocal(sha256);
-    return sharp(path, { failOn: 'none' })
-        .rotate()
-        .resize(GRID, GRID, { fit: 'fill' })
-        .flatten({ background: '#000' })
-        .greyscale()
-        .raw()
-        .toBuffer();
+    const onto = (background: string) =>
+        sharp(path, { failOn: 'none' })
+            .rotate()
+            .resize(GRID, GRID, { fit: 'fill' })
+            .flatten({ background })
+            .greyscale()
+            .raw()
+            .toBuffer();
+    return Buffer.concat(await Promise.all([onto('#000'), onto('#fff')]));
 }
 
 /** True when two pictures look the same at 32x32: the embedding found them alike, this keeps only real copies. */
