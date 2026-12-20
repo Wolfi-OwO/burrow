@@ -31,7 +31,7 @@ import { versionRouter } from './routes/version.routes.ts';
 import { startUploadSweep } from './lib/chunked-upload.ts';
 import { schedulerService } from './services/scheduler-service.ts';
 import { isKnownRoute } from './lib/known-routes.ts';
-import { PAGES } from './seo/pages.ts';
+import { PAGES, SEO_ALIASES } from './seo/pages.ts';
 import { renderIndex } from './seo/render.ts';
 
 /**
@@ -153,12 +153,15 @@ if (existsSync(frontendDist)) {
         // The drive, share links and sign-in step are not content. The client adds the same noindex and Caddy sends the
         // header too, but the app is the one owner that knows which routes are public, so it says so on the first fetch.
         const normalised = req.path.length > 1 ? req.path.replace(/\/+$/, '') : req.path;
-        if (known && PAGES[normalised] === undefined) res.set('X-Robots-Tag', 'noindex, nofollow');
+        // The root redirects an anonymous visitor to /login, so a crawler that follows it lands there: /login is
+        // the front page under another address and is indexed (canonical "/"), not marked noindex.
+        const seoPath = SEO_ALIASES[normalised] ?? normalised;
+        if (known && PAGES[seoPath] === undefined) res.set('X-Robots-Tag', 'noindex, nofollow');
         if (indexTemplate === undefined) {
             res.sendFile(join(frontendDist, 'index.html'));
             return;
         }
-        res.type('html').send(renderIndex(indexTemplate, req.path));
+        res.type('html').send(renderIndex(indexTemplate, seoPath));
     });
 }
 
