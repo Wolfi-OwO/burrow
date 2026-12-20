@@ -9,6 +9,18 @@ import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../
 const vector = (head: number, tail = 0): string =>
     `[${Array.from({ length: 512 }, (_, i) => (i === 0 ? head : i === 1 ? tail : 0)).join(',')}]`;
 
+/** Grey pictures that look the same but differ in bytes (the size changes), as real copies in other sizes do. The
+ * similar-picture search checks the pixels too, so solid colours that differ would never be offered as copies. */
+async function plain(size: number): Promise<Blob> {
+    const sharp = (await import('sharp')).default;
+    const buffer = await sharp({
+        create: { width: 8 + size, height: 8 + size, channels: 3, background: '#808080' },
+    })
+        .png()
+        .toBuffer();
+    return new Blob([new Uint8Array(buffer)], { type: 'image/png' });
+}
+
 interface CleanStatusJson {
     running: boolean;
     total: number;
@@ -91,8 +103,7 @@ describe('duplicates and ratings', () => {
         const ids: string[] = [];
         for (let i = 0; i < 3; i++)
             ids.push(
-                (await upload(token, `p${String(i)}.png`, await png(30 + i))).json.file
-                    .id as string,
+                (await upload(token, `p${String(i)}.png`, await plain(i))).json.file.id as string,
             );
         const db = getPool();
         await db.query('UPDATE files SET embedding = $2::vector WHERE id = $1', [
@@ -155,7 +166,7 @@ describe('duplicates and ratings', () => {
 
     it("compares in batches, finds a new file's older copies from the new side, and never compares twice", async () => {
         const { token } = await registerOwner();
-        const old = (await upload(token, 'old.png', await png(60))).json.file.id as string;
+        const old = (await upload(token, 'old.png', await plain(1))).json.file.id as string;
         const db = getPool();
         await db.query('UPDATE files SET embedding = $2::vector WHERE id = $1', [
             old,
@@ -164,7 +175,7 @@ describe('duplicates and ratings', () => {
         assert.equal(await duplicateService.checkBatch(), 1, 'the first file is compared alone');
         assert.equal(await duplicateService.checkBatch(), 0, 'and not again');
 
-        const fresh = (await upload(token, 'new.png', await png(61))).json.file.id as string;
+        const fresh = (await upload(token, 'new.png', await plain(2))).json.file.id as string;
         await db.query('UPDATE files SET embedding = $2::vector WHERE id = $1', [
             fresh,
             vector(1, 0.005),
@@ -206,8 +217,7 @@ describe('duplicates and ratings', () => {
         const ids: string[] = [];
         for (let i = 0; i < 2; i++) {
             ids.push(
-                (await upload(token, `r${String(i)}.png`, await png(80 + i))).json.file
-                    .id as string,
+                (await upload(token, `r${String(i)}.png`, await plain(i))).json.file.id as string,
             );
             await db.query('UPDATE files SET embedding = $2::vector WHERE id = $1', [
                 ids[i],
