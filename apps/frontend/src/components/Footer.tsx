@@ -112,7 +112,7 @@ export function Footer(): ReactNode {
                         </Link>
                     </li>
                     <li>
-                        <a href={siblingUrl('', '/contact')} className="footer-link">
+                        <a href={siblingUrl('www.', '/contact')} className="footer-link">
                             Contact
                         </a>
                     </li>
