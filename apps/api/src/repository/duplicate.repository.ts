@@ -113,29 +113,48 @@ export const duplicateRepository = {
      * pair is found from whichever side is checked first, so a new file also finds its older copies. Each file's few
      * nearest neighbours only, so the cost stays linear in the drive.
      *
+     * The embedding only says "the same kind of picture": five different digits in big black type on a dark ground
+     * sat within 0.03 of each other and were offered as copies to delete. So every candidate pair goes through
+     * `sameSight` (a pixel comparison of the two blobs) before it is stored.
+     *
      * @returns How many new pairs were stored.
      */
-    async compare(ids: string[], maxDistance: number, db: Queryable = getPool()): Promise<number> {
+    async compare(
+        ids: string[],
+        maxDistance: number,
+        sameSight: (shaA: string, shaB: string) => Promise<boolean>,
+        db: Queryable = getPool(),
+    ): Promise<number> {
         // The index is shared by every account; with iterative scanning it keeps looking until it has the neighbours
         // that belong to this account, so a small drive next to big ones does not lose its matches.
         await db.query(`SELECT set_config('hnsw.iterative_scan', 'relaxed_order', true)`);
-        const { rowCount } = await db.query(
-            `INSERT INTO duplicate_pairs (a_id, b_id, user_id, distance)
-             SELECT least(a.id, n.id), greatest(a.id, n.id), a.user_id, min(n.d)
+        const { rows } = await db.query(
+            `SELECT least(a.id, n.id) AS a_id, greatest(a.id, n.id) AS b_id, a.user_id, min(n.d) AS distance,
+                    (array_agg(CASE WHEN a.id < n.id THEN a.blob_sha256 ELSE n.sha END))[1] AS sha_a,
+                    (array_agg(CASE WHEN a.id < n.id THEN n.sha ELSE a.blob_sha256 END))[1] AS sha_b
              FROM files a
              CROSS JOIN LATERAL (
-                 SELECT b.id, (b.embedding <=> a.embedding)::real AS d FROM files b
+                 SELECT b.id, b.blob_sha256 AS sha, (b.embedding <=> a.embedding)::real AS d FROM files b
                  WHERE b.user_id = a.user_id AND b.id <> a.id AND b.blob_sha256 <> a.blob_sha256
                    AND b.embedding IS NOT NULL
                  ORDER BY b.embedding <=> a.embedding LIMIT 6
              ) n
              WHERE a.id = ANY($1::uuid[]) AND a.embedding IS NOT NULL AND n.d < $2
-             GROUP BY least(a.id, n.id), greatest(a.id, n.id), a.user_id
-             ON CONFLICT DO NOTHING`,
+             GROUP BY least(a.id, n.id), greatest(a.id, n.id), a.user_id`,
             [ids, maxDistance],
         );
+        let stored = 0;
+        for (const row of rows) {
+            if (!(await sameSight(row.sha_a as string, row.sha_b as string))) continue;
+            const { rowCount } = await db.query(
+                `INSERT INTO duplicate_pairs (a_id, b_id, user_id, distance) VALUES ($1, $2, $3, $4)
+                 ON CONFLICT DO NOTHING`,
+                [row.a_id, row.b_id, row.user_id, row.distance],
+            );
+            stored += rowCount ?? 0;
+        }
         await db.query('UPDATE files SET dup_checked_at = now() WHERE id = ANY($1::uuid[])', [ids]);
-        return rowCount ?? 0;
+        return stored;
     },
 
     /** The stored pairs of one user under the current threshold. */
