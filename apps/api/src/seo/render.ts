@@ -27,7 +27,7 @@ function homeJsonLd(description: string): string {
             '@type': 'Organization',
             '@id': `${ORIGIN}/#publisher`,
             name: 'Woofi Developments',
-            url: 'https://woofi-developments.at/',
+            url: 'https://www.woofi-developments.at/',
             sameAs: [REPO_URL],
         },
         {
