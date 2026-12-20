@@ -45,7 +45,9 @@ describe('test mode', () => {
         assert.throws(() => validateConfig(), /TEST_MODE=true is not allowed in production/);
     });
 
-    it('does nothing while it is off: a refresh without a session is still refused', async () => {
-        assert.equal((await api('POST', '/api/auth/refresh', { headers: CSRF })).status, 401);
+    it('does nothing while it is off: a refresh without a session hands out no token', async () => {
+        const answer = await api('POST', '/api/auth/refresh', { headers: CSRF });
+        assert.equal(answer.status, 200);
+        assert.equal(answer.json.accessToken, null);
     });
 });

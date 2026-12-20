@@ -105,7 +105,9 @@ export function refreshSession(): Promise<boolean> {
     })
         .then(async (response) => {
             if (!response.ok) return false;
-            accessToken = ((await response.json()) as { accessToken: string }).accessToken;
+            const body = (await response.json()) as { accessToken: string | null };
+            if (!body.accessToken) return false;
+            accessToken = body.accessToken;
             return true;
         })
         .catch(() => false)
