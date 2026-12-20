@@ -164,6 +164,36 @@ describe('duplicates and ratings', () => {
         );
     });
 
+    it('does not offer transparent pictures with different black digits as copies', async () => {
+        const sharp = (await import('sharp')).default;
+        // Big black digits on a transparent ground (the screenshots that were still grouped in production): flattened onto black alone they are all one black square.
+        const digit = async (d: string, size = 300): Promise<Blob> => {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><text x="150" y="250" font-family="serif" font-weight="bold" font-size="320" text-anchor="middle" fill="#000">${d}</text></svg>`;
+            const buffer = await sharp(Buffer.from(svg)).resize(size, size).png().toBuffer();
+            return new Blob([new Uint8Array(buffer)], { type: 'image/png' });
+        };
+        const { token } = await registerOwner();
+        const four = (await upload(token, 'four.png', await digit('4'))).json.file.id as string;
+        const fourSmall = (await upload(token, 'four-small.png', await digit('4', 120))).json.file
+            .id as string;
+        const one = (await upload(token, 'one.png', await digit('1'))).json.file.id as string;
+        const five = (await upload(token, 'five.png', await digit('5'))).json.file.id as string;
+        const db = getPool();
+        for (const id of [four, fourSmall, one, five])
+            await db.query('UPDATE files SET embedding = $2::vector WHERE id = $1', [
+                id,
+                vector(1, 0.001),
+            ]);
+
+        await duplicateService.checkAll();
+        const found = await api('GET', '/api/duplicates?mode=similar', { token });
+        assert.equal(found.json.groups.length, 1, 'only the two sizes of the 4 belong together');
+        assert.deepEqual(
+            found.json.groups[0].files.map((f: { id: string }) => f.id).sort(),
+            [four, fourSmall].sort(),
+        );
+    });
+
     it("compares in batches, finds a new file's older copies from the new side, and never compares twice", async () => {
         const { token } = await registerOwner();
         const old = (await upload(token, 'old.png', await plain(1))).json.file.id as string;
