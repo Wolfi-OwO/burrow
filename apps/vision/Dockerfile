@@ -8,6 +8,20 @@ COPY scripts/export_models.py scripts/export_models.py
 RUN python scripts/export_models.py --out /export/models
 
 FROM public.ecr.aws/docker/library/python:3.11-slim AS runtime
+
+ARG APP_VERSION=dev
+ARG APP_REVISION=
+ARG APP_BUILD_DATE=
+ARG OCI_SOURCE="https://github.com/Wolfi-OwO/burrow"
+LABEL org.opencontainers.image.title="burrow-vision" \
+    org.opencontainers.image.description="Burrow vision service: image tagging and duplicate detection" \
+    org.opencontainers.image.vendor="Wolfi-OwO" \
+    org.opencontainers.image.source="${OCI_SOURCE}" \
+    org.opencontainers.image.url="${OCI_SOURCE}" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.version="${APP_VERSION}" \
+    org.opencontainers.image.revision="${APP_REVISION}" \
+    org.opencontainers.image.created="${APP_BUILD_DATE}"
 # OS packages and the packaging tools that ship in the base image are upgraded so the image scan only reports what the app itself adds.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
  && pip install --no-cache-dir --upgrade pip setuptools wheel \
