@@ -1,0 +1,95 @@
+name: Staging from main
+# GitLab-flow lineup: pull request -> merge to main -> CI (every check plus the `testing` environment) -> this workflow deploys
+# that exact commit to the persistent staging stack -> a release publishes it to production (release.yml, owner gate).
+# Runs only when CI finished green for a push to main, so staging never gets a commit that failed its tests.
+# The commit hash is the ID everywhere: image tag web-<12 hex>, version label main-<7 hex>, /api/info revision = full sha.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha: { description: 'Commit on main to deploy (default: the branch head)', required: false }
+
+permissions: { contents: read }
+
+concurrency:
+  group: staging-main
+  cancel-in-progress: false
+
+jobs:
+  decide:
+    name: Decide
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.d.outputs.sha }}
+      version: ${{ steps.d.outputs.version }}
+      web_tag: ${{ steps.d.outputs.web_tag }}
+      built: ${{ steps.d.outputs.built }}
+    steps:
+      - id: d
+        env:
+          SHA: ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "version=main-${SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "web_tag=web-${SHA::12}" >> "$GITHUB_OUTPUT"
+          echo "built=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+  web:
+    name: Web image
+    needs: decide
+    uses: ./.github/workflows/build-image.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      ref: ${{ needs.decide.outputs.sha }}
+      image: burrow-api
+      title: Burrow
+      description: Private self-hosted file drive with vision-based auto-sorting into a category tree (API and web app)
+      version: ${{ needs.decide.outputs.version }}
+      revision: ${{ needs.decide.outputs.sha }}
+      created: ${{ needs.decide.outputs.built }}
+      tag: ${{ needs.decide.outputs.web_tag }}
+      context: .
+      file: apps/api/Dockerfile
+      cache-scope: web
+      build-args: |
+        APP_VERSION=${{ needs.decide.outputs.version }}
+        APP_REVISION=${{ needs.decide.outputs.sha }}
+        APP_BUILD_DATE=${{ needs.decide.outputs.built }}
+
+  staging:
+    name: Staging
+    needs: [decide, web]
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Install the staging key and the pinned host key
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/staging_key)
+          printf '%s\n' "$HOSTS" >> ~/.ssh/known_hosts
+      - name: Deploy that commit and smoke-test it
+        env:
+          TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+          WEB_TAG: ${{ needs.decide.outputs.web_tag }}
+          VERSION: ${{ needs.decide.outputs.version }}
+          SHA: ${{ needs.decide.outputs.sha }}
+        run: ssh -i ~/.ssh/staging_key -o IdentitiesOnly=yes "$TARGET" "deploy api=$WEB_TAG version=$VERSION revision=$SHA"
+      - name: Check the public staging address reports this commit
+        env:
+          SHA: ${{ needs.decide.outputs.sha }}
+        run: |
+          for i in $(seq 1 15); do
+            body=$(curl -s https://staging.burrow.woofi-developments.at/api/info || true)
+            case "$body" in *"$SHA"*) echo "staging reports $SHA"; exit 0 ;; esac
+            sleep 4
+          done
+          echo "staging did not report $SHA (last: $body)" >&2; exit 1

@@ -286,7 +286,7 @@ html[data-theme='dark'] .hljs-name {
     border-radius: 4px;
     background: color-mix(in srgb, #000 55%, transparent);
     color: #fff;
-    font-size: 0.7rem;
+    font-size: 0.8rem;
 }
 .slide-stage {
     display: grid;

@@ -1,0 +1,192 @@
+/* Vibrant pass: the same oat/clay/moss palette, lifted, with colour doing the wayfinding. Loaded last so it wins over the
+   older soft-look layers without rewriting them. */
+.mast {
+    background: color-mix(in srgb, var(--surface) 82%, var(--bg));
+    box-shadow: inset 0 -1px 0 var(--line);
+}
+.brand-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.45rem;
+    letter-spacing: -0.03em;
+}
+
+/* Navigation: plain icons from one set, one stroke. The open page is a quiet clay-tinted pill; no coloured boxes per item. */
+.tabs {
+    align-self: center;
+    gap: 4px;
+}
+.tabs a {
+    align-self: center;
+    height: 40px;
+    gap: 8px;
+    padding: 0 14px;
+    border-radius: var(--r-s);
+    font-weight: 600;
+    transition:
+        background var(--dur) var(--ease),
+        color var(--dur) var(--ease);
+}
+.tabs a:hover {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    color: var(--text);
+}
+.tabs a.active {
+    background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+    color: var(--accent);
+}
+.tabs a.active::after,
+.tabs a.active::before {
+    display: none;
+}
+
+/* Buttons: solid clay, a touch taller, with a warm lift. */
+.btn {
+    border-radius: var(--r-s);
+    font-weight: 600;
+}
+.btn.primary,
+.btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+.btn.primary:hover,
+.btn-primary:hover {
+    background: color-mix(in srgb, var(--accent) 88%, var(--accent-2));
+    transform: translateY(-1px);
+}
+
+/* Headings: a clear step up, display face, tighter. */
+h1 {
+    font-size: 2.6rem;
+}
+h2 {
+    font-size: 1.5rem;
+}
+main h1 {
+    font-weight: 700;
+}
+
+/* Cards and panels: bigger corners, a warm raise. */
+.card,
+.panel,
+.drop,
+.empty,
+.sorter-card {
+    border-radius: var(--r-l);
+}
+
+/* Sidebar: categories read as chips with a clay marker. */
+.tree a.active,
+.tree .active {
+    background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+    border-radius: var(--r-s);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tabs a,
+    .btn {
+        transition: none;
+    }
+    .btn.primary:hover,
+    .btn-primary:hover {
+        transform: none;
+    }
+}
+
+/* Sign-in on a phone is the form and nothing else: the claim and the illustration only make people scroll past it. */
+.gate-brand {
+    display: none;
+}
+@media (max-width: 860px) {
+    .gate-art {
+        display: none;
+    }
+    .gate-split {
+        min-height: calc(100dvh - var(--footer-h));
+    }
+    .gate-pane {
+        min-height: inherit;
+        align-content: center;
+        padding-top: 72px;
+    }
+    .gate-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+    }
+}
+
+/* The tab bar is fixed over the bottom of the page on phones; without room reserved for it the footer links ended up under it. */
+
+/* Phone bottom: a floating, rounded tab bar with room around it, and a footer that is one quiet line above it. */
+@media (max-width: 880px) {
+    .tabs {
+        left: 10px;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        height: 62px;
+        padding: 0 4px;
+        border-radius: 22px;
+        background: var(--surface);
+        box-shadow:
+            0 0 0 1px var(--line),
+            0 10px 24px -14px rgb(0 0 0 / 0.35);
+    }
+    .tabs a,
+    .tabs a:not(.active) {
+        height: auto;
+        padding: 6px 2px;
+        border-radius: 16px;
+        gap: 3px;
+        font-size: 0.72rem;
+        font-weight: 650;
+    }
+    .tabs a.active {
+        box-shadow: none;
+        background: color-mix(in srgb, var(--accent) 13%, transparent);
+        color: var(--accent);
+    }
+    body:has(.mast .tabs) {
+        padding-bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+    .app-footer {
+        border-top: 0;
+        background: transparent;
+        padding-top: 8px;
+    }
+    .app-footer .footer-links {
+        justify-content: center;
+        gap: 14px;
+    }
+    .app-footer .footer-link,
+    .app-footer .footer-copy {
+        font-size: 0.75rem;
+        color: var(--muted);
+    }
+    .app-footer .footer-copy {
+        justify-content: center;
+        padding: 0 0 4px;
+    }
+    .app-footer .footer-build {
+        display: none;
+    }
+}
+
+/* Labels in sentence case, and neutral depth on raised surfaces (the older layers tinted their shadows clay). */
+.rail-title,
+.section-h {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.8125rem;
+}
+:root {
+    --raise: 0 1px 2px rgb(0 0 0 / 0.06), 0 6px 16px -12px rgb(0 0 0 / 0.18);
+    --pop: 0 18px 44px -18px rgb(0 0 0 / 0.35), 0 0 0 1px var(--line);
+}
+html[data-theme='dark'] {
+    --raise: 0 0 0 1px var(--line);
+    --pop: 0 20px 48px -16px #000, 0 0 0 1px var(--line);
+}

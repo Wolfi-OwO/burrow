@@ -10,6 +10,7 @@ Upload pictures, documents, spreadsheets, archives or whole folders; burrow sort
 [![CI](https://github.com/Wolfi-OwO/burrow/actions/workflows/ci.yml/badge.svg)](https://github.com/Wolfi-OwO/burrow/actions/workflows/ci.yml)
 [![Security](https://github.com/Wolfi-OwO/burrow/actions/workflows/security.yml/badge.svg)](https://github.com/Wolfi-OwO/burrow/actions/workflows/security.yml)
 [![Container scan (Trivy)](https://github.com/Wolfi-OwO/burrow/actions/workflows/container-scan.yml/badge.svg)](https://github.com/Wolfi-OwO/burrow/actions/workflows/container-scan.yml)
+[![Lint](https://github.com/Wolfi-OwO/burrow/actions/workflows/lint.yml/badge.svg)](https://github.com/Wolfi-OwO/burrow/actions/workflows/lint.yml)
 [![Release](https://img.shields.io/github/v/release/Wolfi-OwO/burrow?label=release&color=blue)](https://github.com/Wolfi-OwO/burrow/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![codecov](https://codecov.io/gh/Wolfi-OwO/burrow/graph/badge.svg)](https://codecov.io/gh/Wolfi-OwO/burrow)
@@ -18,6 +19,7 @@ Upload pictures, documents, spreadsheets, archives or whole folders; burrow sort
 [![Open issues](https://img.shields.io/github/issues/Wolfi-OwO/burrow)](https://github.com/Wolfi-OwO/burrow/issues)
 [![Contributors](https://img.shields.io/github/contributors/Wolfi-OwO/burrow)](https://github.com/Wolfi-OwO/burrow/graphs/contributors)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Last commit](https://img.shields.io/github/last-commit/Wolfi-OwO/burrow)](https://github.com/Wolfi-OwO/burrow/commits/main)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)

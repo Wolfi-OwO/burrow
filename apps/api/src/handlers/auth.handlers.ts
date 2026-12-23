@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 import type { Request, Response } from 'express';
 
-import { asyncHandler, ForbiddenError, UnauthorizedError } from '../lib/errors.ts';
+import { asyncHandler, ForbiddenError } from '../lib/errors.ts';
 import { config } from '../config/index.ts';
 import { clearRefreshCookie, readRefreshCookie, setRefreshCookie } from '../lib/refresh-cookie.ts';
 import { toAccount } from '../lib/account-view.ts';
@@ -53,7 +53,12 @@ export const refresh = asyncHandler(async (req, res) => {
         return;
     }
     const token = readRefreshCookie(req);
-    if (!token) throw new UnauthorizedError('No session.');
+    if (!token) {
+        // The page asks on every load, also for visitors who never signed in. A 401 here shows up as a red console
+        // error on the public pages (and costs Lighthouse best-practices points); "no session" is a normal answer.
+        res.status(200).json({ accessToken: null, user: null });
+        return;
+    }
     try {
         respond(res, await authService.refresh(token));
     } catch (error) {

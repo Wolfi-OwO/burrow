@@ -7,8 +7,10 @@ name: Release
 #   vision  apps/vision, the AI detector. Heavy, so it is replaced only when asked for: put [vision] in the release
 #           notes, or run this workflow by hand with "vision" ticked. Otherwise the vision image on the server stays.
 #
-# The deploy job sits behind the `production` environment, whose required reviewer is the owner: a release builds
-# straight away, then waits for one approval before anything touches the server. workflow_dispatch redeploys any
+# Order: notes (generated when the description is empty) -> plan -> images -> staging -> production. The `staging` job sits behind
+# its own reviewer gate, then boots the planned API image on a throwaway stack on the VPS (own tmpfs database, no hostname) and smoke-tests it;
+# the deploy job sits behind the `production` environment, whose required reviewer is the owner: a release builds
+# straight away, then waits for one approval before anything touches the live server. workflow_dispatch redeploys any
 # existing release tag, which is also the rollback path.
 
 on:
@@ -35,8 +37,105 @@ env:
   REGISTRY: ghcr.io/wolfi-owo
 
 jobs:
+  # The tag points at a commit whose package.json files still carry the old version. This job
+  # writes the released version into them, lands that commit on main through a pull request
+  # merged with the admin bypass (the ruleset allows it, the required checks re-run in `test`
+  # in the later jobs on the moved tag), and moves the tag onto it. Later jobs build from the moved tag.
+  # RELEASE_PLEASE_TOKEN is a personal token on purpose: pushes made with GITHUB_TOKEN start no
+  # workflows and would be authored by github-actions[bot].
+  sync-version:
+    name: Set version ${{ github.event.release.tag_name }}
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions: { contents: write, pull-requests: write }
+    steps:
+      - name: Validate the tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error title=Bad release tag::'$TAG' is not a vX.Y.Z tag. Delete this release and publish again with a tag like v1.28.0."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Write the version into every file that records it
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: node scripts/set-version.mjs "${TAG#v}"
+      - name: Land the bump on main and move the tag onto it
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+          ACTOR: ${{ github.event.release.author.login }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          # Network calls to GitHub fail now and then; three attempts with a short pause.
+          retry() { for n in 1 2 3; do "$@" && return 0; echo "attempt $n failed: $*" >&2; sleep $((n * 5)); done; return 1; }
+
+          if git diff --quiet; then
+            echo "Version files already say ${VERSION}, nothing to land."
+          else
+            EMAIL="$(retry gh api users/"$ACTOR" --jq '.email // empty' || true)"
+            [ -n "$EMAIL" ] || EMAIL="$(gh api user --jq '.id')+${ACTOR}@users.noreply.github.com"
+            git config user.name "$ACTOR"
+            git config user.email "$EMAIL"
+            BRANCH="release-${TAG}"
+            git switch -c "$BRANCH"
+            git add -A
+            git commit -m "set version to ${VERSION}"
+            retry git push -u origin "$BRANCH"
+            retry gh pr create --base main --head "$BRANCH" \
+              --title "Set version to ${VERSION}" \
+              --body "Sets every version file to ${VERSION}. Opened by the release of ${TAG}; the tag moves onto this commit once it lands."
+            retry gh pr merge "$BRANCH" --squash --admin --delete-branch
+          fi
+
+          retry git fetch origin main
+          SHA="$(git rev-parse origin/main)"
+          git tag -f "$TAG" "$SHA"
+          retry git push --force origin "refs/tags/${TAG}"
+          RID="$(retry gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq .id)"
+          retry gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${RID}" -f target_commitish="$SHA" --silent
+          echo "$TAG now points at $SHA, which says $VERSION."
+      - name: Check the moved tag and the files agree
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          git checkout --force "$TAG"
+          node scripts/check-version-sync.mjs
+
+  notes:
+    name: Release notes
+    needs: sync-version
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Generate notes when the description was left empty
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+          BODY: ${{ github.event.release.body }}
+        run: |
+          if [ -z "${BODY//[[:space:]]/}" ]; then
+            gh api -X POST "repos/${{ github.repository }}/releases/generate-notes" -f tag_name="$TAG" --jq .body > notes.md
+            gh release edit "$TAG" --repo "${{ github.repository }}" --notes-file notes.md
+          fi
+
   plan:
     name: Plan
+    needs: sync-version
+    # sync-version is skipped on a manual redeploy, which must still go through.
+    if: ${{ !cancelled() && (needs.sync-version.result == 'success' || needs.sync-version.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -132,6 +231,11 @@ jobs:
     with:
       ref: ${{ needs.plan.outputs.tag }}
       image: burrow-api
+      title: Burrow
+      description: Private self-hosted file drive with vision-based auto-sorting into a category tree (API and web app)
+      version: ${{ needs.plan.outputs.tag }}
+      revision: ${{ needs.plan.outputs.sha }}
+      created: ${{ needs.plan.outputs.built }}
       tag: ${{ needs.plan.outputs.web_tag }}
       context: .
       file: apps/api/Dockerfile
@@ -152,13 +256,40 @@ jobs:
     with:
       ref: ${{ needs.plan.outputs.tag }}
       image: burrow-vision
+      title: Burrow Vision
+      description: Image classifier service of Burrow, the private file drive
+      version: ${{ needs.plan.outputs.tag }}
+      revision: ${{ needs.plan.outputs.sha }}
+      created: ${{ needs.plan.outputs.built }}
       tag: ${{ needs.plan.outputs.vision_tag }}
       context: apps/vision
       cache-scope: vision
 
+  staging:
+    name: Staging
+    needs: [plan, web, vision]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Boot the planned image on a throwaway stack and smoke-test it
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          WEB_TAG: ${{ needs.plan.outputs.web_tag }}
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/staging_key)
+          ssh-keyscan -t ed25519 "$VPS_HOST" >> ~/.ssh/known_hosts
+          # The key on the box is bound to /opt/burrow-staging/deploy.sh; it never touches the live stack.
+          ssh -i ~/.ssh/staging_key -o IdentitiesOnly=yes "deploy@${VPS_HOST}" "deploy api=$WEB_TAG version=$TAG revision=$SHA"
+
   deploy:
     name: Deploy to the VPS
-    needs: [plan, web, vision]
+    needs: [plan, web, vision, staging]
     # The build jobs are skipped when nothing changed; only a failed or cancelled one stops the deploy.
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest

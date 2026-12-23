@@ -1,7 +1,7 @@
 import { Check, ShieldAlert } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 
-import { formatBytes } from '../lib/format.ts';
+import { displayName, formatBytes } from '../lib/format.ts';
 import type { FileItem } from '../lib/types.ts';
 import { DRAG_FILE, DRAG_FILES } from './Tree.tsx';
 import { TypeIcon } from './TypeIcon.tsx';
@@ -70,7 +70,7 @@ export function FileCard({
                     )}
                 </span>
                 <span className="fname" title={file.name}>
-                    {file.name}
+                    {displayName(file)}
                 </span>
                 <span className="meta">
                     <span>{formatBytes(file.size)}</span>

@@ -580,7 +580,7 @@
     padding: 4px 10px;
     border-radius: 6px;
     background: color-mix(in srgb, var(--bg) 88%, transparent);
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     opacity: 0;
     transition: opacity var(--dur) var(--ease);
 }
@@ -897,7 +897,7 @@ select.input {
     color: var(--bg);
 }
 .kinds .n {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     opacity: 0.7;
 }
 .kinds .kinds-action {

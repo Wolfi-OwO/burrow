@@ -1,30 +1,32 @@
-@import '@fontsource-variable/geist';
+@import '@fontsource-variable/figtree';
 @import '@fontsource-variable/geist-mono';
-@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/bricolage-grotesque';
 
 /* Soft Burrow: a warm, quiet room. Oat and clay by day, deep moss-charcoal by night, one dusty clay accent for what needs
    a decision. Surfaces are told apart by tone and a soft shadow, not by hard rules; corners are generous. Every colour is a
    token, light and dark swap them, so nothing hard-codes a hue. Hairlines stay at low contrast on purpose; controls that
    must be found (inputs, buttons) use --line-strong so they still clear 3:1. */
 :root {
-    --bg: #f6f3ee;
-    --surface: #fdfbf8;
-    --surface-2: #efebe4;
-    --text: #25211c;
-    --muted: #6a6358;
-    --line: #e6e0d6;
-    --line-strong: #8f877a;
-    --accent: #ad4f2b;
-    --on-accent: #fffaf5;
-    --live: #3f7a4b;
-    --danger: #b03a22;
+    /* Same hues as before (oat, clay, moss), lifted: more chroma, a lighter ground, so the page reads sunny, not dusty. */
+    --bg: #fbf5ea;
+    --surface: #fffdf8;
+    --surface-2: #f5e9d6;
+    --text: #2a1f16;
+    --muted: #6a5a48;
+    --line: #ecdfca;
+    --line-strong: #8e7d68;
+    --accent: #b33e13;
+    --accent-2: #f08a3c;
+    --on-accent: #fffaf4;
+    --live: #2e8f4b;
+    --danger: #cc3519;
     --footer-h: 0px;
-    --mast-h: 60px;
-    --r: 10px;
-    --r-s: 7px;
-    --r-l: 14px;
-    --font-display: 'Fraunces Variable', Georgia, serif;
-    --font-body: 'Geist Variable', system-ui, sans-serif;
+    --mast-h: 64px;
+    --r: 14px;
+    --r-s: 9px;
+    --r-l: 20px;
+    --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', system-ui, sans-serif;
+    --font-body: 'Figtree Variable', system-ui, sans-serif;
     --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
     /* One curve for every transition in the product, so the page settles as a single movement. */
     --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
@@ -32,23 +34,26 @@
     /* Soft depth instead of rules: raised things float a little, pressed things sink into a tinted well. */
     --inset: inset 0 0 0 1px var(--line);
     --carved: color-mix(in srgb, var(--surface) 70%, var(--surface-2));
-    --raise: 0 1px 2px color-mix(in srgb, #3a2c1c 8%, transparent);
-    --pop: 0 16px 40px -16px color-mix(in srgb, #3a2c1c 34%, transparent), 0 0 0 1px var(--line);
+    --raise:
+        0 1px 2px color-mix(in srgb, #7a3a10 10%, transparent),
+        0 6px 16px -10px color-mix(in srgb, #b33e13 30%, transparent);
+    --pop: 0 18px 44px -16px color-mix(in srgb, #7a3a10 38%, transparent), 0 0 0 1px var(--line);
     color-scheme: light;
 }
 html[data-theme='dark'] {
-    --bg: #15171a;
+    --bg: #16171a;
     --carved: color-mix(in srgb, var(--surface-2) 62%, #2b2118);
-    --surface: #1d2024;
-    --surface-2: #262a2f;
-    --text: #eceae4;
-    --muted: #a6a79f;
-    --line: #2c3035;
-    --line-strong: #72766f;
-    --accent: #e58b69;
-    --on-accent: #2a1409;
-    --live: #8fd09a;
-    --danger: #f19b84;
+    --surface: #1e2024;
+    --surface-2: #282b30;
+    --text: #f1eee8;
+    --muted: #aeb0b4;
+    --line: #2e3136;
+    --line-strong: #787c82;
+    --accent: #ff8e5c;
+    --accent-2: #ffc15e;
+    --on-accent: #2a1000;
+    --live: #6fe090;
+    --danger: #ff9a80;
     --raise: 0 0 0 1px var(--line);
     --pop: 0 20px 48px -16px #000, 0 0 0 1px var(--line);
     color-scheme: dark;
@@ -75,14 +80,11 @@ h1,
 h2,
 h3 {
     font-family: var(--font-display);
-    font-weight: 500;
-    line-height: 1.15;
+    font-weight: 700;
+    line-height: 1.08;
     margin: 0;
-    letter-spacing: -0.015em;
-    font-variation-settings:
-        'opsz' 72,
-        'SOFT' 100,
-        'WONK' 0;
+    letter-spacing: -0.025em;
+    font-variation-settings: 'wdth' 100;
 }
 h1 {
     font-size: 2.35rem;
@@ -246,7 +248,7 @@ textarea.input {
     border-radius: var(--r-s);
     background: transparent;
     box-shadow: inset 0 0 0 1px currentColor;
-    font: 500 0.76rem/1.5 var(--font-mono);
+    font: 500 0.8rem/1.5 var(--font-mono);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
@@ -326,7 +328,7 @@ textarea.input {
     color: var(--bg);
 }
 .tabs .count {
-    font: 600 0.76rem/1 var(--font-mono);
+    font: 600 0.8rem/1 var(--font-mono);
     padding: 3px 6px;
     border-radius: var(--r-s);
     background: var(--accent);
@@ -376,7 +378,7 @@ textarea.input {
     padding: 2px 6px;
     border-radius: var(--r-s);
     box-shadow: inset 0 0 0 1px var(--line);
-    font: 500 0.75rem/1.3 var(--font-mono);
+    font: 500 0.8rem/1.3 var(--font-mono);
     color: var(--muted);
     text-align: center;
 }
@@ -487,7 +489,7 @@ textarea.input {
     box-shadow: inset -1px 0 0 var(--line);
 }
 .rail-title {
-    font: 500 0.76rem/1 var(--font-mono);
+    font: 500 0.8rem/1 var(--font-mono);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--muted);
@@ -603,7 +605,7 @@ textarea.input {
     white-space: nowrap;
 }
 .room .n {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: var(--muted);
 }
 .room .acts {
