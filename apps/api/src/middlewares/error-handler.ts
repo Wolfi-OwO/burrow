@@ -64,7 +64,9 @@ export function errorHandler(
         const tooLarge = parserStatus === 413;
         res.status(tooLarge ? 413 : 400).json({
             error: tooLarge ? 'PayloadTooLargeError' : 'BadRequestError',
-            message: tooLarge ? 'The request body is too large.' : 'The request body could not be read.',
+            message: tooLarge
+                ? 'The request body is too large.'
+                : 'The request body could not be read.',
             statusCode: tooLarge ? 413 : 400,
             traceId: currentTraceId(),
         });
