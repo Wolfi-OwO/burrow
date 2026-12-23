@@ -39,6 +39,8 @@ deleted on request.
 
 The last column is the legal basis relied on for each row.
 
+**Cookies.** burrow sets exactly one cookie, `burrow_rt`, after you sign in. It holds the refresh token that keeps you signed in. It is HttpOnly (scripts cannot read it), SameSite=Strict, Secure in production, sent only to `/api/auth`, and expires after 30 days or when you sign out. It is strictly necessary for the sign-in to work, so no consent banner is shown (Art 6(1)(f) DSGVO, § 165 Abs 3 TKG 2021). burrow sets no analytics, advertising or tracking cookies and loads no third-party scripts or fonts.
+
 ## 4. Special-Category Data Risk (Art 9 DSGVO)
 
 The vision job classifies uploaded photos into a user-defined category tree, including an NSFW branch. Scoring photos of
