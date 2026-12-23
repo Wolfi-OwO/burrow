@@ -57,6 +57,20 @@ export function errorHandler(
         return;
     }
 
+    // body-parser (express.json) rejects an oversized or malformed body with an http-errors object. Pen test 2026-12-23:
+    // a 200 KB login body answered 500 instead of 413, which also fed the error log with client mistakes.
+    const parserStatus = (err as { status?: unknown; type?: unknown } | null)?.status;
+    if (typeof parserStatus === 'number' && parserStatus >= 400 && parserStatus < 500) {
+        const tooLarge = parserStatus === 413;
+        res.status(tooLarge ? 413 : 400).json({
+            error: tooLarge ? 'PayloadTooLargeError' : 'BadRequestError',
+            message: tooLarge ? 'The request body is too large.' : 'The request body could not be read.',
+            statusCode: tooLarge ? 413 : 400,
+            traceId: currentTraceId(),
+        });
+        return;
+    }
+
     const message = err instanceof Error ? err.message : 'Internal server error';
     // The client is told nothing in production (below) — so this is the only
     // record that the failure happened at all. pino-http logs the 500 status
