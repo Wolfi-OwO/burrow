@@ -21,7 +21,6 @@ export default tseslint.config(
             '**/node_modules/**',
             '**/.venv/**',
             '**/__pycache__/**',
-            'prototype/**',
             'apps/frontend/**',
         ],
     },
