@@ -6,6 +6,15 @@
 set -euo pipefail
 cd /opt/burrow-staging-live
 CMD="${SSH_ORIGINAL_COMMAND:-${*:-}}"
+
+# `stop` frees the RAM once production runs the release; `start` brings the same build back. Data volumes stay.
+case "$CMD" in
+    stop|start)
+        ids=$(docker ps -a -q --filter "label=com.docker.compose.project=burrow-staging-live")
+        [ -n "$ids" ] && docker "$CMD" $ids >/dev/null
+        echo "STAGING ${CMD^^} OK"
+        exit 0 ;;
+esac
 [[ "$CMD" == deploy\ * ]] || { echo "refusing: '${CMD}' is not a deploy command" >&2; exit 64; }
 API="" VERSION="" REVISION=""
 for part in ${CMD#deploy }; do
