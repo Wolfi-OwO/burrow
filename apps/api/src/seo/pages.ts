@@ -17,9 +17,9 @@ export const SEO_ALIASES: Readonly<Record<string, string>> = { '/login': '/' };
 
 export const PAGES: Readonly<Record<string, PageMeta>> = {
     '/': {
-        title: 'burrow: private file drive with automatic sorting',
+        title: 'burrow: Self-hosted File Drive That Sorts Your Files',
         description:
-            'Private self-hosted file drive that sorts your pictures and files into a category tree you define.',
+            'Open-source file drive for your own server. burrow sorts photos and files into folders you define, previews them in the browser and shares by link.',
         heading: 'burrow, a private file drive',
         intro: 'Your files, sorted while you sleep. Burrow files pictures into the folders you made, by what is in them, and keeps everything private on your own server.',
     },
