@@ -93,14 +93,6 @@
 a.btn {
     text-decoration: none;
 }
-.gate-card2 {
-    width: min(28rem, 100%);
-    display: grid;
-    gap: 16px;
-}
-.gate-card2 h1 {
-    font-size: 2rem;
-}
 .provider-row {
     display: flex;
     gap: 16px;
@@ -244,12 +236,6 @@ html[data-theme='dark'] .theme-toggle .moon {
 }
 html[data-theme='dark'] .theme-toggle .sun {
     display: block;
-}
-.gate-theme {
-    position: absolute;
-    top: 18px;
-    right: 18px;
-    z-index: 2;
 }
 .app-footer {
     position: relative;

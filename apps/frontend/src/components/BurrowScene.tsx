@@ -5,8 +5,8 @@ import { useMediaQuery } from '../lib/useMediaQuery.ts';
 import { TypeIcon } from './TypeIcon.tsx';
 
 /**
- * The sign-in page's picture: a cut through the burrow. Files come in at the top and tumble down to the room they
- * belong in, which is what the sorter does. One tunnel leads off to the right, into the form: that is your room.
+ * The sign-in page's picture: the form is the door of a burrow and the rooms lie either side of it. Files leave the
+ * door and travel down a tunnel into the room they belong in, which is what the sorter does.
  */
 
 export type RoomState = 'idle' | 'ready' | 'busy' | 'error';
@@ -17,54 +17,51 @@ interface Room {
     y: number;
     files: readonly string[];
     tunnel: string;
+    /** Which list of arrivals belongs here. */
+    kind: number;
 }
 
-interface Layout {
-    box: string;
-    ground: string;
-    mouth: { x: number; y: number };
-    rooms: readonly Room[];
-    home: string;
-    size: { rx: number; ry: number; icon: number };
-}
-
-const LAYOUT: Layout = {
-    box: '0 0 760 600',
-    ground: 'M-900 46H300C340 46 346 8 380 8S420 46 460 46H1700',
-    mouth: { x: 380, y: 30 },
-    size: { rx: 108, ry: 66, icon: 30 },
-    home: 'M380 30C380 150 402 250 440 300S600 322 900 322',
-    rooms: [
+/** Drawn 400 by 600; the inner edge, next to the form, is where every tunnel starts. */
+const SIDES: Record<'left' | 'right', readonly Room[]> = {
+    left: [
         {
             name: 'Cats',
-            x: 140,
-            y: 182,
+            x: 170,
+            y: 150,
+            kind: 0,
             files: ['luna.jpg', 'nap.heic', 'box.png'],
-            tunnel: 'M380 30C380 120 290 182 140 182',
-        },
-        {
-            name: 'Summer trip',
-            x: 612,
-            y: 176,
-            files: ['beach.jpg', 'route.gpx'],
-            tunnel: 'M380 30C380 116 470 176 612 176',
+            tunnel: 'M460 300C330 300 330 150 170 150',
         },
         {
             name: 'Invoices',
-            x: 170,
+            x: 200,
             y: 440,
+            kind: 2,
             files: ['power.pdf', 'rent.pdf', 'q3.xlsx'],
-            tunnel: 'M380 30C380 200 372 440 170 440',
+            tunnel: 'M460 300C340 300 350 440 200 440',
+        },
+    ],
+    right: [
+        {
+            name: 'Summer trip',
+            x: 230,
+            y: 164,
+            kind: 1,
+            files: ['beach.jpg', 'route.gpx'],
+            tunnel: 'M-60 300C70 300 70 164 230 164',
         },
         {
             name: 'Scans',
-            x: 486,
-            y: 484,
+            x: 200,
+            y: 452,
+            kind: 3,
             files: ['id.pdf', 'letter.pdf'],
-            tunnel: 'M380 30C380 210 392 356 486 484',
+            tunnel: 'M-60 300C60 300 50 452 200 452',
         },
     ],
 };
+const RADIUS = { rx: 108, ry: 70 };
+const ICON = 34;
 
 /** What can arrive in each room, in the order of the rooms: cats, the trip, invoices, scans. */
 const INCOMING: readonly (readonly string[])[] = [
@@ -163,79 +160,74 @@ interface Flight {
     duration: number;
 }
 
-export function BurrowScene({ state }: { state: RoomState }): ReactNode {
-    const layout = LAYOUT;
+export function BurrowScene({
+    side,
+    state,
+}: {
+    side: 'left' | 'right';
+    state: RoomState;
+}): ReactNode {
+    const rooms = SIDES[side];
     const [flights, setFlights] = useState<Flight[]>([]);
-    const [counts, setCounts] = useState(() => layout.rooms.map((room) => room.files.length));
+    const [counts, setCounts] = useState(() => rooms.map((room) => room.files.length));
     const still = useMediaQuery('(prefers-reduced-motion: reduce)');
     const next = useRef(0);
 
-    // Random room, file, speed and pause, so it never reads as a loop.
+    // Random room, file, speed and pause, so the two sides never fall into a shared beat.
     useEffect(() => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (still) return;
         let timer = 0;
-        let last = -1;
         const send = (): void => {
             if (!document.hidden) {
-                const open = [0, 1, 2, 3].filter((i) => i !== last);
-                const room = pickFrom(open);
-                last = room;
+                const room = Math.random() < 0.5 ? 0 : 1;
                 next.current += 1;
                 const flight = {
                     id: next.current,
                     room,
-                    file: pickFrom(INCOMING[room] ?? []),
-                    duration: 1600 + Math.random() * 1400,
+                    file: pickFrom(INCOMING[(SIDES[side][room] as Room).kind] ?? []),
+                    duration: 1800 + Math.random() * 1500,
                 };
-                setFlights((now) => [...now.slice(-3), flight]);
+                setFlights((now) => [...now.slice(-2), flight]);
             }
-            timer = window.setTimeout(send, 700 + Math.random() * 2200);
+            timer = window.setTimeout(send, 1300 + Math.random() * 2600);
         };
-        timer = window.setTimeout(send, 400);
+        timer = window.setTimeout(send, 300 + Math.random() * 900);
         return () => window.clearTimeout(timer);
-    }, []);
+    }, [side, still]);
 
     const landed = (flight: Flight): void => {
         setFlights((now) => now.filter((f) => f.id !== flight.id));
         setCounts((now) => now.map((n, i) => (i === flight.room ? n + 1 : n)));
     };
 
-    const { rx, ry, icon } = layout.size;
     return (
         <svg
-            className={`burrow-scene is-${state}`}
-            viewBox={layout.box}
-            preserveAspectRatio="xMaxYMin meet"
+            className={`burrow-scene is-${side} is-${state}`}
+            viewBox="0 0 400 600"
+            preserveAspectRatio={side === 'left' ? 'xMaxYMid meet' : 'xMinYMid meet'}
             role="img"
-            aria-label="A cut through a burrow: files travel down tunnels into the rooms where they belong"
+            aria-label={`Files travelling into the rooms ${rooms.map((r) => r.name).join(' and ')}`}
         >
-            <path className="ground" d={layout.ground} />
             <g className="tunnels">
-                {layout.rooms.map((room) => (
+                {rooms.map((room) => (
                     <path key={room.name} d={room.tunnel} />
                 ))}
-                <path d={layout.home} />
             </g>
-            <path className="home-light" d={layout.home} />
-            <ellipse
-                className="mouth"
-                cx={layout.mouth.x}
-                cy={layout.mouth.y}
-                rx={rx * 0.3}
-                ry={ry * 0.16}
-            />
-            {layout.rooms.map((room, i) => (
+            {rooms.map((room) => (
+                <path key={room.name} className="home-light" d={room.tunnel} />
+            ))}
+            {rooms.map((room, i) => (
                 <g key={room.name} className="chamber">
-                    <ellipse cx={room.x} cy={room.y} rx={rx} ry={ry} />
+                    <ellipse cx={room.x} cy={room.y} rx={RADIUS.rx} ry={RADIUS.ry} />
                     {room.files.map((file, k) => (
                         <g
                             key={file}
-                            transform={`translate(${String(room.x + (k - (room.files.length - 1) / 2) * icon * 1.45)} ${String(room.y - ry * 0.14)}) rotate(${String((k % 2 ? 1 : -1) * 5)})`}
+                            transform={`translate(${String(room.x + (k - (room.files.length - 1) / 2) * ICON * 1.45)} ${String(room.y - 10)}) rotate(${String((k % 2 ? 1 : -1) * 5)})`}
                         >
-                            <FileMark name={file} size={icon} />
+                            <FileMark name={file} size={ICON} />
                         </g>
                     ))}
-                    <text x={room.x} y={room.y + ry * 0.62}>
+                    <text x={room.x} y={room.y + RADIUS.ry * 0.64}>
                         {room.name} <tspan key={counts[i]}>{counts[i]}</tspan>
                     </text>
                 </g>
@@ -243,22 +235,13 @@ export function BurrowScene({ state }: { state: RoomState }): ReactNode {
             {flights.map((flight) => (
                 <Falling
                     key={flight.id}
-                    d={(layout.rooms[flight.room] as Room).tunnel}
+                    d={(rooms[flight.room] as Room).tunnel}
                     file={flight.file}
-                    size={icon}
+                    size={ICON}
                     duration={flight.duration}
                     done={() => landed(flight)}
                 />
             ))}
-            {state === 'busy' && !still ? (
-                <Falling
-                    d={layout.home}
-                    file="you.jpg"
-                    size={icon}
-                    duration={900}
-                    done={() => undefined}
-                />
-            ) : null}
         </svg>
     );
 }

@@ -258,7 +258,8 @@ textarea.input {
     color: var(--live);
 }
 .chip.warn {
-    color: var(--danger);
+    /* Mixed towards the text colour: the plain danger red is 4:1 on the chip's own tint. */
+    color: color-mix(in srgb, var(--danger) 80%, var(--text));
 }
 
 /* ---- shell: masthead on top, the category index on the left ---- */
