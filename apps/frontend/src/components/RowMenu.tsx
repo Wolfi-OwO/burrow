@@ -20,7 +20,7 @@ export function RowMenu({ label, children }: { label: string; children: ReactNod
                 className="tool"
                 aria-label={label}
                 title={label}
-                aria-haspopup="menu"
+                aria-haspopup="dialog"
                 aria-expanded={at !== null}
                 onClick={() => setAt(button.current?.getBoundingClientRect() ?? null)}
                 // Enter and Space on the button must not also open the folder underneath.
@@ -91,7 +91,7 @@ function Menu(props: {
             <div
                 ref={ref}
                 className={`row-menu${up ? ' up' : ''}`}
-                role="menu"
+                role="dialog"
                 aria-label={props.label}
                 style={{
                     left: Math.max(8, at.left),

@@ -612,10 +612,12 @@ select.input {
 }
 .dup-files {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    /* Never one to a row: on a 360px phone a single copy filled the whole screen. */
+    grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 6px)), 1fr));
     gap: 12px;
 }
 .dup-file {
+    min-width: 0;
     display: grid;
     align-content: start;
     gap: 6px;

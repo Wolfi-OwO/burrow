@@ -30,7 +30,7 @@ export function useExit<T extends HTMLElement>(away: string): RefObject<T | null
                         { opacity: [1, 0], transform: ['none', away] },
                         {
                             duration: LEAVE_MS,
-                            easing: 'cubic-bezier(0.4, 0, 1, 1)',
+                            easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
                             fill: 'forwards',
                         },
                     )

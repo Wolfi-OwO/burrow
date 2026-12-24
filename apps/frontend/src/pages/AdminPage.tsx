@@ -185,6 +185,7 @@ function UserRow(props: {
                         Storage (GB)
                     </span>
                     <input
+                        className="input"
                         inputMode="decimal"
                         value={quota}
                         placeholder={u.role === 'admin' ? 'no limit' : '5'}

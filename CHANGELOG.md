@@ -15,14 +15,6 @@ first release is cut.
 - The sidebar no longer marks "Everything" on pages that are not the drive.
 - The Delete button is readable in the dark look.
 - On a phone, the bar for ticked files sits at the bottom and no longer mentions a sidebar that is not there.
-
-### Changed
-
-- Dialogs, menus, the details panel and the picture viewer now open and close with a short movement, and the demo shows each picture travelling into its folder. Reduced-motion settings turn this off.
-- Removed the small labels above page titles; dates in file details are shorter.
-
-### Fixed
-
 - A photo upload could end the whole API process: the metadata reader left the file open, which Node 24 treats as a fatal error.
 - "All" in folder selection on a phone ticks only the folders on screen, so a bulk delete no longer reaches folders nobody saw.
 - The "More" menu opened off the left edge of a phone, and "Getting started" pointed to controls a phone does not show.
@@ -42,6 +34,8 @@ first release is cut.
 
 ### Changed
 
+- Dialogs, menus, the details panel and the picture viewer now open and close with a short movement, and the demo shows each picture travelling into its folder. Reduced-motion settings turn this off.
+- Removed the small labels above page titles; dates in file details are shorter.
 - The phone layout is new: categories open as a sheet from the bottom that drills level by level, the folder name in the heading opens it, subfolders sit on the page, and "More" is a sheet with one row per action.
 - Short entrances for thumbnails, toasts and the selection bar, switched off by reduced motion.
 - Folder ids, chat message ids, folder hints and login identities are UUIDs now, like files, shares and accounts. A counting id (31, 32, ...) told a stranger how many folders exist. Migration `0025_category_uuid_ids.sql` moves every reference over in one transaction and rebuilds the folder tree paths; chat cards that named a folder follow it. Addresses with the old number (`?c=31`) open the drive without a folder instead of an error. The folder list keeps its order by creation time, and a tie between two folders that both claim a file goes to the first name alphabetically instead of the lower id.
