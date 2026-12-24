@@ -37,7 +37,7 @@ export function GatePage(): ReactNode {
     });
 
     // The picture follows the form: your tunnel lights once there is something to send.
-    const compact = useMediaQuery('(max-width: 860px)');
+    const phone = useMediaQuery('(max-width: 860px), (max-height: 500px)');
     const sendable = username.length >= 3 && password.length >= (mode === 'register' ? 12 : 1);
     const room: RoomState = busy ? 'busy' : error ? 'error' : sendable ? 'ready' : 'idle';
 
@@ -223,9 +223,11 @@ export function GatePage(): ReactNode {
                         things into them.
                     </p>
                 </div>
-                <div className="gate-figure">
-                    <BurrowScene key={String(compact)} compact={compact} state={room} />
-                </div>
+                {phone ? null : (
+                    <div className="gate-figure">
+                        <BurrowScene state={room} />
+                    </div>
+                )}
             </aside>
         </div>
     );

@@ -1,4 +1,3 @@
-import { Pause, Play } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -29,7 +28,7 @@ interface Layout {
     size: { rx: number; ry: number; icon: number };
 }
 
-const WIDE: Layout = {
+const LAYOUT: Layout = {
     box: '0 0 760 600',
     ground: 'M-900 46H300C340 46 346 8 380 8S420 46 460 46H1700',
     mouth: { x: 380, y: 30 },
@@ -61,63 +60,21 @@ const WIDE: Layout = {
             name: 'Scans',
             x: 486,
             y: 484,
-            files: ['id.pdf', 'note.jpg'],
+            files: ['id.pdf', 'letter.pdf'],
             tunnel: 'M380 30C380 210 392 356 486 484',
         },
     ],
 };
 
-const COMPACT: Layout = {
-    box: '0 0 360 190',
-    ground: 'M-900 24H138C158 24 160 4 180 4S202 24 222 24H1300',
-    mouth: { x: 180, y: 16 },
-    size: { rx: 52, ry: 33, icon: 19 },
-    home: 'M180 16C180 90 180 130 180 240',
-    rooms: [
-        {
-            name: 'Cats',
-            x: 62,
-            y: 76,
-            files: ['luna.jpg', 'box.png'],
-            tunnel: 'M180 16C180 60 130 76 62 76',
-        },
-        {
-            name: 'Trips',
-            x: 298,
-            y: 76,
-            files: ['beach.jpg', 'route.gpx'],
-            tunnel: 'M180 16C180 60 230 76 298 76',
-        },
-        {
-            name: 'Invoices',
-            x: 92,
-            y: 146,
-            files: ['power.pdf', 'q3.xlsx'],
-            tunnel: 'M180 16C180 100 160 146 92 146',
-        },
-        {
-            name: 'Scans',
-            x: 268,
-            y: 146,
-            files: ['id.pdf'],
-            tunnel: 'M180 16C180 100 200 146 268 146',
-        },
-    ],
-};
-
-const INCOMING = [
-    'IMG_4210.jpg',
-    'ticket.pdf',
-    'budget.csv',
-    'kitten.heic',
-    'walk.gpx',
-    'letter.docx',
-    'clip.mp4',
+/** What can arrive in each room, in the order of the rooms: cats, the trip, invoices, scans. */
+const INCOMING: readonly (readonly string[])[] = [
+    ['kitten.heic', 'tabby.jpg', 'whiskers.png'],
+    ['beach_2.jpg', 'walk.gpx', 'surf.mp4'],
+    ['water.pdf', 'phone.pdf', 'budget.xlsx'],
+    ['passport.pdf', 'letter.pdf', 'contract.pdf'],
 ];
 const PICTURE = /\.(jpe?g|png|heic)$/i;
-/** Hues for the little landscapes that stand for pictures, the same family the app's own seed pictures use. */
-const SKIES = ['#9fc3d9', '#d9c6df', '#bfe0d3', '#ebb79a', '#31466b'];
-
+const CAT = /^(luna|nap|box|kitten|tabby|whiskers)\./;
 const pickFrom = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)] as T;
 
 function FileMark({ name, size }: { name: string; size: number }): ReactNode {
@@ -128,19 +85,35 @@ function FileMark({ name, size }: { name: string; size: number }): ReactNode {
             </g>
         );
     }
-    const sky = SKIES[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % SKIES.length];
     const w = size * 1.25;
     const h = size;
     return (
         <svg x={-w / 2} y={-h / 2} width={w} height={h} viewBox="0 0 40 32" aria-hidden="true">
-            <rect width="40" height="32" rx="5" fill={sky} />
-            <circle cx="11" cy="10" r="5" fill="#fbe6b0" />
-            <path
-                d="M0 22c9-7 17-6 25-1s10 3 15 0v6a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5Z"
-                fill="#5a7d5a"
-            />
-            <path d="M0 28c12-6 25-2 40-1a5 5 0 0 1-5 5H5a5 5 0 0 1-5-4Z" fill="#1f2b24" />
+            {CAT.test(name) ? <CatPicture /> : <BeachPicture />}
         </svg>
+    );
+}
+
+function CatPicture(): ReactNode {
+    return (
+        <>
+            <rect width="40" height="32" rx="5" fill="#f2d7c2" />
+            <path d="M11 24V7l6 6h6l6-6v17a9 8 0 0 1-18 0Z" fill="#8a5a3c" />
+            <circle cx="16" cy="19" r="1.8" fill="#fdf3e4" />
+            <circle cx="24" cy="19" r="1.8" fill="#fdf3e4" />
+            <path d="M18.5 23h3L20 25Z" fill="#f29b86" />
+        </>
+    );
+}
+
+function BeachPicture(): ReactNode {
+    return (
+        <>
+            <rect width="40" height="32" rx="5" fill="#9fc3d9" />
+            <circle cx="30" cy="9" r="5" fill="#fbe6b0" />
+            <path d="M0 18h40v7H0Z" fill="#2f7f9e" />
+            <path d="M0 23c12-4 26 2 40 0v4a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5Z" fill="#e7c68d" />
+        </>
     );
 }
 
@@ -190,17 +163,16 @@ interface Flight {
     duration: number;
 }
 
-export function BurrowScene({ compact, state }: { compact: boolean; state: RoomState }): ReactNode {
-    const layout = compact ? COMPACT : WIDE;
+export function BurrowScene({ state }: { state: RoomState }): ReactNode {
+    const layout = LAYOUT;
     const [flights, setFlights] = useState<Flight[]>([]);
     const [counts, setCounts] = useState(() => layout.rooms.map((room) => room.files.length));
-    const [paused, setPaused] = useState(false);
     const still = useMediaQuery('(prefers-reduced-motion: reduce)');
     const next = useRef(0);
 
     // Random room, file, speed and pause, so it never reads as a loop.
     useEffect(() => {
-        if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         let timer = 0;
         let last = -1;
         const send = (): void => {
@@ -212,7 +184,7 @@ export function BurrowScene({ compact, state }: { compact: boolean; state: RoomS
                 const flight = {
                     id: next.current,
                     room,
-                    file: pickFrom(INCOMING),
+                    file: pickFrom(INCOMING[room] ?? []),
                     duration: 1600 + Math.random() * 1400,
                 };
                 setFlights((now) => [...now.slice(-3), flight]);
@@ -221,7 +193,7 @@ export function BurrowScene({ compact, state }: { compact: boolean; state: RoomS
         };
         timer = window.setTimeout(send, 400);
         return () => window.clearTimeout(timer);
-    }, [paused]);
+    }, []);
 
     const landed = (flight: Flight): void => {
         setFlights((now) => now.filter((f) => f.id !== flight.id));
@@ -230,81 +202,63 @@ export function BurrowScene({ compact, state }: { compact: boolean; state: RoomS
 
     const { rx, ry, icon } = layout.size;
     return (
-        <>
-            <svg
-                className={`burrow-scene is-${state}`}
-                viewBox={layout.box}
-                preserveAspectRatio={compact ? 'xMidYMax meet' : 'xMaxYMin meet'}
-                role="img"
-                aria-label="A cut through a burrow: files travel down tunnels into the rooms where they belong"
-            >
-                <path className="ground" d={layout.ground} />
-                <g className="tunnels">
-                    {layout.rooms.map((room) => (
-                        <path key={room.name} d={room.tunnel} />
+        <svg
+            className={`burrow-scene is-${state}`}
+            viewBox={layout.box}
+            preserveAspectRatio="xMaxYMin meet"
+            role="img"
+            aria-label="A cut through a burrow: files travel down tunnels into the rooms where they belong"
+        >
+            <path className="ground" d={layout.ground} />
+            <g className="tunnels">
+                {layout.rooms.map((room) => (
+                    <path key={room.name} d={room.tunnel} />
+                ))}
+                <path d={layout.home} />
+            </g>
+            <path className="home-light" d={layout.home} />
+            <ellipse
+                className="mouth"
+                cx={layout.mouth.x}
+                cy={layout.mouth.y}
+                rx={rx * 0.3}
+                ry={ry * 0.16}
+            />
+            {layout.rooms.map((room, i) => (
+                <g key={room.name} className="chamber">
+                    <ellipse cx={room.x} cy={room.y} rx={rx} ry={ry} />
+                    {room.files.map((file, k) => (
+                        <g
+                            key={file}
+                            transform={`translate(${String(room.x + (k - (room.files.length - 1) / 2) * icon * 1.45)} ${String(room.y - ry * 0.14)}) rotate(${String((k % 2 ? 1 : -1) * 5)})`}
+                        >
+                            <FileMark name={file} size={icon} />
+                        </g>
                     ))}
-                    <path d={layout.home} />
+                    <text x={room.x} y={room.y + ry * 0.62}>
+                        {room.name} <tspan key={counts[i]}>{counts[i]}</tspan>
+                    </text>
                 </g>
-                <path className="home-light" d={layout.home} />
-                <ellipse
-                    className="mouth"
-                    cx={layout.mouth.x}
-                    cy={layout.mouth.y}
-                    rx={rx * 0.3}
-                    ry={ry * 0.16}
+            ))}
+            {flights.map((flight) => (
+                <Falling
+                    key={flight.id}
+                    d={(layout.rooms[flight.room] as Room).tunnel}
+                    file={flight.file}
+                    size={icon}
+                    duration={flight.duration}
+                    done={() => landed(flight)}
                 />
-                {layout.rooms.map((room, i) => (
-                    <g key={room.name} className="chamber">
-                        <ellipse cx={room.x} cy={room.y} rx={rx} ry={ry} />
-                        {room.files.map((file, k) => (
-                            <g
-                                key={file}
-                                transform={`translate(${String(room.x + (k - (room.files.length - 1) / 2) * icon * 1.45)} ${String(room.y - ry * 0.14)}) rotate(${String((k % 2 ? 1 : -1) * 5)})`}
-                            >
-                                <FileMark name={file} size={icon} />
-                            </g>
-                        ))}
-                        <text x={room.x} y={room.y + ry * 0.62}>
-                            {room.name} <tspan key={counts[i]}>{counts[i]}</tspan>
-                        </text>
-                    </g>
-                ))}
-                {flights.map((flight) => (
-                    <Falling
-                        key={flight.id}
-                        d={(layout.rooms[flight.room] as Room).tunnel}
-                        file={flight.file}
-                        size={icon}
-                        duration={flight.duration}
-                        done={() => landed(flight)}
-                    />
-                ))}
-                {state === 'busy' && !still ? (
-                    <Falling
-                        d={layout.home}
-                        file="you.jpg"
-                        size={icon}
-                        duration={900}
-                        done={() => undefined}
-                    />
-                ) : null}
-            </svg>
-            <button
-                type="button"
-                className="scene-pause"
-                aria-pressed={paused}
-                aria-label={paused ? 'Play the animation' : 'Pause the animation'}
-                onClick={() => {
-                    setFlights([]);
-                    setPaused(!paused);
-                }}
-            >
-                {paused ? (
-                    <Play size={16} aria-hidden="true" />
-                ) : (
-                    <Pause size={16} aria-hidden="true" />
-                )}
-            </button>
-        </>
+            ))}
+            {state === 'busy' && !still ? (
+                <Falling
+                    d={layout.home}
+                    file="you.jpg"
+                    size={icon}
+                    duration={900}
+                    done={() => undefined}
+                />
+            ) : null}
+        </svg>
     );
 }

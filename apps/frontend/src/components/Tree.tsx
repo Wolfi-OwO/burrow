@@ -25,6 +25,7 @@ import { CategorySelect } from './CategorySelect.tsx';
 import { RowMenu } from './RowMenu.tsx';
 import { ShareDialog } from './ShareDialog.tsx';
 import { Dialog, PromptDialog, useToast } from './ui.tsx';
+import { TourStop } from './TourStop.tsx';
 
 export const DRAG_FILE = 'application/x-burrow-file';
 /** A JSON list of file ids: everything a ticked selection carries when it is dragged. */
@@ -471,15 +472,16 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
     return (
         <>
             <div className="tree-actions">
-                <button
-                    className="btn sm"
-                    data-tour="new-category"
-                    onClick={() =>
-                        setModal({ kind: 'create', parent: drill ? (here ?? null) : null })
-                    }
-                >
-                    <Plus size={15} /> New category
-                </button>
+                <TourStop id="new-category">
+                    <button
+                        className="btn sm"
+                        onClick={() =>
+                            setModal({ kind: 'create', parent: drill ? (here ?? null) : null })
+                        }
+                    >
+                        <Plus size={15} /> New category
+                    </button>
+                </TourStop>
                 {nodes.length > 0 ? (
                     <button
                         className={`btn sm ghost${selecting ? ' on' : ''}`}
@@ -662,6 +664,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                     title={modal.parent ? `New category in "${modal.parent.name}"` : 'New category'}
                     label="Name"
                     confirm="Create"
+                    tour="name-folder"
                     onClose={() => setModal(null)}
                     onSubmit={(name) => {
                         create.mutate({ name, parentId: modal.parent?.id ?? null });

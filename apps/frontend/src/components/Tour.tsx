@@ -14,15 +14,21 @@ export const START_TOUR = 'burrow:start-tour';
 interface Context {
     uploaded: number;
     folders: number;
+    /** The new-folder dialog is on screen. */
+    naming: boolean;
 }
 
 interface Step {
     id: string;
     /** The element to light up (`data-tour` value); without one the card sits in the middle. */
     target?: string;
+    /** Lit instead when the target is not on screen: on a phone much sits behind something else. */
+    or?: string;
     title: string;
     body: string;
     /** What the person does to finish the step. When it becomes true the tour moves on by itself. */
+    /** The lit thing is there to be pressed, so pressing it is how the tour moves on. */
+    press?: boolean;
     goal?: { hint: string; met: (now: Context, start: Context) => boolean };
     last?: boolean;
 }
@@ -46,39 +52,55 @@ const STEPS: Step[] = [
     {
         id: 'folder',
         target: 'new-category',
+        or: 'open-folders',
         title: 'Make a folder',
-        body: 'Folders are yours. Name one after something you keep, like Holidays or Invoices. A folder can sit inside another one.',
+        body: 'Folders are yours, and one can sit inside another. Press New category to make your first.',
         goal: {
-            hint: 'Make a folder and this moves on by itself.',
+            hint: 'Press the button and this moves on by itself.',
+            met: (now, start) => now.naming || now.folders > start.folders,
+        },
+    },
+    {
+        id: 'name',
+        target: 'name-folder',
+        title: 'Name your folder',
+        body: 'Enter your preferred name for the folder, like Holidays or Invoices, then press Create.',
+        goal: {
+            hint: 'Create it and this moves on by itself.',
             met: (now, start) => now.folders > start.folders,
         },
     },
     {
         id: 'sorter',
         target: 'drop',
+        or: 'upload',
         title: 'The sorter does the filing',
         body: 'New files are looked at and put into the folder that fits. Pictures are judged by what they show, other files by their type and name. Move one by hand and it remembers.',
     },
     {
         id: 'review',
+        press: true,
         target: 'nav-review',
         title: 'Unsure files wait in Review',
         body: 'When the sorter is not sure, it suggests a folder here and you decide. Your answer teaches it.',
     },
     {
         id: 'date',
+        press: true,
         target: 'view',
         title: 'Browse by date',
         body: 'Open a folder and switch to By date. Files line up by the day they were taken, and the line at the edge jumps to any year or month.',
     },
     {
         id: 'assistant',
+        press: true,
         target: 'nav-assistant',
         title: 'Ask in plain words',
         body: 'Tell the assistant what you want, for example "make a folder for holidays". It asks before it changes anything.',
     },
     {
         id: 'search',
+        press: true,
         target: 'search',
         title: 'Find anything',
         body: 'Search by name from any page. Press / to jump to the box.',
@@ -96,12 +118,24 @@ const CARD_W = 360;
 
 // The last one that is actually on screen: a phone hides some targets and opens copies of others in a sheet.
 // Without a drop zone (phones) the upload button does the same job.
-const find = (target: string | undefined): HTMLElement | null => {
+interface Lit {
+    el: HTMLElement;
+    title?: string;
+    body?: string;
+}
+
+/** The last one on screen: a sheet or dialog is portalled in after the page behind it. */
+const find = (target: string | undefined, or?: string): Lit | null => {
     if (!target) return null;
-    const shown = [...document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)].filter(
-        (el) => el.getClientRects().length > 0,
+    const shown = [...document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)].flatMap(
+        (mark) => {
+            const el = mark.classList.contains('tour-stop') ? mark.firstElementChild : mark;
+            return el instanceof HTMLElement && el.getClientRects().length > 0
+                ? [{ el, title: mark.dataset.tourTitle, body: mark.dataset.tourBody }]
+                : [];
+        },
     );
-    return shown.at(-1) ?? (target === 'drop' ? find('upload') : null);
+    return shown.at(-1) ?? (or ? find(or) : null);
 };
 
 /**
@@ -123,6 +157,8 @@ export function Tour(): ReactNode {
     const [index, setIndex] = useState(0);
     const [flash, setFlash] = useState(false);
     const [rect, setRect] = useState<DOMRect | null>(null);
+    const [naming, setNaming] = useState(false);
+    const [words, setWords] = useState<{ title?: string; body?: string }>({});
     const [cardH, setCardH] = useState(240);
     const card = useRef<HTMLElement | null>(null);
 
@@ -130,8 +166,9 @@ export function Tour(): ReactNode {
         () => ({
             uploaded: uploads.filter((u) => u.state === 'new' || u.state === 'duplicate').length,
             folders: tree.data?.categories.length ?? 0,
+            naming,
         }),
-        [uploads, tree.data],
+        [uploads, tree.data, naming],
     );
     const start = useRef<Context>(now);
     const nowRef = useRef(now);
@@ -187,11 +224,17 @@ export function Tour(): ReactNode {
     // The lit box follows its element: layout changes, scrolling and a window resize all move it.
     useLayoutEffect(() => {
         if (!open) return;
-        const el = find(step.target);
+        const el = find(step.target, step.or)?.el;
         el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         const measure = (): void => {
-            const target = find(step.target);
-            setRect(target ? target.getBoundingClientRect() : null);
+            const lit = find(step.target, step.or);
+            setRect(lit ? lit.el.getBoundingClientRect() : null);
+            setWords((was) =>
+                was.title === lit?.title && was.body === lit?.body
+                    ? was
+                    : { title: lit?.title, body: lit?.body },
+            );
+            setNaming(find('name-folder') !== null);
             if (card.current) setCardH(card.current.offsetHeight);
         };
         measure();
@@ -203,7 +246,32 @@ export function Tour(): ReactNode {
             window.removeEventListener('resize', measure);
             window.removeEventListener('scroll', measure, true);
         };
-    }, [open, step.target, index]);
+    }, [open, step.target, step.or, index]);
+
+    // Past the folder steps a sheet left open would hide what the next step points at.
+    useEffect(() => {
+        if (!open || step.id === 'folder' || step.id === 'name') return;
+        const panel = document.querySelector('.sheet');
+        panel?.querySelector<HTMLButtonElement>('button[aria-label^="Close"]')?.click();
+    }, [open, step.id]);
+
+    // With something to press on screen there is no Next: pressing it is the way on. A target that is not
+    // on this screen keeps Next, or the tour would have no way forward.
+    const byHand = rect !== null && (step.press === true || step.goal !== undefined);
+
+    useEffect(() => {
+        if (!open || !step.press) return;
+        let id: number | undefined;
+        const onPress = (event: MouseEvent): void => {
+            if (!find(step.target, step.or)?.el.contains(event.target as Node)) return;
+            id = window.setTimeout(() => go(index + 1), 400);
+        };
+        document.addEventListener('click', onPress, true);
+        return () => {
+            document.removeEventListener('click', onPress, true);
+            window.clearTimeout(id);
+        };
+    }, [open, step.press, step.target, step.or, index, go]);
 
     // A goal that is reached lights its check, then the tour moves on.
     const reached = open && step.goal !== undefined && step.goal.met(now, start.current);
@@ -214,18 +282,34 @@ export function Tour(): ReactNode {
         return () => window.clearTimeout(id);
     }, [reached, index, go]);
 
+    // The dialog was cancelled: go back to the button that opens it. The wait covers the moment between
+    // Create closing the dialog and the new folder arriving from the server.
+    const cancelled = open && step.id === 'name' && !naming && !reached;
+    useEffect(() => {
+        if (!cancelled) return;
+        const id = window.setTimeout(() => go(index - 1), 1500);
+        return () => window.clearTimeout(id);
+    }, [cancelled, index, go]);
+
     useEffect(() => {
         if (!open) return;
         const onKey = (event: KeyboardEvent): void => {
-            if (event.key === 'Escape') finish();
-            else if (event.key === 'ArrowRight' && !(event.target instanceof HTMLInputElement))
+            // Escape in a dialog closes the dialog, not the tour.
+            if (event.key === 'Escape') {
+                if (!document.querySelector('.modal-bg')) finish();
+            } else if (
+                event.key === 'ArrowRight' &&
+                !byHand &&
+                !(event.target instanceof HTMLInputElement)
+            )
                 go(index + 1);
             else if (event.key === 'ArrowLeft' && !(event.target instanceof HTMLInputElement))
                 go(index - 1);
         };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [open, index, go, finish]);
+        // Capture: asked before the dialog's own handler has removed the dialog.
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+    }, [open, index, go, finish, byHand]);
 
     if (!open) return null;
 
@@ -241,8 +325,9 @@ export function Tour(): ReactNode {
     let cardStyle: CSSProperties;
     if (hole) {
         const below = hole.top + hole.height + 14;
-        const top =
-            below + cardH + 12 <= window.innerHeight ? below : Math.max(12, hole.top - 14 - cardH);
+        const wanted = below + cardH + 12 <= window.innerHeight ? below : hole.top - 14 - cardH;
+        // A lit thing near or past an edge must not take the card with it.
+        const top = Math.max(12, Math.min(wanted, window.innerHeight - cardH - 12));
         const left = Math.min(
             Math.max(12, hole.left),
             Math.max(12, window.innerWidth - CARD_W - 12),
@@ -272,7 +357,8 @@ export function Tour(): ReactNode {
             )}
             <section
                 ref={card}
-                className="tour-card"
+                // On a phone the card sits at the bottom, unless that is where the lit thing is.
+                className={`tour-card${hole && hole.top + hole.height / 2 > window.innerHeight * 0.55 ? ' up' : ''}`}
                 style={cardStyle}
                 role="dialog"
                 aria-label="Guided tour"
@@ -301,16 +387,16 @@ export function Tour(): ReactNode {
                         <X size={16} aria-hidden="true" />
                     </button>
                 </header>
-                <h2>{step.title}</h2>
-                <p>{step.body}</p>
-                {step.goal ? (
+                <h2>{words.title ?? step.title}</h2>
+                <p>{words.body ?? step.body}</p>
+                {step.goal || byHand ? (
                     <p className={`tour-goal${flash ? ' met' : ''}`}>
                         {flash ? (
                             <Check size={15} aria-hidden="true" />
                         ) : (
                             <span className="tour-dot" />
                         )}
-                        {flash ? 'Done' : step.goal.hint}
+                        {flash ? 'Done' : (step.goal?.hint ?? 'Press it and this moves on.')}
                     </p>
                 ) : null}
                 <footer>
@@ -326,10 +412,9 @@ export function Tour(): ReactNode {
                         <button className="btn sm" type="button" onClick={finish}>
                             Finish
                         </button>
-                    ) : (
+                    ) : byHand ? null : (
                         <button className="btn sm" type="button" onClick={() => go(index + 1)}>
-                            {step.goal && !flash ? 'Skip' : 'Next'}{' '}
-                            <ArrowRight size={15} aria-hidden="true" />
+                            Next <ArrowRight size={15} aria-hidden="true" />
                         </button>
                     )}
                 </footer>

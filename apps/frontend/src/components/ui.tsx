@@ -166,6 +166,8 @@ export function PromptDialog(props: {
     label: string;
     initial?: string;
     confirm: string;
+    /** Lets the guided tour point at this form. */
+    tour?: string;
     onSubmit: (value: string) => void;
     onClose: () => void;
 }): ReactNode {
@@ -176,7 +178,7 @@ export function PromptDialog(props: {
     };
     return (
         <Dialog title={props.title} onClose={props.onClose}>
-            <form onSubmit={submit} className="field">
+            <form onSubmit={submit} className="field" data-tour={props.tour}>
                 <label htmlFor="prompt-input">{props.label}</label>
                 <input
                     id="prompt-input"

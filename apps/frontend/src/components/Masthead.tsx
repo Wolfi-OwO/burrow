@@ -24,6 +24,7 @@ import { useAuth } from '../lib/auth.tsx';
 import { useUploads } from '../lib/uploads.tsx';
 import { START_TOUR } from './Tour.tsx';
 import { ProtectedImage } from './ui.tsx';
+import { TourStop, type TourStopId } from './TourStop.tsx';
 
 const NAV = [
     { to: '/', label: 'Drive', icon: HardDrive },
@@ -116,37 +117,43 @@ export function Masthead({
 
             <nav className="tabs" aria-label="Main">
                 {NAV.map((item) => (
-                    <NavLink
+                    <TourStop
+                        id={`nav-${item.to.replace('/', '') || 'drive'}` as TourStopId}
                         key={item.to}
-                        to={item.to}
-                        end={item.to === '/'}
-                        title={item.label}
-                        data-tour={`nav-${item.to.replace('/', '') || 'drive'}`}
                     >
-                        <item.icon size={17} aria-hidden="true" />
-                        <span className="tab-label">{item.label}</span>
-                        {item.to === '/review' && waiting > 0 ? (
-                            <span className="count" aria-label={`${String(waiting)} waiting`}>
-                                {waiting}
-                            </span>
-                        ) : null}
-                    </NavLink>
+                        <NavLink
+                            key={item.to}
+                            to={item.to}
+                            end={item.to === '/'}
+                            title={item.label}
+                        >
+                            <item.icon size={17} aria-hidden="true" />
+                            <span className="tab-label">{item.label}</span>
+                            {item.to === '/review' && waiting > 0 ? (
+                                <span className="count" aria-label={`${String(waiting)} waiting`}>
+                                    {waiting}
+                                </span>
+                            ) : null}
+                        </NavLink>
+                    </TourStop>
                 ))}
             </nav>
 
-            <form className="mast-search" role="search" onSubmit={submit} data-tour="search">
-                <Search size={16} aria-hidden="true" />
-                <input
-                    ref={search}
-                    type="search"
-                    aria-label="Search your files"
-                    title="Search your files"
-                    placeholder="Search files"
-                    onFocus={() => setSearching(true)}
-                    onBlur={() => setSearching(false)}
-                />
-                <kbd aria-hidden="true">/</kbd>
-            </form>
+            <TourStop id="search">
+                <form className="mast-search" role="search" onSubmit={submit}>
+                    <Search size={16} aria-hidden="true" />
+                    <input
+                        ref={search}
+                        type="search"
+                        aria-label="Search your files"
+                        title="Search your files"
+                        placeholder="Search files"
+                        onFocus={() => setSearching(true)}
+                        onBlur={() => setSearching(false)}
+                    />
+                    <kbd aria-hidden="true">/</kbd>
+                </form>
+            </TourStop>
             <button
                 type="button"
                 className="tool mast-search-open"
@@ -160,15 +167,16 @@ export function Masthead({
                 <Search size={18} />
             </button>
 
-            <button
-                type="button"
-                className="btn sm mast-upload"
-                data-tour="upload"
-                onClick={() => picker.current?.click()}
-            >
-                <UploadCloud size={16} aria-hidden="true" />
-                <span>Upload</span>
-            </button>
+            <TourStop id="upload">
+                <button
+                    type="button"
+                    className="btn sm mast-upload"
+                    onClick={() => picker.current?.click()}
+                >
+                    <UploadCloud size={16} aria-hidden="true" />
+                    <span>Upload</span>
+                </button>
+            </TourStop>
             <input
                 ref={picker}
                 type="file"

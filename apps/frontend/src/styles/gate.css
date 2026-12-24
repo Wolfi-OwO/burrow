@@ -12,7 +12,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(22rem, 29rem);
     grid-template-rows: var(--sky) minmax(0, 1fr);
     grid-template-areas:
-        'claim pane'
+        'claim claim'
         'scene pane';
     column-gap: 0;
     justify-content: center;
@@ -97,13 +97,11 @@
     stroke: var(--accent);
     stroke-width: 6;
     stroke-linecap: round;
-    stroke-dasharray: 2 14;
-    opacity: 0.35;
+    opacity: 0;
     transition: opacity 300ms var(--ease);
 }
 .burrow-scene.is-ready .home-light,
 .burrow-scene.is-busy .home-light {
-    stroke-dasharray: none;
     opacity: 1;
 }
 .burrow-scene.is-error .home-light {
@@ -111,21 +109,26 @@
     opacity: 1;
 }
 
+/* The form sits wholly underground, so the ground line never runs behind it. */
 .gate-pane {
     grid-area: pane;
-    position: relative;
+    /* The theme button belongs to the page corner, not to the form. */
+    position: static;
     z-index: 1;
     display: grid;
     align-content: center;
-    padding: 72px 0 32px;
+    padding: clamp(3.5rem, 8vh, 6rem) 0 1.5rem;
 }
-/* The form is a chamber: a wide, rounded vault. */
 .gate-card2 {
     width: 100%;
-    padding: 40px clamp(20px, 2.6vw, 40px) 24px;
-    border-radius: 9rem 9rem 24px 24px / 5rem 5rem 24px 24px;
+    padding: clamp(20px, 3.5vh, 36px) clamp(20px, 2.4vw, 36px) 20px;
+    border-radius: 24px;
     background: var(--surface);
     box-shadow: 0 0 0 1px var(--line);
+}
+.gate-theme {
+    top: 16px;
+    right: 16px;
 }
 .gate-room {
     justify-self: center;
@@ -144,78 +147,130 @@
     display: none;
 }
 
-/* A phone gets its own picture: claim on top, a small burrow under it, and the form as the room you arrive in. */
-@media (max-width: 860px) {
+/*
+ * A phone has no room for the picture: the claim and the whole form, providers included, share one screen. A phone held
+ * sideways counts too, so it is matched by height.
+ */
+@media (max-width: 860px), (max-height: 500px) {
     .gate-split {
         --sky: auto;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto clamp(150px, 26dvh, 280px) auto;
+        grid-template-rows: auto auto;
         grid-template-areas:
             'claim'
-            'scene'
             'pane';
+        align-content: start;
         padding-inline: 0;
     }
     .gate-split::before {
         content: none;
     }
+    .gate-figure {
+        display: none;
+    }
     .gate-art .claim {
-        padding: 18px 72px 10px 20px;
+        padding: 14px 72px 10px 20px;
     }
     .gate-art .claim h2 {
-        margin-top: 10px;
-        font-size: 1.6rem;
+        margin-top: 8px;
+        font-size: 1.5rem;
     }
     .gate-art .claim p {
         display: none;
     }
-    .gate-figure {
-        overflow: clip;
-        background: linear-gradient(transparent 14%, var(--surface-2) 14%);
-    }
     .gate-pane {
-        position: static;
+        align-content: start;
         padding: 0;
         background: var(--surface-2);
     }
     .gate-card2 {
         max-width: 34rem;
         justify-self: center;
-        padding: 26px 20px 32px;
-        border-radius: 28px 28px 0 0;
+        padding: 18px 20px 20px;
+        gap: 10px;
+        border-radius: 24px 24px 0 0;
+    }
+    .gate-card2 form {
+        gap: 10px !important;
     }
 }
-/* Held sideways there is no height for a stack: the picture stands beside the form again. */
-@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
-    .gate-split {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr;
-        grid-template-areas:
-            'claim pane'
-            'scene pane'
-            '. pane';
-    }
-    .gate-figure {
-        height: clamp(150px, calc(100dvh - 160px), 240px);
+/* Short phones give up the headline and a few pixels per control, so the providers stay on screen. */
+@media (max-width: 860px) and (max-height: 720px) and (min-height: 501px) {
+    .gate-art .claim h2 {
+        display: none;
     }
     .gate-art .claim {
-        padding-right: 20px;
-    }
-    .gate-pane {
-        padding-top: 56px;
-    }
-}
-/* On a short screen the picture gives way so the button stays in reach. */
-@media (max-width: 860px) and (max-height: 700px) and (orientation: portrait) {
-    .gate-split {
-        grid-template-rows: auto 132px auto;
-    }
-    .gate-art .claim {
-        padding-top: 12px;
+        padding-block: 10px;
     }
     .gate-card2 {
-        padding-top: 18px;
-        gap: 12px;
+        padding-block: 14px 14px;
+        gap: 8px;
+    }
+    .gate-card2 form {
+        gap: 8px !important;
+    }
+    .gate-card2 .input,
+    .gate-card2 .btn:not(.sm),
+    .gate-card2 .provider {
+        min-height: 40px;
+        height: 40px;
+    }
+}
+/* Sideways: the claim beside the form, and the form two across. */
+@media (max-height: 500px) and (orientation: landscape) {
+    .gate-split {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-rows: auto;
+        grid-template-areas: 'claim pane';
+    }
+    .gate-art .claim {
+        align-self: center;
+        padding: 12px 16px;
+    }
+    .gate-card2 {
+        max-width: none;
+        height: 100%;
+        align-content: center;
+        padding: 10px 16px;
+        gap: 6px;
+        border-radius: 0;
+    }
+    .gate-card2 form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px !important;
+    }
+    .gate-card2 form > :only-of-type.error,
+    .gate-card2 form > .error {
+        grid-column: 1 / -1;
+    }
+    .gate-card2 .field label {
+        font-size: 0.8rem;
+    }
+    .gate-card2 .input,
+    .gate-card2 .btn:not(.sm),
+    .gate-card2 .provider {
+        min-height: 36px;
+        height: 36px;
+    }
+    .gate-card2 form .btn {
+        padding-inline: 6px;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+    .gate-card2 > div:has(> h1) {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        padding-right: 48px;
+    }
+    .gate-card2 > div > p {
+        margin: 0 !important;
+        font-size: 0.85rem;
+    }
+    .gate-theme {
+        top: 6px;
+        right: 8px;
     }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -223,53 +278,36 @@
         transition: none;
     }
 }
-.scene-pause {
-    position: absolute;
-    left: 8px;
-    bottom: 8px;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 12px;
-    cursor: pointer;
-    color: var(--muted);
-    background: color-mix(in srgb, var(--surface) 70%, transparent);
-}
-.scene-pause:active {
-    transform: scale(0.96);
-}
-@media (prefers-reduced-motion: reduce) {
-    .scene-pause {
+/* Short laptop screens: everything on one screen, so the card and the sky both give up a little height. */
+@media (min-width: 861px) and (min-height: 501px) and (max-height: 920px) {
+    .gate-split {
+        --sky: 150px;
+    }
+    .gate-art .claim {
+        padding-block: 10px 8px;
+    }
+    .gate-art .claim h2 {
+        font-size: 1.8rem;
+        margin-top: 6px;
+    }
+    .gate-art .claim p {
         display: none;
     }
-}
-/* In the small picture the corners are all rooms; the free spot is the sky. */
-@media (max-width: 960px) {
-    .scene-pause {
-        inset: -6px 4px auto auto;
-        background: none;
-    }
-}
-/* Held sideways, the form comes first: the intro sentence moves under the buttons so "Sign in" is on screen. */
-@media (max-width: 960px) and (max-height: 400px) and (orientation: landscape) {
     .gate-pane {
-        padding-top: 4px;
-        align-content: start;
+        padding-block: 2.5rem 8px;
     }
     .gate-card2 {
-        padding: 14px 18px 20px;
-        gap: 10px;
+        padding-block: 16px 12px;
+        gap: 8px;
     }
-    .gate-card2 > div:has(> h1) {
-        display: contents;
+    .gate-card2 form {
+        gap: 8px !important;
     }
-    .gate-card2 > div > p {
-        order: 1;
-    }
-    .gate-theme {
-        top: 10px;
-        right: 26px;
+    .gate-card2 .input,
+    .gate-card2 .btn:not(.ghost),
+    .gate-card2 .btn.ghost:not(.sm),
+    .gate-card2 .provider {
+        min-height: 38px;
+        height: 38px;
     }
 }

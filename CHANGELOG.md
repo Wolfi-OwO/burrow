@@ -19,6 +19,8 @@ first release is cut.
 - The sidebar no longer marks "Everything" on pages that are not the drive.
 - The Delete button is readable in the dark look.
 - On a phone, the bar for ticked files sits at the bottom and no longer mentions a sidebar that is not there.
+- The guided tour now walks you into the new-folder dialog and asks for a name, instead of dimming it; Escape there closes only the dialog.
+- Tour steps that point at a button or a field have no Next or Skip: using it moves the tour on.
 - A photo upload could end the whole API process: the metadata reader left the file open, which Node 24 treats as a fatal error.
 - "All" in folder selection on a phone ticks only the folders on screen, so a bulk delete no longer reaches folders nobody saw.
 - The "More" menu opened off the left edge of a phone, and "Getting started" pointed to controls a phone does not show.
@@ -38,7 +40,7 @@ first release is cut.
 
 ### Changed
 
-- A new sign-in page: a cut through a burrow where files travel into their rooms, with a tunnel to your own room that lights up once the form can be sent. Phones and sideways phones get their own layout, and the motion can be paused.
+- A new sign-in page: a cut through a burrow where files travel into their rooms, with a tunnel to your own room that lights up once the form can be sent. Phones drop the picture so the whole form, provider buttons included, fits on one screen. Reduced-motion settings keep the picture still.
 - Dialogs, menus, the details panel and the picture viewer now open and close with a short movement, and the demo shows each picture travelling into its folder. Reduced-motion settings turn this off.
 - Removed the small labels above page titles; dates in file details are shorter.
 - The phone layout is new: categories open as a sheet from the bottom that drills level by level, the folder name in the heading opens it, subfolders sit on the page, and "More" is a sheet with one row per action.

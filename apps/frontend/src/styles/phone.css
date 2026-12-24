@@ -545,6 +545,13 @@
     }
 }
 
+/* The upload panel stays above the tab bar: over it, it swallowed the very buttons under it, and the tour's next step. */
+@media (max-width: 880px) {
+    .upload-tray {
+        bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+}
+
 /* A phone held sideways has little height: the tab bar becomes one short row and menus scroll inside the screen. */
 @media (max-width: 960px) and (max-height: 500px) {
     :root {
@@ -572,5 +579,11 @@
         max-height: calc(100dvh - var(--mast-h) - 12px);
         overflow-y: auto;
         overscroll-behavior: contain;
+    }
+}
+
+@media (max-width: 960px) and (max-height: 500px) {
+    .upload-tray {
+        bottom: calc(60px + env(safe-area-inset-bottom));
     }
 }
