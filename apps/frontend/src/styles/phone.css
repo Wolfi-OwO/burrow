@@ -1,0 +1,441 @@
+/* Phone layout. Imported last, so it wins over the desktop-first files without raising specificity everywhere. */
+:root {
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (max-width: 880px) {
+    .rail {
+        padding-block: 12px 0;
+    }
+    .folders-button {
+        justify-self: start;
+        min-height: 44px;
+    }
+
+    /* Without this a long folder name widens the whole page and pushes the bottom bar off the screen. */
+    .page-head > div:first-child {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .page-head h1 {
+        margin: 0;
+        min-width: 0;
+    }
+    .folder-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 100%;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        cursor: pointer;
+        transition: transform var(--dur) var(--ease);
+    }
+    .folder-switch span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .folder-switch svg {
+        flex: none;
+        color: var(--accent);
+    }
+    .folder-switch:active {
+        transform: scale(0.97);
+    }
+
+    /* The folder name sits right under the header, and the files start sooner. */
+    .main {
+        padding-top: 12px;
+    }
+    .page-head {
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    /* The tour's card sits at the bottom, where the sheet keeps its buttons; with a sheet open it moves up. */
+    body:has(.sheet) .tour-card {
+        top: 12px;
+        bottom: auto;
+    }
+
+    /* Above the folder sheet, or what a folder action reports goes unseen; at the top, clear of its buttons. */
+    .toast {
+        z-index: 55;
+        top: 12px;
+        right: 16px;
+        bottom: auto;
+        left: 16px;
+        max-width: none;
+    }
+
+    /* The attribute alone loses to the menu's own display rule. */
+    .page-head .more-menu[hidden] {
+        display: none;
+    }
+
+    .action-list {
+        margin: 0;
+        padding: 0 8px calc(12px + env(safe-area-inset-bottom));
+        overflow-y: auto;
+        list-style: none;
+    }
+    .action-list button {
+        display: flex;
+        width: 100%;
+        min-height: 64px;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 8px;
+        border: 0;
+        border-radius: var(--r);
+        background: none;
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        transition:
+            transform 140ms var(--ease),
+            background-color 140ms var(--ease);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .action-list button:hover {
+            background: var(--surface-2);
+        }
+    }
+    .action-list button:active {
+        background: var(--surface-2);
+        transform: scale(0.98);
+    }
+    .action-list button:disabled {
+        opacity: 0.5;
+    }
+    .action-list b,
+    .action-list small {
+        display: block;
+    }
+    .action-list b {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+    .action-list small {
+        color: var(--muted);
+        font-size: 0.875rem;
+    }
+    /* One hue per action, mixed toward the text colour so it holds up in both themes. */
+    .action-icon {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        flex: none;
+        place-items: center;
+        border-radius: var(--r);
+        background: color-mix(in srgb, var(--tone) 18%, transparent);
+        color: color-mix(in srgb, var(--tone) 78%, var(--text));
+    }
+    .action-icon.clay {
+        --tone: var(--accent);
+    }
+    .action-icon.sky {
+        --tone: #2f86d6;
+    }
+    .action-icon.leaf {
+        --tone: #2b9a62;
+    }
+    .action-icon.sun {
+        --tone: #c98a12;
+    }
+    .action-icon.sea {
+        --tone: #0f9aa6;
+    }
+
+    .drill-open:disabled {
+        opacity: 0.5;
+    }
+
+    /* One line that scrolls, instead of four that push the files off the screen. */
+    .kinds {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+        min-width: 0;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+    }
+    .kinds button {
+        flex: none;
+        min-height: 40px;
+    }
+
+    /* The header has its own upload button, and a phone cannot drag a file onto the page. */
+    .hole {
+        display: none;
+    }
+
+    .subfolders {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        margin-bottom: 12px;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+    }
+    .subfolders button {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 70%;
+        min-height: 48px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform var(--dur) var(--ease);
+    }
+    .subfolders button:active {
+        transform: scale(0.97);
+    }
+    .subfolders svg {
+        flex: none;
+        color: var(--accent);
+    }
+    .subfolders .name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .subfolders .n {
+        color: var(--muted);
+        font-weight: 400;
+    }
+
+    /* Above the bottom bar, below dialogs (50) and the tour (60). */
+    .sheet-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        display: flex;
+        align-items: flex-end;
+        background: rgb(0 0 0 / 0.6);
+        transition: opacity 220ms var(--ease);
+    }
+    .sheet {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-height: 82dvh;
+        padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--line);
+        border-radius: 20px 20px 0 0;
+        background: var(--surface);
+        outline: none;
+        transition: transform 340ms var(--ease-drawer);
+    }
+    @starting-style {
+        .sheet-bg {
+            opacity: 0;
+        }
+        .sheet {
+            transform: translateY(100%);
+        }
+    }
+    .sheet-bg.closing {
+        opacity: 0;
+        pointer-events: none;
+    }
+    .sheet-bg.closing .sheet {
+        transform: translateY(100%);
+        transition-duration: 220ms;
+    }
+    .sheet-grip {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        padding: 8px 0;
+        touch-action: none;
+        user-select: none;
+    }
+    .sheet-grip > span {
+        grid-column: 1 / -1;
+        justify-self: center;
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--muted);
+        opacity: 0.5;
+    }
+    .sheet-grip h2 {
+        margin: 0;
+        padding-left: 4px;
+        font-size: 20px;
+    }
+    .sheet .tool {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+    }
+    .sheet .tree-actions {
+        order: 3;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+    }
+    .sheet .tree-actions .btn {
+        flex: 1;
+        min-height: 44px;
+        justify-content: center;
+    }
+    .sheet .tree-bulk {
+        order: 2;
+    }
+
+    .drill {
+        order: 1;
+        min-height: 0;
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+    }
+    .drill ul {
+        margin: 0;
+        padding: 0 0 8px;
+        list-style: none;
+    }
+    .drill-back {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font: inherit;
+        cursor: pointer;
+    }
+    .drill li.child {
+        padding-left: 14px;
+    }
+    .drill-row {
+        display: flex;
+        align-items: center;
+        border-radius: 12px;
+    }
+    .drill-row.active,
+    .drill-row.picked {
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+    .drill-open {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        min-height: 52px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 12px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-size: 16px;
+        text-align: left;
+        cursor: pointer;
+    }
+    .drill-open:active {
+        background: color-mix(in srgb, currentcolor 8%, transparent);
+    }
+    .drill-open svg {
+        flex: none;
+        color: var(--accent);
+    }
+    .drill-open .name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .drill-open .n {
+        color: var(--muted);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+    }
+    .tool-gap {
+        flex: none;
+        width: 44px;
+    }
+    .drill-acts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        padding: 6px 0 10px;
+        transform-origin: top right;
+        animation: acts-in 180ms var(--ease);
+    }
+    .drill-acts .tool {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        width: auto;
+        height: 60px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        font-size: 12px;
+    }
+    .drill-acts .tool svg {
+        width: 18px;
+        height: 18px;
+    }
+    .slide-in {
+        animation: slide-in 240ms var(--ease-drawer);
+    }
+    .slide-out {
+        animation: slide-out 240ms var(--ease-drawer);
+    }
+}
+
+@keyframes acts-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+@keyframes slide-in {
+    from {
+        opacity: 0;
+        transform: translateX(28px);
+    }
+}
+@keyframes slide-out {
+    from {
+        opacity: 0;
+        transform: translateX(-28px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .action-list button:active {
+        transform: none;
+    }
+    .sheet,
+    .sheet-bg.closing .sheet {
+        transition: none;
+        transform: none;
+    }
+    .slide-in,
+    .slide-out,
+    .drill-acts {
+        animation: none;
+    }
+}

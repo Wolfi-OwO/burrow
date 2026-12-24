@@ -1,0 +1,44 @@
+/*
+ * Entrances for the things that otherwise appear out of nowhere. Only occasional ones: what is used all day
+ * (tree rows, chips, typing) stays instant.
+ */
+
+/* A thumbnail is fetched after its card is drawn, so without this every picture blinks into place. */
+.thumb img.fresh {
+    animation: thumb-in 320ms var(--ease);
+}
+
+/* Both report that something happened, so they come from the edge they belong to. */
+.toast,
+.bulk-bar {
+    transition:
+        opacity 220ms var(--ease),
+        translate 220ms var(--ease);
+}
+@starting-style {
+    .toast {
+        opacity: 0;
+        translate: 0 12px;
+    }
+    .bulk-bar {
+        opacity: 0;
+        translate: 0 -8px;
+    }
+}
+
+/* `from` only, so whatever opacity and transform the card's own styles give the picture stay in charge. */
+@keyframes thumb-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .thumb img.fresh {
+        animation: none;
+    }
+    .toast,
+    .bulk-bar {
+        transition: none;
+    }
+}

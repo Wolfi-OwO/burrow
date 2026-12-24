@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { PHONE, useMediaQuery } from '../lib/useMediaQuery.ts';
 import type { CategoryNode } from '../lib/types.ts';
 
 const KEY = 'burrow.gettingStarted.dismissed';
@@ -21,15 +22,20 @@ function dismissed(): boolean {
 export function GettingStarted({ categories }: { categories: CategoryNode[] }): ReactNode {
     const [hidden, setHidden] = useState(dismissed);
     const placed = categories.filter((c) => c.name !== 'Unsorted');
+    const phone = useMediaQuery(PHONE);
     const steps = [
         {
             title: 'Add your first files',
-            hint: 'Drop them on the box below. Zip files are unpacked.',
+            hint: phone
+                ? 'Use the upload button at the top. Zip files are unpacked.'
+                : 'Drop them on the box below. Zip files are unpacked.',
             done: categories.some((c) => c.fileCount > 0),
         },
         {
             title: 'Make a category',
-            hint: 'Use the plus in the list on the left, for example Holidays or Invoices.',
+            hint: phone
+                ? 'Tap the name at the top of the page, then New category.'
+                : 'Use the plus in the list on the left, for example Holidays or Invoices.',
             done: placed.length > 0,
         },
         {

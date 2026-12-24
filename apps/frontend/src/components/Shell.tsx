@@ -3,7 +3,7 @@ import { FolderTree } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import type { ReactNode } from 'react';
-import { Outlet, useNavigate, useSearchParams } from 'react-router';
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { api } from '../lib/api.ts';
 import { isId } from '../lib/ids.ts';
@@ -14,6 +14,8 @@ import { DuplicateBar } from './DuplicateBar.tsx';
 import { Tour } from './Tour.tsx';
 import { Masthead } from './Masthead.tsx';
 import { SortBar } from './SortBar.tsx';
+import { PHONE, useMediaQuery } from '../lib/useMediaQuery.ts';
+import { FolderSheet } from './FolderSheet.tsx';
 import { Tree } from './Tree.tsx';
 import { UploadTray } from './UploadTray.tsx';
 
@@ -66,6 +68,11 @@ function useRailWidth(): {
 }
 
 /** Left rail on every page: navigation, then the category tree that is the heart of the drive. */
+/** What a page inside the shell can ask of it. */
+export interface ShellContext {
+    openFolders: () => void;
+}
+
 export function Shell(): ReactNode {
     const navigate = useNavigate();
     const [params] = useSearchParams();
@@ -77,10 +84,15 @@ export function Shell(): ReactNode {
         refetchInterval: 60_000,
     });
     const waiting = review.data?.files.length ?? 0;
-    // Only matters below 880px, where the tree sits behind a toggle instead of filling the first screen.
+    // Only matters below 880px, where the folders sit in a sheet instead of filling the first screen.
     const [treeOpen, setTreeOpen] = useState(false);
+    const phone = useMediaQuery(PHONE);
+    const onDrive = useLocation().pathname === '/';
 
     const rail = useRailWidth();
+    const open = (value: string | null): void => {
+        navigate(value === null ? '/' : `/?c=${value}`);
+    };
 
     return (
         <SortRunProvider>
@@ -97,46 +109,65 @@ export function Shell(): ReactNode {
                                 : undefined
                         }
                     />
-                    <aside className="rail">
-                        <div
-                            className="rail-resizer"
-                            role="separator"
-                            aria-orientation="vertical"
-                            aria-label="Resize the index"
-                            aria-valuemin={RAIL_MIN}
-                            aria-valuemax={RAIL_MAX}
-                            aria-valuenow={rail.width}
-                            tabIndex={0}
-                            onPointerDown={rail.onPointerDown}
-                            onPointerMove={rail.onPointerMove}
-                            onKeyDown={rail.onKeyDown}
-                            onDoubleClick={rail.reset}
-                            title="Drag to resize, double-click to reset"
-                        />
-                        <p className="rail-title">Categories</p>
-                        <button
-                            className="btn ghost sm tree-toggle"
-                            aria-expanded={treeOpen}
-                            aria-controls="category-tree"
-                            onClick={() => setTreeOpen((v) => !v)}
-                        >
-                            <FolderTree size={15} />
-                            Categories
-                        </button>
-                        <div id="category-tree" className={`tree-wrap ${treeOpen ? 'open' : ''}`}>
-                            <Tree
-                                selected={selected}
-                                onSelect={(value) => {
-                                    setTreeOpen(false);
-                                    navigate(value === null ? '/' : `/?c=${String(value)}`);
-                                }}
+                    {phone ? (
+                        // On the drive page the folder name is the switcher; elsewhere this button is.
+                        onDrive ? null : (
+                            <aside className="rail">
+                                <button
+                                    className="btn ghost sm folders-button"
+                                    aria-haspopup="dialog"
+                                    onClick={() => setTreeOpen(true)}
+                                >
+                                    <FolderTree size={15} />
+                                    Categories
+                                </button>
+                            </aside>
+                        )
+                    ) : (
+                        <aside className="rail">
+                            <div
+                                className="rail-resizer"
+                                role="separator"
+                                aria-orientation="vertical"
+                                aria-label="Resize the index"
+                                aria-valuemin={RAIL_MIN}
+                                aria-valuemax={RAIL_MAX}
+                                aria-valuenow={rail.width}
+                                tabIndex={0}
+                                onPointerDown={rail.onPointerDown}
+                                onPointerMove={rail.onPointerMove}
+                                onKeyDown={rail.onKeyDown}
+                                onDoubleClick={rail.reset}
+                                title="Drag to resize, double-click to reset"
                             />
-                        </div>
-                    </aside>
+                            <p className="rail-title">Categories</p>
+                            <div className="tree-wrap">
+                                <Tree selected={selected} onSelect={open} />
+                            </div>
+                        </aside>
+                    )}
+                    {phone && treeOpen ? (
+                        <FolderSheet onClose={() => setTreeOpen(false)}>
+                            {(close) => (
+                                <Tree
+                                    drill
+                                    selected={selected}
+                                    onSelect={(value) => {
+                                        open(value);
+                                        close();
+                                    }}
+                                />
+                            )}
+                        </FolderSheet>
+                    ) : null}
                     <main id="main" className="main">
                         <SortBar />
                         <DuplicateBar />
-                        <Outlet />
+                        <Outlet
+                            context={
+                                { openFolders: () => setTreeOpen(true) } satisfies ShellContext
+                            }
+                        />
                         <UploadTray />
                     </main>
                     <Tour />

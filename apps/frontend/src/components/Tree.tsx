@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     ChevronDown,
+    ChevronLeft,
     ChevronRight,
+    Ellipsis,
+    Folder,
+    FolderOpen,
+    Layers,
     CheckSquare,
     FolderInput,
     Inbox,
@@ -28,6 +33,8 @@ export const DRAG_CATEGORY = 'application/x-burrow-category';
 interface Props {
     selected: string | 'unsorted' | null;
     onSelect: (value: string | 'unsorted' | null) => void;
+    /** Phone: one level at a time with the row actions behind one button, instead of the indented tree. */
+    drill?: boolean;
 }
 
 type Modal =
@@ -40,7 +47,7 @@ type Modal =
     | { kind: 'move'; node: CategoryNode };
 
 /** The category tree, rendered straight from the server's path order (FR-013): a parent always precedes its children. */
-export function Tree({ selected, onSelect }: Props): ReactNode {
+export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
     const client = useQueryClient();
     const toast = useToast();
     const tree = useQuery({
@@ -48,6 +55,9 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
         queryFn: () => api<{ categories: CategoryNode[] }>('GET', '/api/categories'),
     });
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+    const [opened, setOpened] = useState<string | null | undefined>(undefined);
+    const [slide, setSlide] = useState<'in' | 'out' | null>(null);
+    const [menu, setMenu] = useState<string | null>(null);
     const [over, setOver] = useState<string | 'unsorted' | null>(null);
     const [modal, setModal] = useState<Modal | null>(null);
 
@@ -251,13 +261,221 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
         onDrop: (event: DragEvent) => drop(event, target),
     });
 
+    const actions = (node: CategoryNode): ReactNode => (
+        <>
+            <button
+                className="tool"
+                aria-label={`Add a subcategory to ${node.name}`}
+                title={`Add a subcategory to ${node.name}`}
+                onClick={() => setModal({ kind: 'create', parent: node })}
+            >
+                <Plus size={14} />
+                {drill ? <span>New subfolder</span> : null}
+            </button>
+            <button
+                className="tool"
+                aria-label={`Rename ${node.name}`}
+                title={`Rename ${node.name}`}
+                onClick={() => setModal({ kind: 'rename', node })}
+            >
+                <Pencil size={14} />
+                {drill ? <span>Rename</span> : null}
+            </button>
+            <button
+                className="tool"
+                aria-label={`Move ${node.name}`}
+                title={`Move ${node.name}`}
+                onClick={() => setModal({ kind: 'move', node })}
+            >
+                <FolderInput size={14} />
+                {drill ? <span>Move</span> : null}
+            </button>
+            <button
+                className="tool"
+                aria-label={`Re-sort ${node.name}`}
+                title={`Re-sort ${node.name}`}
+                onClick={() => setModal({ kind: 'resort', node })}
+            >
+                <RotateCcw size={14} />
+                {drill ? <span>Re-sort</span> : null}
+            </button>
+            <button
+                className="tool"
+                aria-label={`Share ${node.name}`}
+                title={`Share ${node.name}`}
+                onClick={() => setModal({ kind: 'share', node })}
+            >
+                <Share2 size={14} />
+                {drill ? <span>Share</span> : null}
+            </button>
+            <button
+                className="tool"
+                aria-label={`Delete ${node.name}`}
+                title={`Delete ${node.name}`}
+                onClick={() => setModal({ kind: 'delete', node })}
+            >
+                <Trash2 size={14} />
+                {drill ? <span>Delete</span> : null}
+            </button>
+        </>
+    );
+
+    // Where the phone list stands: inside the current folder if it has folders of its own, else beside it.
+    const current = nodes.find((n) => n.id === selected);
+    // A level that has just been deleted falls back to the default instead of leaving an empty list.
+    const known = opened === null || nodes.some((n) => n.id === opened);
+    const level =
+        opened !== undefined && known
+            ? opened
+            : current
+              ? hasChildren.has(current.id)
+                  ? current.id
+                  : current.parentId
+              : null;
+    // What "All" ticks: only what is on the screen, so a bulk delete never reaches folders nobody saw.
+    const listed = drill ? nodes.filter((n) => n.parentId === level) : visible;
+    const allListed = listed.length > 0 && listed.every((n) => picked.has(n.id));
+    const here = nodes.find((n) => n.id === level);
+    const go = (to: string | null, direction: 'in' | 'out'): void => {
+        setSlide(direction);
+        setOpened(to);
+        setMenu(null);
+        setPicked(new Set());
+    };
+
+    const list = (
+        <nav className="drill" aria-label="Categories">
+            {here ? (
+                <button className="drill-back" onClick={() => go(here.parentId, 'out')}>
+                    <ChevronLeft size={18} />
+                    {nodes.find((n) => n.id === here.parentId)?.name ?? 'All folders'}
+                </button>
+            ) : null}
+            <ul key={level ?? 'root'} className={slide ? `slide-${slide}` : undefined}>
+                {here ? (
+                    <li>
+                        <div className={`drill-row${selected === here.id ? ' active' : ''}`}>
+                            <button
+                                className="drill-open"
+                                disabled={selecting}
+                                onClick={() => onSelect(here.id)}
+                            >
+                                <FolderOpen size={20} />
+                                <span className="name">{here.name}</span>
+                                <span className="n">{here.fileCount || ''}</span>
+                            </button>
+                            {selecting ? null : (
+                                <button
+                                    className="tool"
+                                    aria-label={`Actions for ${here.name}`}
+                                    aria-expanded={menu === here.id}
+                                    onClick={() => setMenu(menu === here.id ? null : here.id)}
+                                >
+                                    <Ellipsis size={18} />
+                                </button>
+                            )}
+                            <span className="tool-gap" />
+                        </div>
+                        {menu === here.id && !selecting ? (
+                            <div className="drill-acts">{actions(here)}</div>
+                        ) : null}
+                    </li>
+                ) : (
+                    <>
+                        <li>
+                            <div className={`drill-row${selected === null ? ' active' : ''}`}>
+                                <button
+                                    className="drill-open"
+                                    disabled={selecting}
+                                    onClick={() => onSelect(null)}
+                                >
+                                    <Layers size={20} />
+                                    <span className="name">Everything</span>
+                                </button>
+                            </div>
+                        </li>
+                        <li>
+                            <div className={`drill-row${selected === 'unsorted' ? ' active' : ''}`}>
+                                <button
+                                    className="drill-open"
+                                    disabled={selecting}
+                                    onClick={() => onSelect('unsorted')}
+                                >
+                                    <Inbox size={20} />
+                                    <span className="name">Unsorted</span>
+                                </button>
+                            </div>
+                        </li>
+                    </>
+                )}
+                {nodes
+                    .filter((n) => n.parentId === level)
+                    .map((node) => (
+                        <li key={node.id} className={level !== null ? 'child' : undefined}>
+                            <div
+                                className={`drill-row${selected === node.id ? ' active' : ''}${picked.has(node.id) ? ' picked' : ''}`}
+                            >
+                                {selecting ? (
+                                    <input
+                                        type="checkbox"
+                                        className="pick-box"
+                                        checked={picked.has(node.id) || impliedByPick(node)}
+                                        disabled={impliedByPick(node)}
+                                        aria-label={`Select ${node.name}`}
+                                        onChange={() => undefined}
+                                        onClick={(event) => pick(node, event)}
+                                    />
+                                ) : null}
+                                <button
+                                    className="drill-open"
+                                    onClick={(event) =>
+                                        selecting ? pick(node, event) : onSelect(node.id)
+                                    }
+                                >
+                                    <Folder size={20} />
+                                    <span className="name">{node.name}</span>
+                                    <span className="n">{node.fileCount || ''}</span>
+                                </button>
+                                {selecting ? null : (
+                                    <button
+                                        className="tool"
+                                        aria-label={`Actions for ${node.name}`}
+                                        aria-expanded={menu === node.id}
+                                        onClick={() => setMenu(menu === node.id ? null : node.id)}
+                                    >
+                                        <Ellipsis size={18} />
+                                    </button>
+                                )}
+                                {hasChildren.has(node.id) ? (
+                                    <button
+                                        className="tool"
+                                        aria-label={`Open the folders in ${node.name}`}
+                                        onClick={() => go(node.id, 'in')}
+                                    >
+                                        <ChevronRight size={18} />
+                                    </button>
+                                ) : (
+                                    <span className="tool-gap" />
+                                )}
+                            </div>
+                            {menu === node.id && !selecting ? (
+                                <div className="drill-acts">{actions(node)}</div>
+                            ) : null}
+                        </li>
+                    ))}
+            </ul>
+        </nav>
+    );
+
     return (
         <>
             <div className="tree-actions">
                 <button
                     className="btn sm"
                     data-tour="new-category"
-                    onClick={() => setModal({ kind: 'create', parent: null })}
+                    onClick={() =>
+                        setModal({ kind: 'create', parent: drill ? (here ?? null) : null })
+                    }
                 >
                     <Plus size={15} /> New category
                 </button>
@@ -275,20 +493,18 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
                 <div className="tree-bulk" role="toolbar" aria-label="Selected categories">
                     <span className="small">
                         {picked.size === 0
-                            ? 'Tick folders; shift-click takes a range.'
+                            ? drill
+                                ? 'Tick the folders.'
+                                : 'Tick folders; shift-click takes a range.'
                             : `${String(picked.size)} selected`}
                     </span>
                     <button
                         className="btn sm ghost"
                         onClick={() =>
-                            setPicked(
-                                picked.size === visible.length
-                                    ? new Set()
-                                    : new Set(visible.map((n) => n.id)),
-                            )
+                            setPicked(allListed ? new Set() : new Set(listed.map((n) => n.id)))
                         }
                     >
-                        {picked.size === visible.length ? 'None' : 'All'}
+                        {allListed ? 'None' : 'All'}
                     </button>
                     <button
                         className="btn sm danger"
@@ -299,155 +515,115 @@ export function Tree({ selected, onSelect }: Props): ReactNode {
                     </button>
                 </div>
             ) : null}
-            <nav className="tree" aria-label="Categories">
-                <button
-                    className={`room ${selected === null ? 'active' : ''}`}
-                    onClick={() => onSelect(null)}
-                    aria-current={selected === null}
-                >
-                    <span className="name">Everything</span>
-                </button>
-                <button
-                    className={`room ${selected === 'unsorted' ? 'active' : ''} ${over === 'unsorted' ? 'drop' : ''}`}
-                    onClick={() => onSelect('unsorted')}
-                    {...dropProps('unsorted')}
-                >
-                    <Inbox size={16} />
-                    <span className="name">Unsorted</span>
-                </button>
-                {tree.isLoading ? (
-                    <p className="muted small" style={{ padding: 10 }}>
-                        Loading the tree...
-                    </p>
-                ) : null}
-                {visible.map((node) => (
-                    <div
-                        key={node.id}
-                        style={{ marginLeft: node.depth * 14 }}
-                        className={node.depth > 0 ? 'tunnel' : undefined}
+            {drill ? (
+                list
+            ) : (
+                <nav className="tree" aria-label="Categories">
+                    <button
+                        className={`room ${selected === null ? 'active' : ''}`}
+                        onClick={() => onSelect(null)}
+                        aria-current={selected === null}
                     >
+                        <span className="name">Everything</span>
+                    </button>
+                    <button
+                        className={`room ${selected === 'unsorted' ? 'active' : ''} ${over === 'unsorted' ? 'drop' : ''}`}
+                        onClick={() => onSelect('unsorted')}
+                        {...dropProps('unsorted')}
+                    >
+                        <Inbox size={16} />
+                        <span className="name">Unsorted</span>
+                    </button>
+                    {tree.isLoading ? (
+                        <p className="muted small" style={{ padding: 10 }}>
+                            Loading the tree...
+                        </p>
+                    ) : null}
+                    {visible.map((node) => (
                         <div
-                            className={`room ${selected === node.id ? 'active' : ''} ${over === node.id ? 'drop' : ''}${picked.has(node.id) ? ' picked' : ''}${impliedByPick(node) ? ' implied' : ''}`}
-                            draggable={!selecting}
-                            onDragStart={(event) =>
-                                event.dataTransfer.setData(DRAG_CATEGORY, String(node.id))
-                            }
-                            {...dropProps(node.id)}
-                            onClick={(event: MouseEvent) =>
-                                selecting ? pick(node, event) : onSelect(node.id)
-                            }
-                            onMouseDown={(event) => {
-                                // No text selection while shift-clicking a range.
-                                if (selecting && event.shiftKey) event.preventDefault();
-                            }}
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(event) => {
-                                if (event.key === 'Enter' || event.key === ' ') {
-                                    event.preventDefault();
-                                    if (selecting) pick(node, event);
-                                    else onSelect(node.id);
-                                }
-                            }}
-                            aria-current={selected === node.id}
+                            key={node.id}
+                            style={{ marginLeft: node.depth * 14 }}
+                            className={node.depth > 0 ? 'tunnel' : undefined}
                         >
-                            {selecting ? (
-                                <input
-                                    type="checkbox"
-                                    className="pick-box"
-                                    checked={picked.has(node.id) || impliedByPick(node)}
-                                    disabled={impliedByPick(node)}
-                                    aria-label={`Select ${node.name}`}
-                                    title={`Select ${node.name}`}
-                                    onChange={() => undefined}
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        pick(node, event);
-                                    }}
-                                />
-                            ) : null}
-                            {hasChildren.has(node.id) ? (
-                                <span
-                                    role="button"
-                                    tabIndex={-1}
-                                    aria-label={collapsed.has(node.id) ? 'Expand' : 'Collapse'}
-                                    title={collapsed.has(node.id) ? 'Expand' : 'Collapse'}
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        setCollapsed((s) => {
-                                            const next = new Set(s);
-                                            if (!next.delete(node.id)) next.add(node.id);
-                                            return next;
-                                        });
-                                    }}
-                                >
-                                    {collapsed.has(node.id) ? (
-                                        <ChevronRight size={15} />
-                                    ) : (
-                                        <ChevronDown size={15} />
-                                    )}
-                                </span>
-                            ) : (
-                                <span style={{ width: 15 }} />
-                            )}
-                            <span className="name">{node.name}</span>
-                            {selecting ? null : (
-                                <span className="acts" onClick={(event) => event.stopPropagation()}>
-                                    <button
-                                        className="tool"
-                                        aria-label={`Add a subcategory to ${node.name}`}
-                                        title={`Add a subcategory to ${node.name}`}
-                                        onClick={() => setModal({ kind: 'create', parent: node })}
+                            <div
+                                className={`room ${selected === node.id ? 'active' : ''} ${over === node.id ? 'drop' : ''}${picked.has(node.id) ? ' picked' : ''}${impliedByPick(node) ? ' implied' : ''}`}
+                                draggable={!selecting}
+                                onDragStart={(event) =>
+                                    event.dataTransfer.setData(DRAG_CATEGORY, String(node.id))
+                                }
+                                {...dropProps(node.id)}
+                                onClick={(event: MouseEvent) =>
+                                    selecting ? pick(node, event) : onSelect(node.id)
+                                }
+                                onMouseDown={(event) => {
+                                    // No text selection while shift-clicking a range.
+                                    if (selecting && event.shiftKey) event.preventDefault();
+                                }}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter' || event.key === ' ') {
+                                        event.preventDefault();
+                                        if (selecting) pick(node, event);
+                                        else onSelect(node.id);
+                                    }
+                                }}
+                                aria-current={selected === node.id}
+                            >
+                                {selecting ? (
+                                    <input
+                                        type="checkbox"
+                                        className="pick-box"
+                                        checked={picked.has(node.id) || impliedByPick(node)}
+                                        disabled={impliedByPick(node)}
+                                        aria-label={`Select ${node.name}`}
+                                        title={`Select ${node.name}`}
+                                        onChange={() => undefined}
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            pick(node, event);
+                                        }}
+                                    />
+                                ) : null}
+                                {hasChildren.has(node.id) ? (
+                                    <span
+                                        role="button"
+                                        tabIndex={-1}
+                                        aria-label={collapsed.has(node.id) ? 'Expand' : 'Collapse'}
+                                        title={collapsed.has(node.id) ? 'Expand' : 'Collapse'}
+                                        onClick={(event) => {
+                                            event.stopPropagation();
+                                            setCollapsed((s) => {
+                                                const next = new Set(s);
+                                                if (!next.delete(node.id)) next.add(node.id);
+                                                return next;
+                                            });
+                                        }}
                                     >
-                                        <Plus size={14} />
-                                    </button>
-                                    <button
-                                        className="tool"
-                                        aria-label={`Rename ${node.name}`}
-                                        title={`Rename ${node.name}`}
-                                        onClick={() => setModal({ kind: 'rename', node })}
+                                        {collapsed.has(node.id) ? (
+                                            <ChevronRight size={15} />
+                                        ) : (
+                                            <ChevronDown size={15} />
+                                        )}
+                                    </span>
+                                ) : (
+                                    <span style={{ width: 15 }} />
+                                )}
+                                <span className="name">{node.name}</span>
+                                {selecting ? null : (
+                                    <span
+                                        className="acts"
+                                        onClick={(event) => event.stopPropagation()}
                                     >
-                                        <Pencil size={14} />
-                                    </button>
-                                    <button
-                                        className="tool"
-                                        aria-label={`Move ${node.name}`}
-                                        title={`Move ${node.name}`}
-                                        onClick={() => setModal({ kind: 'move', node })}
-                                    >
-                                        <FolderInput size={14} />
-                                    </button>
-                                    <button
-                                        className="tool"
-                                        aria-label={`Re-sort ${node.name}`}
-                                        title={`Re-sort ${node.name}`}
-                                        onClick={() => setModal({ kind: 'resort', node })}
-                                    >
-                                        <RotateCcw size={14} />
-                                    </button>
-                                    <button
-                                        className="tool"
-                                        aria-label={`Share ${node.name}`}
-                                        title={`Share ${node.name}`}
-                                        onClick={() => setModal({ kind: 'share', node })}
-                                    >
-                                        <Share2 size={14} />
-                                    </button>
-                                    <button
-                                        className="tool"
-                                        aria-label={`Delete ${node.name}`}
-                                        title={`Delete ${node.name}`}
-                                        onClick={() => setModal({ kind: 'delete', node })}
-                                    >
-                                        <Trash2 size={14} />
-                                    </button>
-                                </span>
-                            )}
-                            <span className="n">{node.fileCount || ''}</span>
+                                        {actions(node)}
+                                    </span>
+                                )}
+                                <span className="n">{node.fileCount || ''}</span>
+                            </div>
                         </div>
-                    </div>
-                ))}
-            </nav>
+                    ))}
+                </nav>
+            )}
 
             {modal?.kind === 'resort' ? (
                 <Dialog title={`Re-sort "${modal.node.name}"?`} onClose={() => setModal(null)}>

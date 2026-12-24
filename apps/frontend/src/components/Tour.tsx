@@ -94,8 +94,15 @@ const STEPS: Step[] = [
 const PAD = 8;
 const CARD_W = 360;
 
-const find = (target: string | undefined): HTMLElement | null =>
-    target ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null;
+// The last one that is actually on screen: a phone hides some targets and opens copies of others in a sheet.
+// Without a drop zone (phones) the upload button does the same job.
+const find = (target: string | undefined): HTMLElement | null => {
+    if (!target) return null;
+    const shown = [...document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)].filter(
+        (el) => el.getClientRects().length > 0,
+    );
+    return shown.at(-1) ?? (target === 'drop' ? find('upload') : null);
+};
 
 /**
  * A guided tour: one step at a time, the part of the page it talks about lit while the rest is dimmed, a bar for how

@@ -1,4 +1,7 @@
 import { useSortRun } from '../lib/sort-run.tsx';
+import { ActionList } from '../components/ActionList.tsx';
+import type { SheetAction } from '../components/ActionList.tsx';
+import { FolderSheet } from '../components/FolderSheet.tsx';
 import { ImportLinkDialog } from '../components/ImportLinkDialog.tsx';
 import { useUploads } from '../lib/uploads.tsx';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,10 +23,12 @@ import {
     GraduationCap,
     LayoutGrid,
     SlidersHorizontal,
+    ChevronDown,
+    Folder,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router';
 
 import { CategoryRulesDialog } from '../components/CategoryRulesDialog.tsx';
 import { FileCard } from '../components/FileCard.tsx';
@@ -41,6 +46,8 @@ import { formatBytes } from '../lib/format.ts';
 import { FILE_KINDS } from '../lib/types.ts';
 import type { CategoryNode, FileItem, Granularity } from '../lib/types.ts';
 import { EmptyFigure } from '../components/EmptyFigure.tsx';
+import { PHONE, useMediaQuery } from '../lib/useMediaQuery.ts';
+import type { ShellContext } from '../components/Shell.tsx';
 
 function fileCountLabel(loaded: number, total: number | undefined): string {
     const word = (n: number) => `${String(n)} file${n === 1 ? '' : 's'}`;
@@ -52,6 +59,8 @@ function fileCountLabel(loaded: number, total: number | undefined): string {
 export function DrivePage(): ReactNode {
     const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
+    const phone = useMediaQuery(PHONE);
+    const { openFolders } = useOutletContext<ShellContext>();
     const toast = useToast();
     const exportAll = useMutation({
         mutationFn: downloadExport,
@@ -82,6 +91,7 @@ export function DrivePage(): ReactNode {
     // A file opened from the date line may not be in the grid's list (a different page size), so it is kept here.
     const [openedFromTimeline, setOpenedFromTimeline] = useState<FileItem | null>(null);
     const [unzipping, setUnzipping] = useState<string[] | null>(null);
+    const [moreOpen, setMoreOpen] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
     // Ticked files, for a bulk move (the box on a card, or ctrl/shift-click).
     const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -178,6 +188,17 @@ export function DrivePage(): ReactNode {
             { replace: true },
         );
     const zipsHere = (files.data?.files ?? []).filter((f) => /\.zip$/i.test(f.name));
+    // On a phone the tree is behind a sheet, so the next level down is offered on the page itself.
+    const subfolders =
+        category === 'unsorted'
+            ? []
+            : (tree.data?.categories ?? []).filter((c) => c.parentId === (category ?? null));
+    const kindsRow = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const row = kindsRow.current;
+        const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+        if (row && chip) row.scrollLeft = chip.offsetLeft - row.offsetLeft - 16;
+    }, [kind, phone]);
     const current = tree.data?.categories.find((c) => c.id === category);
     const crumbs = useMemo(() => {
         if (category === undefined) return ['Everything'];
@@ -266,6 +287,102 @@ export function DrivePage(): ReactNode {
             ? files.data?.files.find((f) => f.mime.startsWith('image/'))?.id
             : undefined;
 
+    const unzip =
+        zipsHere.length > 0 ? (
+            <button
+                type="button"
+                className="kinds-action"
+                onClick={() => setUnzipping(zipsHere.map((z) => z.id))}
+            >
+                <FolderOpen size={14} />
+                Unzip{' '}
+                {zipsHere.length === 1 ? 'this archive' : `all ${String(zipsHere.length)} archives`}
+            </button>
+        ) : null;
+
+    const folder = typeof category === 'string' && category !== 'unsorted' ? category : null;
+    const sheetActions: SheetAction[] = [];
+    if (zipsHere.length > 0)
+        sheetActions.push({
+            label:
+                zipsHere.length === 1
+                    ? 'Unzip this archive'
+                    : `Unzip all ${String(zipsHere.length)} archives`,
+            hint: 'Unpack the files into your drive',
+            icon: <FolderOpen size={20} />,
+            tone: 'sun',
+            run: () => setUnzipping(zipsHere.map((z) => z.id)),
+        });
+    sheetActions.push({
+        label: 'Import from a link',
+        hint: 'Fetch a file from a web address',
+        icon: <Link2 size={20} />,
+        tone: 'sky',
+        run: () => setImporting(true),
+    });
+    if (folder !== null)
+        sheetActions.push(
+            {
+                label: 'Filters',
+                hint: 'What this folder takes in',
+                icon: <SlidersHorizontal size={20} />,
+                tone: 'clay',
+                run: () => setEditingRules(true),
+            },
+            {
+                label: 'Teach the sorter',
+                hint: 'File similar pictures here from now on',
+                icon: <GraduationCap size={20} />,
+                tone: 'sea',
+                disabled: teach.isPending,
+                run: () => teach.mutate(folder),
+            },
+        );
+    if (category === undefined)
+        sheetActions.push(
+            {
+                label: 'Export all',
+                hint: 'Every file in one zip, sorted into folders',
+                icon: <Download size={20} />,
+                tone: 'leaf',
+                disabled: exportAll.isPending,
+                run: () => exportAll.mutate(),
+            },
+            {
+                label: 'Share my drive',
+                hint: 'Let someone else see your files',
+                icon: <Share2 size={20} />,
+                tone: 'clay',
+                run: () => setSharingDrive(true),
+            },
+        );
+
+    const folderTools = (
+        <>
+            {typeof category === 'string' && category !== 'unsorted' ? (
+                <button
+                    className="btn ghost"
+                    title="What this folder takes in: file types, words, what the AI looks for"
+                    onClick={() => setEditingRules(true)}
+                >
+                    <SlidersHorizontal size={16} />
+                    Filters
+                </button>
+            ) : null}
+            {typeof category === 'string' && category !== 'unsorted' ? (
+                <button
+                    className="btn ghost"
+                    disabled={teach.isPending}
+                    title="Use the pictures in this folder as examples, so the sorter files similar ones here"
+                    onClick={() => teach.mutate(category)}
+                >
+                    {teach.isPending ? <Spinner /> : <GraduationCap size={16} />}
+                    Teach the sorter from this folder
+                </button>
+            ) : null}
+        </>
+    );
+
     return (
         <div
             onDragOver={(event) => {
@@ -281,7 +398,21 @@ export function DrivePage(): ReactNode {
         >
             <header className="page-head">
                 <div>
-                    <h1>{crumbs.at(-1) ?? 'Drive'}</h1>
+                    <h1>
+                        {phone ? (
+                            <button
+                                className="folder-switch"
+                                aria-haspopup="dialog"
+                                data-tour="new-category"
+                                onClick={openFolders}
+                            >
+                                <span>{crumbs.at(-1) ?? 'Drive'}</span>
+                                <ChevronDown size={22} aria-hidden="true" />
+                            </button>
+                        ) : (
+                            (crumbs.at(-1) ?? 'Drive')
+                        )}
+                    </h1>
                     <div className="crumbs" aria-label="Location">
                         {crumbs.slice(0, -1).map((name, i) => (
                             <span key={i}>{name} /</span>
@@ -297,27 +428,7 @@ export function DrivePage(): ReactNode {
                     </div>
                 </div>
                 <div className="head-actions">
-                    {typeof category === 'string' && category !== 'unsorted' ? (
-                        <button
-                            className="btn ghost"
-                            title="What this folder takes in: file types, words, what the AI looks for"
-                            onClick={() => setEditingRules(true)}
-                        >
-                            <SlidersHorizontal size={16} />
-                            Filters
-                        </button>
-                    ) : null}
-                    {typeof category === 'string' && category !== 'unsorted' ? (
-                        <button
-                            className="btn ghost"
-                            disabled={teach.isPending}
-                            title="Use the pictures in this folder as examples, so the sorter files similar ones here"
-                            onClick={() => teach.mutate(category)}
-                        >
-                            {teach.isPending ? <Spinner /> : <GraduationCap size={16} />}
-                            Teach the sorter from this folder
-                        </button>
-                    ) : null}
+                    {phone ? null : folderTools}
                     {category === 'unsorted' ? (
                         <button
                             className="btn"
@@ -332,7 +443,18 @@ export function DrivePage(): ReactNode {
                                   : 'Sort all now'}
                         </button>
                     ) : null}
-                    <details className="more-menu">
+                    {phone ? (
+                        <button
+                            type="button"
+                            className="btn ghost"
+                            aria-haspopup="dialog"
+                            onClick={() => setMoreOpen(true)}
+                        >
+                            <Ellipsis size={16} aria-hidden="true" />
+                            More
+                        </button>
+                    ) : null}
+                    <details className="more-menu" hidden={phone}>
                         <summary className="btn ghost">
                             <Ellipsis size={16} aria-hidden="true" />
                             More
@@ -392,7 +514,18 @@ export function DrivePage(): ReactNode {
                 </div>
             </header>
 
-            <div className="kinds" role="group" aria-label="Show only">
+            {phone && subfolders.length > 0 ? (
+                <nav className="subfolders" aria-label="Folders here">
+                    {subfolders.map((folder) => (
+                        <button key={folder.id} onClick={() => navigate(`/?c=${folder.id}`)}>
+                            <Folder size={18} aria-hidden="true" />
+                            <span className="name">{folder.name}</span>
+                            <span className="n">{folder.fileCount || ''}</span>
+                        </button>
+                    ))}
+                </nav>
+            ) : null}
+            <div className="kinds" role="group" aria-label="Show only" ref={kindsRow}>
                 <button type="button" aria-pressed={kind === null} onClick={() => pickKind(null)}>
                     All
                     {counts.data ? <span className="n">{counts.data.counts.all}</span> : null}
@@ -410,19 +543,7 @@ export function DrivePage(): ReactNode {
                         <span className="n">{counts.data?.counts[k.key] ?? 0}</span>
                     </button>
                 ))}
-                {zipsHere.length > 0 ? (
-                    <button
-                        type="button"
-                        className="kinds-action"
-                        onClick={() => setUnzipping(zipsHere.map((z) => z.id))}
-                    >
-                        <FolderOpen size={14} />
-                        Unzip{' '}
-                        {zipsHere.length === 1
-                            ? 'this archive'
-                            : `all ${String(zipsHere.length)} archives`}
-                    </button>
-                ) : null}
+                {phone ? null : unzip}
             </div>
             <button
                 className={`hole ${over ? 'over' : ''}`}
@@ -552,8 +673,9 @@ export function DrivePage(): ReactNode {
                         {category === undefined ? 'The burrow is empty' : 'Nothing in here yet'}
                     </h2>
                     <p>
-                        Drop a few photos above. Create categories on the left and the sorter will
-                        start filing them for you.
+                        {phone
+                            ? 'Upload a few photos with the button at the top. Make categories under the folder name and the sorter will start filing them for you.'
+                            : 'Drop a few photos above. Create categories on the left and the sorter will start filing them for you.'}
                     </p>
                 </div>
             ) : null}
@@ -657,6 +779,11 @@ export function DrivePage(): ReactNode {
                 </div>
             ) : null}
 
+            {moreOpen && phone ? (
+                <FolderSheet title={crumbs.at(-1) ?? 'Drive'} onClose={() => setMoreOpen(false)}>
+                    {(close) => <ActionList actions={sheetActions} close={close} />}
+                </FolderSheet>
+            ) : null}
             {unzipping ? <UnzipDialog ids={unzipping} onClose={() => setUnzipping(null)} /> : null}
             {viewing ? (
                 <Lightbox
@@ -739,6 +866,7 @@ function Details({
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
     };
+
     return (
         <aside className="details" aria-label={`Details of ${file.name}`}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
