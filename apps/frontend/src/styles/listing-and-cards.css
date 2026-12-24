@@ -135,6 +135,10 @@ html[data-theme='dark'] .thumb::after {
     place-items: center;
     overflow: hidden;
 }
+/* A short panel squeezed the preview to nothing: its hidden overflow let the row shrink to zero. */
+.details .preview {
+    min-height: min-content;
+}
 .details .preview img {
     max-width: 100%;
     max-height: 100%;

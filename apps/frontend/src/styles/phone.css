@@ -467,6 +467,9 @@
     .page-head:has(.folder-switch) .searchbar {
         display: none;
     }
+    .page-head:has(.folder-switch) > div:first-child {
+        flex: 1;
+    }
     /* "44 % sure" beside the guess, not stranded on a row of its own. */
     .review-item .conf {
         display: flex;

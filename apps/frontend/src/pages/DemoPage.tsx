@@ -231,6 +231,7 @@ export function DemoPage(): ReactNode {
     };
 
     const reset = (): void => {
+        setLanding({});
         setBatch(1);
         setPlaced({});
         setLearned({});
