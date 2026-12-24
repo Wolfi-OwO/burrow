@@ -95,30 +95,6 @@ main h1 {
     }
 }
 
-/* Sign-in on a phone is the form and nothing else: the claim and the illustration only make people scroll past it. */
-.gate-brand {
-    display: none;
-}
-@media (max-width: 860px) {
-    .gate-art {
-        display: none;
-    }
-    .gate-split {
-        min-height: calc(100dvh - var(--footer-h));
-    }
-    .gate-pane {
-        min-height: inherit;
-        align-content: center;
-        padding-top: 72px;
-    }
-    .gate-brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 6px;
-    }
-}
-
 /* The tab bar is fixed over the bottom of the page on phones; without room reserved for it the footer links ended up under it. */
 
 /* Phone bottom: a floating, rounded tab bar with room around it, and a footer that is one quiet line above it. */

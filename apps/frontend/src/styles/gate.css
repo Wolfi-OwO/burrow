@@ -1,0 +1,275 @@
+/*
+ * The sign-in page is one picture, not two panes: sky with the claim, a ground line, soil below it, and the form as a
+ * room dug into that soil with a tunnel running into it.
+ */
+.gate-split {
+    --sky: clamp(150px, 24vh, 17rem);
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    min-height: calc(100dvh - var(--footer-h));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 29rem);
+    grid-template-rows: var(--sky) minmax(0, 1fr);
+    grid-template-areas:
+        'claim pane'
+        'scene pane';
+    column-gap: 0;
+    justify-content: center;
+    padding-inline: max(clamp(16px, 4vw, 4rem), (100% - 96rem) / 2);
+    background: var(--bg);
+}
+/* Soil, edge to edge, from the ground line down. */
+.gate-split::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: calc(var(--sky) + 2.2rem) 0 0;
+    background: var(--surface-2);
+}
+.gate-art {
+    display: contents;
+}
+.gate-art .claim {
+    grid-area: claim;
+    align-self: end;
+    max-width: 37rem;
+    padding-block: 24px 14px;
+}
+.gate-art .claim h2 {
+    margin-top: 14px;
+    font-size: clamp(1.7rem, 3.2vw, 3rem);
+    line-height: 1.08;
+    text-wrap: balance;
+}
+.gate-art .claim p {
+    margin-top: 8px;
+    color: color-mix(in srgb, var(--text) 78%, transparent);
+}
+.gate-art .claim .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.claim-name {
+    font: 650 1.4rem var(--font-display);
+}
+.gate-figure {
+    grid-area: scene;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+}
+.burrow-scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.burrow-scene .ground {
+    fill: none;
+    stroke: color-mix(in srgb, var(--text) 34%, transparent);
+    stroke-width: 2;
+}
+.burrow-scene .tunnels path {
+    fill: none;
+    stroke: var(--carved);
+    stroke-width: 26;
+    stroke-linecap: round;
+}
+.burrow-scene .chamber ellipse,
+.burrow-scene .mouth {
+    fill: var(--carved);
+}
+.burrow-scene .chamber text {
+    fill: var(--text);
+    font: 600 14px var(--font-body);
+    text-anchor: middle;
+}
+.burrow-scene .chamber tspan {
+    fill: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+/* The way to your room: unlit until the form can be sent. */
+.burrow-scene .home-light {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 2 14;
+    opacity: 0.35;
+    transition: opacity 300ms var(--ease);
+}
+.burrow-scene.is-ready .home-light,
+.burrow-scene.is-busy .home-light {
+    stroke-dasharray: none;
+    opacity: 1;
+}
+.burrow-scene.is-error .home-light {
+    stroke: var(--danger);
+    opacity: 1;
+}
+
+.gate-pane {
+    grid-area: pane;
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-content: center;
+    padding: 72px 0 32px;
+}
+/* The form is a chamber: a wide, rounded vault. */
+.gate-card2 {
+    width: 100%;
+    padding: 40px clamp(20px, 2.6vw, 40px) 24px;
+    border-radius: 9rem 9rem 24px 24px / 5rem 5rem 24px 24px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line);
+}
+.gate-room {
+    justify-self: center;
+    max-width: 100%;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font: 600 0.875rem var(--font-body);
+}
+.gate-room b {
+    color: var(--accent);
+}
+.gate-brand {
+    display: none;
+}
+
+/* A phone gets its own picture: claim on top, a small burrow under it, and the form as the room you arrive in. */
+@media (max-width: 860px) {
+    .gate-split {
+        --sky: auto;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto clamp(150px, 26dvh, 280px) auto;
+        grid-template-areas:
+            'claim'
+            'scene'
+            'pane';
+        padding-inline: 0;
+    }
+    .gate-split::before {
+        content: none;
+    }
+    .gate-art .claim {
+        padding: 18px 72px 10px 20px;
+    }
+    .gate-art .claim h2 {
+        margin-top: 10px;
+        font-size: 1.6rem;
+    }
+    .gate-art .claim p {
+        display: none;
+    }
+    .gate-figure {
+        overflow: clip;
+        background: linear-gradient(transparent 14%, var(--surface-2) 14%);
+    }
+    .gate-pane {
+        position: static;
+        padding: 0;
+        background: var(--surface-2);
+    }
+    .gate-card2 {
+        max-width: 34rem;
+        justify-self: center;
+        padding: 26px 20px 32px;
+        border-radius: 28px 28px 0 0;
+    }
+}
+/* Held sideways there is no height for a stack: the picture stands beside the form again. */
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+    .gate-split {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
+        grid-template-areas:
+            'claim pane'
+            'scene pane'
+            '. pane';
+    }
+    .gate-figure {
+        height: clamp(150px, calc(100dvh - 160px), 240px);
+    }
+    .gate-art .claim {
+        padding-right: 20px;
+    }
+    .gate-pane {
+        padding-top: 56px;
+    }
+}
+/* On a short screen the picture gives way so the button stays in reach. */
+@media (max-width: 860px) and (max-height: 700px) and (orientation: portrait) {
+    .gate-split {
+        grid-template-rows: auto 132px auto;
+    }
+    .gate-art .claim {
+        padding-top: 12px;
+    }
+    .gate-card2 {
+        padding-top: 18px;
+        gap: 12px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .burrow-scene .home-light {
+        transition: none;
+    }
+}
+.scene-pause {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.scene-pause:active {
+    transform: scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+    .scene-pause {
+        display: none;
+    }
+}
+/* In the small picture the corners are all rooms; the free spot is the sky. */
+@media (max-width: 960px) {
+    .scene-pause {
+        inset: -6px 4px auto auto;
+        background: none;
+    }
+}
+/* Held sideways, the form comes first: the intro sentence moves under the buttons so "Sign in" is on screen. */
+@media (max-width: 960px) and (max-height: 400px) and (orientation: landscape) {
+    .gate-pane {
+        padding-top: 4px;
+        align-content: start;
+    }
+    .gate-card2 {
+        padding: 14px 18px 20px;
+        gap: 10px;
+    }
+    .gate-card2 > div:has(> h1) {
+        display: contents;
+    }
+    .gate-card2 > div > p {
+        order: 1;
+    }
+    .gate-theme {
+        top: 10px;
+        right: 26px;
+    }
+}

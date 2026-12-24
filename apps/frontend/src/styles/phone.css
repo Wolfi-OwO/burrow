@@ -527,15 +527,6 @@
         font-size: 1.5rem;
     }
 }
-/* Wider than the sign-in artwork needs: keep it in the middle of its half, not in a far corner. */
-@media (min-width: 2300px) {
-    .gate-art {
-        grid-template-columns: minmax(0, 64rem);
-        justify-content: center;
-        align-content: center;
-        grid-template-rows: auto auto;
-    }
-}
 /* Icons are drawn at a fixed pixel size; on the largest tier they would look like specks beside the text. */
 @media (min-width: 3400px) and (min-height: 1900px) {
     .lucide {

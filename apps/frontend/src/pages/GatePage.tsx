@@ -1,9 +1,10 @@
-import { Settle } from '@lucasmarkes/hairline/react';
 import { useQuery } from '@tanstack/react-query';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import { BurrowScene } from '../components/BurrowScene.tsx';
+import type { RoomState } from '../components/BurrowScene.tsx';
 import { BrandIcon } from '../components/BrandIcon.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { Mark } from '../components/Masthead.tsx';
@@ -11,6 +12,7 @@ import { Spinner } from '../components/ui.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
 import { passkeysSupported } from '../lib/passkeys.ts';
+import { useMediaQuery } from '../lib/useMediaQuery.ts';
 
 const LABELS: Record<string, string> = {
     github: 'GitHub',
@@ -33,6 +35,11 @@ export function GatePage(): ReactNode {
         queryKey: ['providers'],
         queryFn: () => api<{ providers: string[] }>('GET', '/api/auth/providers'),
     });
+
+    // The picture follows the form: your tunnel lights once there is something to send.
+    const compact = useMediaQuery('(max-width: 860px)');
+    const sendable = username.length >= 3 && password.length >= (mode === 'register' ? 12 : 1);
+    const room: RoomState = busy ? 'busy' : error ? 'error' : sendable ? 'ready' : 'idle';
 
     const submit = async (event: FormEvent): Promise<void> => {
         event.preventDefault();
@@ -82,14 +89,19 @@ export function GatePage(): ReactNode {
                         <span className="brand-name">burrow</span>
                     </div>
                     <div>
-                        <h1>{mode === 'login' ? 'Welcome back' : 'Dig your first room'}</h1>
+                        <h1>{mode === 'login' ? 'Sign in' : 'Dig your first room'}</h1>
                         <p className="muted" style={{ marginTop: 6 }}>
                             {mode === 'login'
-                                ? 'Sign in to your burrow.'
+                                ? 'Your rooms are where you left them.'
                                 : 'Create your account. It is free and takes a few seconds.'}{' '}
                             <Link to="/demo">See how the sorter works first.</Link>
                         </p>
                     </div>
+                    {username.length >= 3 ? (
+                        <p className="gate-room" aria-hidden="true">
+                            Room for <b>{username}</b>
+                        </p>
+                    ) : null}
                     <form
                         onSubmit={(event) => void submit(event)}
                         style={{ display: 'grid', gap: 14 }}
@@ -201,7 +213,7 @@ export function GatePage(): ReactNode {
             {/* After the form in the source, so a screen reader meets the page heading first; CSS `order` puts it back on the left. */}
             <aside className="gate-art" aria-label="About burrow">
                 <div className="claim">
-                    <div className="row" style={{ gap: 10 }}>
+                    <div className="row">
                         <Mark size={40} />
                         <strong className="claim-name">burrow</strong>
                     </div>
@@ -211,12 +223,8 @@ export function GatePage(): ReactNode {
                         things into them.
                     </p>
                 </div>
-                {/* Crooked file tiles slide into a tree as the pointer comes near: the sorter, drawn. It plays by itself until a hand arrives. */}
                 <div className="gate-figure">
-                    <Settle
-                        play
-                        label="File tiles lying crooked, then sliding into an ordered tree"
-                    />
+                    <BurrowScene key={String(compact)} compact={compact} state={room} />
                 </div>
             </aside>
         </div>

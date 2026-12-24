@@ -38,6 +38,7 @@ first release is cut.
 
 ### Changed
 
+- A new sign-in page: a cut through a burrow where files travel into their rooms, with a tunnel to your own room that lights up once the form can be sent. Phones and sideways phones get their own layout, and the motion can be paused.
 - Dialogs, menus, the details panel and the picture viewer now open and close with a short movement, and the demo shows each picture travelling into its folder. Reduced-motion settings turn this off.
 - Removed the small labels above page titles; dates in file details are shorter.
 - The phone layout is new: categories open as a sheet from the bottom that drills level by level, the folder name in the heading opens it, subfolders sit on the page, and "More" is a sheet with one row per action.
