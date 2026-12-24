@@ -10,6 +10,8 @@ first release is cut.
 
 ### Fixed
 
+- Very large screens (4K, ultrawide) show larger text and wider columns, and no label is smaller than 12px.
+- A phone held sideways gets a one-row tab bar, and the account menu scrolls instead of running off the screen.
 - On a phone the open folder has one search box instead of two, so the files start higher.
 - The Review page no longer asks phones to shift-click, and shows how sure the sorter is beside its guess.
 - Clicking a folder in the desktop sidebar no longer opens "Move": the six row buttons that covered the name are now one menu.

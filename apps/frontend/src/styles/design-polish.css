@@ -514,7 +514,7 @@ input[type='radio'] {
     list-style: none;
 }
 /* A full-width button in a dialog keeps its label in the middle. */
-.modal form .btn:only-child {
+.share-form > .btn {
     justify-content: center;
 }
 .demo-tree li {
