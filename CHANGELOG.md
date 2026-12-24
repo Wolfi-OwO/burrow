@@ -10,6 +10,19 @@ first release is cut.
 
 ### Fixed
 
+- Clicking a folder in the desktop sidebar no longer opens "Move": the six row buttons that covered the name are now one menu.
+- Search results no longer run off a phone screen, and the search page has its own search box.
+- The sidebar no longer marks "Everything" on pages that are not the drive.
+- The Delete button is readable in the dark look.
+- On a phone, the bar for ticked files sits at the bottom and no longer mentions a sidebar that is not there.
+
+### Changed
+
+- Dialogs, menus, the details panel and the picture viewer now open and close with a short movement, and the demo shows each picture travelling into its folder. Reduced-motion settings turn this off.
+- Removed the small labels above page titles; dates in file details are shorter.
+
+### Fixed
+
 - A photo upload could end the whole API process: the metadata reader left the file open, which Node 24 treats as a fatal error.
 - "All" in folder selection on a phone ticks only the folders on screen, so a bulk delete no longer reaches folders nobody saw.
 - The "More" menu opened off the left edge of a phone, and "Getting started" pointed to controls a phone does not show.

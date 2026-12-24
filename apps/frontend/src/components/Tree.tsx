@@ -22,6 +22,7 @@ import type { DragEvent, MouseEvent, ReactNode } from 'react';
 import { api } from '../lib/api.ts';
 import type { CategoryNode } from '../lib/types.ts';
 import { CategorySelect } from './CategorySelect.tsx';
+import { RowMenu } from './RowMenu.tsx';
 import { ShareDialog } from './ShareDialog.tsx';
 import { Dialog, PromptDialog, useToast } from './ui.tsx';
 
@@ -261,7 +262,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
         onDrop: (event: DragEvent) => drop(event, target),
     });
 
-    const actions = (node: CategoryNode): ReactNode => (
+    const actions = (node: CategoryNode, labelled: boolean): ReactNode => (
         <>
             <button
                 className="tool"
@@ -270,7 +271,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                 onClick={() => setModal({ kind: 'create', parent: node })}
             >
                 <Plus size={14} />
-                {drill ? <span>New subfolder</span> : null}
+                {labelled ? <span>New subfolder</span> : null}
             </button>
             <button
                 className="tool"
@@ -279,7 +280,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                 onClick={() => setModal({ kind: 'rename', node })}
             >
                 <Pencil size={14} />
-                {drill ? <span>Rename</span> : null}
+                {labelled ? <span>Rename</span> : null}
             </button>
             <button
                 className="tool"
@@ -288,7 +289,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                 onClick={() => setModal({ kind: 'move', node })}
             >
                 <FolderInput size={14} />
-                {drill ? <span>Move</span> : null}
+                {labelled ? <span>Move</span> : null}
             </button>
             <button
                 className="tool"
@@ -297,7 +298,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                 onClick={() => setModal({ kind: 'resort', node })}
             >
                 <RotateCcw size={14} />
-                {drill ? <span>Re-sort</span> : null}
+                {labelled ? <span>Re-sort</span> : null}
             </button>
             <button
                 className="tool"
@@ -306,7 +307,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                 onClick={() => setModal({ kind: 'share', node })}
             >
                 <Share2 size={14} />
-                {drill ? <span>Share</span> : null}
+                {labelled ? <span>Share</span> : null}
             </button>
             <button
                 className="tool"
@@ -315,7 +316,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                 onClick={() => setModal({ kind: 'delete', node })}
             >
                 <Trash2 size={14} />
-                {drill ? <span>Delete</span> : null}
+                {labelled ? <span>Delete</span> : null}
             </button>
         </>
     );
@@ -377,7 +378,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                             <span className="tool-gap" />
                         </div>
                         {menu === here.id && !selecting ? (
-                            <div className="drill-acts">{actions(here)}</div>
+                            <div className="drill-acts">{actions(here, true)}</div>
                         ) : null}
                     </li>
                 ) : (
@@ -459,7 +460,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                                 )}
                             </div>
                             {menu === node.id && !selecting ? (
-                                <div className="drill-acts">{actions(node)}</div>
+                                <div className="drill-acts">{actions(node, true)}</div>
                             ) : null}
                         </li>
                     ))}
@@ -615,7 +616,9 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                                         className="acts"
                                         onClick={(event) => event.stopPropagation()}
                                     >
-                                        {actions(node)}
+                                        <RowMenu label={`Actions for ${node.name}`}>
+                                            {actions(node, true)}
+                                        </RowMenu>
                                     </span>
                                 )}
                                 <span className="n">{node.fileCount || ''}</span>

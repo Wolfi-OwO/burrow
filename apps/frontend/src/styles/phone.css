@@ -9,6 +9,7 @@
     }
     .folders-button {
         justify-self: start;
+        align-self: flex-start;
         min-height: 44px;
     }
 
@@ -421,6 +422,52 @@
     from {
         opacity: 0;
         transform: translateX(-28px);
+    }
+}
+
+@media (max-width: 880px) {
+    /* While files are ticked, what can be done with them takes the tab bar's place, under the thumb. */
+    .bulk-bar.selection {
+        position: fixed;
+        top: auto;
+        left: 8px;
+        right: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom));
+        z-index: 25;
+        margin: 0;
+        box-shadow: var(--pop);
+    }
+    body:has(.bulk-bar.selection) .tabs {
+        display: none;
+    }
+    body:has(.bulk-bar.selection) .main {
+        padding-bottom: 220px;
+    }
+    /* Dragging ticked files onto the left rail is a mouse thing, and there is no rail here. */
+    .drag-hint {
+        display: none;
+    }
+    @starting-style {
+        .bulk-bar.selection {
+            opacity: 0;
+            translate: 0 16px;
+        }
+    }
+}
+
+@media (max-width: 560px) {
+    .review-item.search-item {
+        grid-template-columns: 64px minmax(0, 1fr);
+    }
+    .review-item.search-item .thumb {
+        width: 64px;
+    }
+    .search-aside {
+        grid-column: 2;
+        justify-items: start;
+    }
+    .search-aside .meter {
+        display: none;
     }
 }
 

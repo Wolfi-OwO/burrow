@@ -54,6 +54,7 @@ html[data-theme='dark'] {
     --on-accent: #2a1000;
     --live: #6fe090;
     --danger: #ff9a80;
+    --on-danger: #2b0d05;
     --raise: 0 0 0 1px var(--line);
     --pop: 0 20px 48px -16px #000, 0 0 0 1px var(--line);
     color-scheme: dark;

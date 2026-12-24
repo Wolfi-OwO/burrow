@@ -348,7 +348,6 @@ export function ChatPage(): ReactNode {
         <div className="chat-page">
             <header className="page-head">
                 <div>
-                    <p className="kicker">Talk it through</p>
                     <h1>Assistant</h1>
                     <p className="chat-intro">
                         Tell it how your pictures should be organised. It makes the folders and

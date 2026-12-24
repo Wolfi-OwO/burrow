@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 
 import { FilePreview } from './FilePreview.tsx';
 import { ProtectedImage } from './ui.tsx';
+import { useExit } from '../lib/use-exit.ts';
 
 /**
  * Full-screen viewer for the original file. Click the picture to switch between "fit the screen" and its real pixel
@@ -31,6 +32,7 @@ export function Lightbox({
     onNext?: (() => void) | undefined;
 }): ReactNode {
     const [actual, setActual] = useState(false);
+    const leaving = useExit<HTMLDivElement>('scale(0.96)');
     const isImage = mime.startsWith('image/');
     useEffect(() => setActual(false), [path]);
     useEffect(() => {
@@ -49,7 +51,7 @@ export function Lightbox({
     }, [onClose, onPrev, onNext]);
 
     return createPortal(
-        <div className="lightbox" role="dialog" aria-modal="true" aria-label={name}>
+        <div ref={leaving} className="lightbox" role="dialog" aria-modal="true" aria-label={name}>
             <div className="lightbox-bar">
                 <strong className="lightbox-name">{name}</strong>
                 <span className="grow" />

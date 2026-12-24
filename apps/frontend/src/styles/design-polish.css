@@ -37,16 +37,11 @@ svg.lucide {
         'SOFT' 0,
         'WONK' 1;
 }
-.kicker,
 .chip,
 .conf small {
     font-family: var(--font-body);
     letter-spacing: 0.01em;
     text-transform: none;
-}
-.kicker {
-    font-size: 0.8125rem;
-    font-weight: 600;
 }
 .rail-title {
     font: 600 0.8rem/1 var(--font-body);

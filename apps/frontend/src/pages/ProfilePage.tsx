@@ -197,7 +197,6 @@ export function ProfilePage(): ReactNode {
         <>
             <header className="page-head">
                 <div>
-                    <p className="kicker">Your account</p>
                     <h1>Profile</h1>
                     <p>How you appear, and how you sign in.</p>
                 </div>

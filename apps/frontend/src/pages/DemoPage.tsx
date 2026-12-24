@@ -150,7 +150,53 @@ export function DemoPage(): ReactNode {
                 };
             }
         }
+        send(next);
         setPlaced(next);
+    };
+
+    /** Each sorted picture travels to the folder it was filed in: the one thing this page is here to show. */
+    const send = (next: Record<number, Place>): void => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        let order = 0;
+        for (const s of visible) {
+            const to = next[s.id];
+            if (placed[s.id] || !to) continue;
+            const name = to.kind === 'filed' ? to.folder : to.kind === 'review' ? 'Review' : null;
+            const tile = document.querySelector(`[data-sample="${String(s.id)}"] .demo-pic`);
+            const row = document.querySelector(`[data-folder="${name ?? 'Unsorted'}"]`);
+            if (!tile || !row) continue;
+            const a = tile.getBoundingClientRect();
+            const b = row.getBoundingClientRect();
+            const ghost = tile.cloneNode(true) as HTMLElement;
+            ghost.classList.add('demo-flight');
+            ghost.setAttribute('aria-hidden', 'true');
+            Object.assign(ghost.style, {
+                left: `${String(a.left)}px`,
+                top: `${String(a.top)}px`,
+                width: `${String(a.width)}px`,
+                height: `${String(a.height)}px`,
+            });
+            document.body.append(ghost);
+            const x = b.right - 24 - (a.left + a.width / 2);
+            const y = b.top + b.height / 2 - (a.top + a.height / 2);
+            ghost
+                .animate(
+                    [
+                        { transform: 'none', opacity: 1 },
+                        {
+                            transform: `translate(${String(x)}px, ${String(y)}px) scale(0.12)`,
+                            opacity: 0.2,
+                        },
+                    ],
+                    {
+                        duration: 560,
+                        delay: order++ * 70,
+                        easing: 'cubic-bezier(0.77, 0, 0.175, 1)',
+                        fill: 'both',
+                    },
+                )
+                .finished.finally(() => ghost.remove());
+        }
     };
 
     const moveTo = (s: Sample, folder: Folder): void => {
@@ -171,7 +217,6 @@ export function DemoPage(): ReactNode {
         <main id="main" className="demo">
             <header className="demo-head">
                 <div>
-                    <p className="kicker">Demo</p>
                     <h1>Try the sorter</h1>
                     <p className="demo-lead">
                         Burrow files pictures into the folders you made, by what is in them. A
@@ -192,18 +237,18 @@ export function DemoPage(): ReactNode {
                     <h2>Your folders</h2>
                     <ul>
                         {FOLDERS.map((f) => (
-                            <li key={f}>
+                            <li key={f} data-folder={f}>
                                 <span>{f}</span>
-                                <b>{counts[f]}</b>
+                                <b key={counts[f]}>{counts[f]}</b>
                             </li>
                         ))}
-                        <li className="sep">
+                        <li className="sep" data-folder="Review">
                             <span>Review</span>
-                            <b>{counts.Review}</b>
+                            <b key={counts.Review}>{counts.Review}</b>
                         </li>
-                        <li>
+                        <li data-folder="Unsorted">
                             <span>Unsorted</span>
-                            <b>{counts.Unsorted}</b>
+                            <b key={counts.Unsorted}>{counts.Unsorted}</b>
                         </li>
                     </ul>
                 </aside>
@@ -231,7 +276,11 @@ export function DemoPage(): ReactNode {
                         {visible.map((s) => {
                             const p = placed[s.id];
                             return (
-                                <li key={s.id} className={`demo-tile ${p?.kind ?? 'waiting'}`}>
+                                <li
+                                    key={s.id}
+                                    data-sample={s.id}
+                                    className={`demo-tile ${p?.kind ?? 'waiting'}`}
+                                >
                                     <div
                                         className="demo-pic"
                                         style={{ ['--h' as string]: String(s.id * 41) }}

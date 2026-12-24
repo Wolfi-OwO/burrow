@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useProtectedImage } from '../lib/blob.ts';
+import { useExit } from '../lib/use-exit.ts';
 
 // Pictures already shown once. They come from the cache afterwards, and fading them in again at every folder
 // switch reads as flicker.
@@ -124,6 +125,7 @@ interface DialogProps {
 /** A modal that traps Escape and returns focus; used instead of window.prompt/confirm, which block the page. */
 export function Dialog({ title, children, onClose }: DialogProps): ReactNode {
     const ref = useRef<HTMLDivElement>(null);
+    const back = useExit<HTMLDivElement>('none');
     // Callers pass a new arrow function on every render, and the page behind a dialog re-renders whenever the sorter's
     // status is fetched. With onClose as a dependency the effect below ran again each time: it moved the focus to the
     // first button and the dialog jumped back to the top while someone was in the middle of it.
@@ -145,6 +147,7 @@ export function Dialog({ title, children, onClose }: DialogProps): ReactNode {
     // context, and the page content next to it would paint over the dialog.
     return createPortal(
         <div
+            ref={back}
             className="modal-bg"
             onMouseDown={(event) => event.target === event.currentTarget && onClose()}
         >

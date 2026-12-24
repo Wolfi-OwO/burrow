@@ -63,7 +63,8 @@
 }
 .btn.danger {
     background: var(--danger);
-    color: #fff;
+    /* The dark theme's red is pale, and white on it was unreadable. */
+    color: var(--on-danger, #fff);
 }
 @media (max-width: 860px) {
     .admin-user {

@@ -63,7 +63,6 @@ export function AdminPage(): ReactNode {
         <>
             <header className="page-head">
                 <div>
-                    <p className="kicker">Admin</p>
                     <h1>Users</h1>
                     <p>
                         Ordinary accounts get 5 GB in total. Admins have no limit. Changing a role

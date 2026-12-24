@@ -89,6 +89,9 @@ export function Shell(): ReactNode {
     const phone = useMediaQuery(PHONE);
     const onDrive = useLocation().pathname === '/';
 
+    // The other pages are not inside any folder, so none is marked there, not even Everything.
+    const marked = onDrive ? selected : '';
+
     const rail = useRailWidth();
     const open = (value: string | null): void => {
         navigate(value === null ? '/' : `/?c=${value}`);
@@ -142,7 +145,7 @@ export function Shell(): ReactNode {
                             />
                             <p className="rail-title">Categories</p>
                             <div className="tree-wrap">
-                                <Tree selected={selected} onSelect={open} />
+                                <Tree selected={marked} onSelect={open} />
                             </div>
                         </aside>
                     )}
@@ -151,7 +154,7 @@ export function Shell(): ReactNode {
                             {(close) => (
                                 <Tree
                                     drill
-                                    selected={selected}
+                                    selected={marked}
                                     onSelect={(value) => {
                                         open(value);
                                         close();

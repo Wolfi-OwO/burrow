@@ -46,6 +46,7 @@ import { formatBytes } from '../lib/format.ts';
 import { FILE_KINDS } from '../lib/types.ts';
 import type { CategoryNode, FileItem, Granularity } from '../lib/types.ts';
 import { EmptyFigure } from '../components/EmptyFigure.tsx';
+import { useExit } from '../lib/use-exit.ts';
 import { PHONE, useMediaQuery } from '../lib/useMediaQuery.ts';
 import type { ShellContext } from '../components/Shell.tsx';
 
@@ -680,7 +681,7 @@ export function DrivePage(): ReactNode {
                 </div>
             ) : null}
             {picked.size > 0 ? (
-                <div className="bulk-bar" role="toolbar" aria-label="Selected files">
+                <div className="bulk-bar selection" role="toolbar" aria-label="Selected files">
                     <strong>{picked.size} selected</strong>
                     <button
                         className="btn sm ghost"
@@ -720,7 +721,7 @@ export function DrivePage(): ReactNode {
                     >
                         Unsort
                     </button>
-                    <span className="muted small grow">
+                    <span className="muted small grow drag-hint">
                         Or drag any ticked file onto a folder on the left: only the ticked ones
                         move.
                     </span>
@@ -822,6 +823,8 @@ export function DrivePage(): ReactNode {
     );
 }
 
+const WHEN: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
+
 function Details({
     file,
     onView,
@@ -837,6 +840,9 @@ function Details({
     onClose: () => void;
     onGone: () => void;
 }): ReactNode {
+    const leaving = useExit<HTMLElement>(
+        useMediaQuery(PHONE) ? 'translateY(40px)' : 'translateX(100%)',
+    );
     const client = useQueryClient();
     const toast = useToast();
     const [name, setName] = useState(file.name);
@@ -868,7 +874,7 @@ function Details({
     };
 
     return (
-        <aside className="details" aria-label={`Details of ${file.name}`}>
+        <aside ref={leaving} className="details" aria-label={`Details of ${file.name}`}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
                 <h2>Details</h2>
                 <button
@@ -948,11 +954,11 @@ function Details({
                 <dt>Size</dt>
                 <dd>{formatBytes(file.size)}</dd>
                 <dt>Added</dt>
-                <dd>{new Date(file.createdAt).toLocaleString()}</dd>
+                <dd>{new Date(file.createdAt).toLocaleString(undefined, WHEN)}</dd>
                 {file.takenAt ? (
                     <>
                         <dt>Taken</dt>
-                        <dd>{new Date(file.takenAt).toLocaleString()}</dd>
+                        <dd>{new Date(file.takenAt).toLocaleString(undefined, WHEN)}</dd>
                     </>
                 ) : null}
                 {file.place ? (
