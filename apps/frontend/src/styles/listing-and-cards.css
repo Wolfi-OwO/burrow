@@ -110,7 +110,7 @@ html[data-theme='dark'] .thumb::after {
     right: 0;
     top: 0;
     bottom: 0;
-    width: min(400px, 100vw);
+    width: min(26.667rem, 100vw);
     z-index: 20;
     padding: 22px;
     overflow: auto;
@@ -171,7 +171,7 @@ html[data-theme='dark'] .thumb::after {
 }
 .review-item {
     display: grid;
-    grid-template-columns: 22px 120px minmax(0, 1fr) auto auto;
+    grid-template-columns: 22px 8rem minmax(0, 1fr) auto auto;
     gap: 16px;
     align-items: center;
     padding: 12px;
@@ -181,7 +181,7 @@ html[data-theme='dark'] .thumb::after {
     box-shadow: var(--raise);
 }
 .review-item .thumb {
-    width: 120px;
+    width: 8rem;
 }
 /* A long name (a bare id has no spaces to break at) is cut with an ellipsis instead of wrapping over the figures. */
 .review-item .fname-line {
@@ -197,7 +197,7 @@ html[data-theme='dark'] .thumb::after {
 /* When the buttons no longer fit beside the name, they take their own line under it. */
 @media (max-width: 1500px) {
     .review-item {
-        grid-template-columns: 22px 120px minmax(0, 1fr) auto;
+        grid-template-columns: 22px 8rem minmax(0, 1fr) auto;
     }
     .review-item .acts {
         grid-column: 3 / -1;
@@ -241,7 +241,7 @@ html[data-theme='dark'] .thumb::after {
 .search-box {
     display: flex;
     gap: 8px;
-    max-width: 520px;
+    max-width: 34.667rem;
     margin-bottom: 16px;
 }
 .search-box .input {
@@ -257,7 +257,7 @@ html[data-theme='dark'] .thumb::after {
 }
 .row-menu {
     position: fixed;
-    min-width: 200px;
+    min-width: 13.333rem;
     display: grid;
     padding: 6px;
     border-radius: var(--r);
@@ -307,7 +307,7 @@ html[data-theme='dark'] .thumb::after {
     background: var(--surface-2);
     box-shadow: var(--inset);
     overflow: hidden;
-    width: 160px;
+    width: 10.667rem;
 }
 .meter i {
     display: block;
@@ -317,5 +317,5 @@ html[data-theme='dark'] .thumb::after {
 }
 
 .empty-figure {
-    width: min(100%, 280px);
+    width: min(100%, 18.667rem);
 }

@@ -61,7 +61,7 @@
 }
 .prose code {
     font-family: ui-monospace, monospace;
-    font-size: 0.875em;
+    font-size: max(12px, 0.875em);
     background: var(--surface-2);
     padding: 1px 4px;
     border-radius: 6px;
@@ -99,7 +99,7 @@ a.btn {
     min-height: calc(100dvh - var(--footer-h));
     height: calc(100dvh - var(--footer-h));
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(360px, 480px);
+    grid-template-columns: minmax(0, 1.1fr) minmax(24rem, 32rem);
 }
 .gate-art {
     order: -1;
@@ -113,7 +113,7 @@ a.btn {
     box-shadow: inset -1px 0 0 var(--line);
 }
 .gate-art .claim {
-    max-width: 560px;
+    max-width: 37rem;
 }
 .gate-art .claim h2 {
     text-wrap: balance;
@@ -128,7 +128,7 @@ a.btn {
 .gate-figure {
     align-self: start;
     justify-self: center;
-    width: min(100%, 640px, 78vh);
+    width: min(100%, 43rem, 78vh);
 }
 .gate-pane {
     overflow-y: auto;
@@ -138,7 +138,7 @@ a.btn {
     background: var(--bg);
 }
 .gate-card2 {
-    width: min(420px, 100%);
+    width: min(28rem, 100%);
     display: grid;
     gap: 16px;
 }
@@ -331,16 +331,16 @@ html[data-theme='dark'] .theme-toggle .sun {
 }
 @media (min-width: 640px) {
     .not-found {
-        grid-template-columns: 200px 1fr;
+        grid-template-columns: 13.333rem 1fr;
         gap: 40px;
     }
 }
 .not-found-art {
-    width: 220px;
+    width: 14.667rem;
 }
 @media (min-width: 640px) {
     .not-found-art {
-        width: 280px;
+        width: 18.667rem;
     }
 }
 .not-found-code {

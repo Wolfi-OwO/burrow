@@ -8,7 +8,7 @@
 }
 .admin-user {
     display: grid;
-    grid-template-columns: minmax(160px, 1fr) minmax(150px, 0.9fr) minmax(0, 2.6fr);
+    grid-template-columns: minmax(10.667rem, 1fr) minmax(10rem, 0.9fr) minmax(0, 2.6fr);
     gap: 16px;
     align-items: center;
     padding: 14px 16px;

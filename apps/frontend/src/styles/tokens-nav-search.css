@@ -264,7 +264,7 @@ textarea.input {
 /* ---- shell: masthead on top, the category index on the left ---- */
 .shell {
     display: grid;
-    grid-template-columns: var(--rail-w, 300px) minmax(0, 1fr);
+    grid-template-columns: var(--rail-w, 20rem) minmax(0, 1fr);
     grid-template-rows: var(--mast-h) minmax(0, 1fr);
     min-height: calc(100dvh - var(--footer-h));
 }
@@ -340,8 +340,8 @@ textarea.input {
     position: relative;
     display: flex;
     align-items: center;
-    flex: 1 1 220px;
-    max-width: 460px;
+    flex: 1 1 14.667rem;
+    max-width: 30.667rem;
     margin-left: auto;
 }
 .mast-search svg {
@@ -427,7 +427,7 @@ textarea.input {
     top: calc(100% + 8px);
     right: 0;
     z-index: 40;
-    min-width: 220px;
+    min-width: 14.667rem;
     display: grid;
     padding: 6px;
     border-radius: var(--r);
@@ -515,8 +515,8 @@ textarea.input {
 }
 .searchbar {
     position: relative;
-    flex: 1 1 280px;
-    max-width: 460px;
+    flex: 1 1 18.667rem;
+    max-width: 30.667rem;
 }
 .searchbar svg {
     position: absolute;
@@ -731,7 +731,7 @@ textarea.input {
 }
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(11.733rem, 1fr));
     gap: 22px 18px;
     margin-top: 22px;
 }

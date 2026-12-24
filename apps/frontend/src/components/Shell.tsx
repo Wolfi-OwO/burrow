@@ -22,6 +22,8 @@ import { UploadTray } from './UploadTray.tsx';
 const RAIL_MIN = 200;
 const RAIL_MAX = 560;
 const RAIL_DEFAULT = 300;
+/** Widths are kept in pixels at the normal root font size, so the rail grows with the text on very large screens. */
+const ROOT_PX = 15;
 
 function savedRailWidth(): number {
     try {
@@ -54,7 +56,10 @@ function useRailWidth(): {
         width,
         onPointerDown: (event) => event.currentTarget.setPointerCapture(event.pointerId),
         onPointerMove: (event) => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId)) apply(event.clientX);
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+                apply((event.clientX * ROOT_PX) / root);
+            }
         },
         onKeyDown: (event) => {
             if (event.key === 'ArrowLeft') apply(width - 16);
@@ -102,7 +107,7 @@ export function Shell(): ReactNode {
             <DuplicateCleanProvider>
                 <div
                     className="shell"
-                    style={{ '--rail-w': `${String(rail.width)}px` } as CSSProperties}
+                    style={{ '--rail-w': `${String(rail.width / ROOT_PX)}rem` } as CSSProperties}
                 >
                     <Masthead
                         waiting={waiting}

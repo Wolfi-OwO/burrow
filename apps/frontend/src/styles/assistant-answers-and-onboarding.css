@@ -55,7 +55,7 @@
 .rich-node small {
     color: var(--muted);
     font-family: var(--font-mono);
-    font-size: 0.78em;
+    font-size: max(12px, 0.78em);
     font-variant-numeric: tabular-nums;
 }
 .rich-flow {

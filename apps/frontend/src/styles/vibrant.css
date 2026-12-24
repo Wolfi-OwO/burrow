@@ -141,7 +141,7 @@ main h1 {
         padding: 6px 2px;
         border-radius: 16px;
         gap: 3px;
-        font-size: 0.72rem;
+        font-size: max(12px, 0.72rem);
         font-weight: 650;
     }
     .tabs a.active {
@@ -163,7 +163,7 @@ main h1 {
     }
     .app-footer .footer-link,
     .app-footer .footer-copy {
-        font-size: 0.75rem;
+        font-size: max(12px, 0.75rem);
         color: var(--muted);
     }
     .app-footer .footer-copy {

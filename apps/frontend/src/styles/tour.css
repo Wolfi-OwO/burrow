@@ -28,7 +28,7 @@
     position: absolute;
     top: var(--ty);
     left: var(--tx);
-    width: min(360px, calc(100vw - 24px));
+    width: min(24rem, calc(100vw - 24px));
     padding: 0 18px 16px;
     overflow: hidden;
     border-radius: var(--r-l);
