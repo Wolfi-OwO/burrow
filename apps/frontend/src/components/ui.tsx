@@ -5,10 +5,23 @@ import { createPortal } from 'react-dom';
 
 import { useProtectedImage } from '../lib/blob.ts';
 
+// Pictures already shown once. They come from the cache afterwards, and fading them in again at every folder
+// switch reads as flicker.
+const shown = new Set<string>();
+
 /** A thumbnail or avatar behind the bearer header: fetched as a blob, shown from an object URL. */
 export function ProtectedImage({ path, alt }: { path: string | null; alt: string }): ReactNode {
     const url = useProtectedImage(path);
-    return url ? <img src={url} alt={alt} loading="lazy" /> : null;
+    if (!url || !path) return null;
+    return (
+        <img
+            src={url}
+            alt={alt}
+            loading="lazy"
+            className={shown.has(path) ? undefined : 'fresh'}
+            onAnimationEnd={() => shown.add(path)}
+        />
+    );
 }
 
 export function Spinner(): ReactNode {

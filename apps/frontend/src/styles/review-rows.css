@@ -226,20 +226,6 @@
     .rail-resizer {
         display: none;
     }
-    .tree-toggle {
-        display: inline-flex;
-        justify-self: start;
-    }
-    .tree-wrap {
-        display: none;
-        flex: none;
-    }
-    .tree-wrap.open {
-        display: flex;
-    }
-    .tree {
-        max-height: 46vh;
-    }
     .main {
         padding-bottom: 150px;
     }

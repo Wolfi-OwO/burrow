@@ -661,9 +661,6 @@ textarea.input {
     flex: 1;
     min-height: 0;
 }
-.tree-toggle {
-    display: none;
-}
 
 /* ---- the hole: the drop zone ---- */
 .hole {
