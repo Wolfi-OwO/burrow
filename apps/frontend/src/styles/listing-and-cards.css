@@ -140,6 +140,16 @@ html[data-theme='dark'] .thumb::after {
     max-height: 100%;
     object-fit: contain;
 }
+/* A picture keeps its own shape; inside a fixed 4:3 box it sat between two grey bands with square corners. */
+.details .preview:has(img) {
+    aspect-ratio: auto;
+    background: none;
+    box-shadow: none;
+}
+.details .preview img {
+    max-height: 50vh;
+    border-radius: var(--r);
+}
 .kv {
     display: grid;
     grid-template-columns: 110px 1fr;

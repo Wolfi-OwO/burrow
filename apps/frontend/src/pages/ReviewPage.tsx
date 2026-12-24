@@ -315,7 +315,10 @@ export function ReviewPage(): ReactNode {
                             </select>
                         </>
                     ) : null}
-                    <span className="muted small grow" aria-live="polite">
+                    <span
+                        className={`muted small grow${chosen.length === 0 ? ' drag-hint' : ''}`}
+                        aria-live="polite"
+                    >
                         {chosen.length === 0
                             ? 'Click a file to select it, shift-click to select a range, ctrl-click to add one.'
                             : `${String(chosen.length)} selected`}

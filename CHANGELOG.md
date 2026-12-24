@@ -10,6 +10,8 @@ first release is cut.
 
 ### Fixed
 
+- On a phone the open folder has one search box instead of two, so the files start higher.
+- The Review page no longer asks phones to shift-click, and shows how sure the sorter is beside its guess.
 - Clicking a folder in the desktop sidebar no longer opens "Move": the six row buttons that covered the name are now one menu.
 - Search results no longer run off a phone screen, and the search page has its own search box.
 - The sidebar no longer marks "Everything" on pages that are not the drive.

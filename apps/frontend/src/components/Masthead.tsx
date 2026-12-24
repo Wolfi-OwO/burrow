@@ -1,3 +1,4 @@
+import { useExit } from '../lib/use-exit.ts';
 import { isId } from '../lib/ids.ts';
 import {
     ChevronDown,
@@ -185,6 +186,16 @@ export function Masthead({
     );
 }
 
+/** A component of its own, so that closing the menu unmounts it and it can fade out. */
+function Popover({ children }: { children: ReactNode }): ReactNode {
+    const ref = useExit<HTMLDivElement>('scale(0.97)');
+    return (
+        <div ref={ref} className="usermenu-pop" role="menu" aria-label="Account">
+            {children}
+        </div>
+    );
+}
+
 /** The account menu: profile, the light/dark look, and signing out. */
 function UserMenu(): ReactNode {
     const { user, logout } = useAuth();
@@ -240,7 +251,7 @@ function UserMenu(): ReactNode {
                 <ChevronDown size={14} aria-hidden="true" className="usermenu-chevron" />
             </button>
             {open ? (
-                <div className="usermenu-pop" role="menu" aria-label="Account">
+                <Popover>
                     <div className="usermenu-who">
                         <strong>{user?.displayName}</strong>
                         <span className="muted small">@{user?.username}</span>
@@ -285,7 +296,7 @@ function UserMenu(): ReactNode {
                         <LogOut size={16} aria-hidden="true" />
                         Sign out
                     </button>
-                </div>
+                </Popover>
             ) : null}
         </div>
     );

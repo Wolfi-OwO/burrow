@@ -427,13 +427,14 @@
 
 @media (max-width: 880px) {
     /* While files are ticked, what can be done with them takes the tab bar's place, under the thumb. */
+    /* Under the details panel, so it never covers Download, Share and Delete. */
     .bulk-bar.selection {
         position: fixed;
         top: auto;
         left: 8px;
         right: 8px;
         bottom: calc(8px + env(safe-area-inset-bottom));
-        z-index: 25;
+        z-index: 19;
         margin: 0;
         box-shadow: var(--pop);
     }
@@ -452,6 +453,31 @@
             opacity: 0;
             translate: 0 16px;
         }
+    }
+}
+
+@media (max-width: 880px) {
+    /* The top bar's search already searches the folder that is open, so a second box only pushed the files down. */
+    .page-head:has(.folder-switch) {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        justify-content: space-between;
+    }
+    .page-head:has(.folder-switch) .searchbar {
+        display: none;
+    }
+    /* "44 % sure" beside the guess, not stranded on a row of its own. */
+    .review-item .conf {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        grid-column: 3;
+        justify-self: start;
+        font-size: 1.25rem;
+    }
+    .review-item .conf small {
+        margin: 0;
     }
 }
 
