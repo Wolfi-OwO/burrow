@@ -1,7 +1,8 @@
 import { Pause, Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { useMediaQuery } from '../lib/useMediaQuery.ts';
 import { TypeIcon } from './TypeIcon.tsx';
 
 /**
@@ -152,7 +153,7 @@ function Falling(props: {
     done: () => void;
 }): ReactNode {
     const ref = useRef<SVGGElement>(null);
-    useEffect(() => {
+    useLayoutEffect(() => {
         const node = ref.current;
         if (!node) return;
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -194,6 +195,7 @@ export function BurrowScene({ compact, state }: { compact: boolean; state: RoomS
     const [flights, setFlights] = useState<Flight[]>([]);
     const [counts, setCounts] = useState(() => layout.rooms.map((room) => room.files.length));
     const [paused, setPaused] = useState(false);
+    const still = useMediaQuery('(prefers-reduced-motion: reduce)');
     const next = useRef(0);
 
     // Random room, file, speed and pause, so it never reads as a loop.
@@ -277,7 +279,7 @@ export function BurrowScene({ compact, state }: { compact: boolean; state: RoomS
                         done={() => landed(flight)}
                     />
                 ))}
-                {state === 'busy' ? (
+                {state === 'busy' && !still ? (
                     <Falling
                         d={layout.home}
                         file="you.jpg"
