@@ -46,8 +46,10 @@ import { formatBytes } from '../lib/format.ts';
 import { FILE_KINDS } from '../lib/types.ts';
 import type { CategoryNode, FileItem, Granularity } from '../lib/types.ts';
 import { EmptyFigure } from '../components/EmptyFigure.tsx';
+import { useExit } from '../lib/use-exit.ts';
 import { PHONE, useMediaQuery } from '../lib/useMediaQuery.ts';
 import type { ShellContext } from '../components/Shell.tsx';
+import { TourStop } from '../components/TourStop.tsx';
 
 function fileCountLabel(loaded: number, total: number | undefined): string {
     const word = (n: number) => `${String(n)} file${n === 1 ? '' : 's'}`;
@@ -400,15 +402,20 @@ export function DrivePage(): ReactNode {
                 <div>
                     <h1>
                         {phone ? (
-                            <button
-                                className="folder-switch"
-                                aria-haspopup="dialog"
-                                data-tour="new-category"
-                                onClick={openFolders}
+                            <TourStop
+                                id="open-folders"
+                                title="Open your folders"
+                                body="On a phone the folders sit behind the name at the top. Tap it."
                             >
-                                <span>{crumbs.at(-1) ?? 'Drive'}</span>
-                                <ChevronDown size={22} aria-hidden="true" />
-                            </button>
+                                <button
+                                    className="folder-switch"
+                                    aria-haspopup="dialog"
+                                    onClick={openFolders}
+                                >
+                                    <span>{crumbs.at(-1) ?? 'Drive'}</span>
+                                    <ChevronDown size={22} aria-hidden="true" />
+                                </button>
+                            </TourStop>
                         ) : (
                             (crumbs.at(-1) ?? 'Drive')
                         )}
@@ -545,21 +552,22 @@ export function DrivePage(): ReactNode {
                 ))}
                 {phone ? null : unzip}
             </div>
-            <button
-                className={`hole ${over ? 'over' : ''}`}
-                data-tour="drop"
-                onClick={() => input.current?.click()}
-            >
-                <UploadCloud size={22} aria-hidden="true" />
-                <strong>{over ? 'Let go to drop it in' : 'Drop files into the burrow'}</strong>
-                <span>
-                    {typeof category === 'string' && category !== 'unsorted'
-                        ? `They will be filed in "${crumbs.at(-1) ?? ''}". `
-                        : ''}
-                    or click to choose. Zip files are unpacked. The AI sorts the rest into your
-                    categories.
-                </span>
-            </button>
+            <TourStop id="drop">
+                <button
+                    className={`hole ${over ? 'over' : ''}`}
+                    onClick={() => input.current?.click()}
+                >
+                    <UploadCloud size={22} aria-hidden="true" />
+                    <strong>{over ? 'Let go to drop it in' : 'Drop files into the burrow'}</strong>
+                    <span>
+                        {typeof category === 'string' && category !== 'unsorted'
+                            ? `They will be filed in "${crumbs.at(-1) ?? ''}". `
+                            : ''}
+                        or click to choose. Zip files are unpacked. The AI sorts the rest into your
+                        categories.
+                    </span>
+                </button>
+            </TourStop>
             <input
                 ref={input}
                 type="file"
@@ -626,29 +634,26 @@ export function DrivePage(): ReactNode {
             ) : null}
             {typeof category === 'string' && category !== 'unsorted' ? (
                 <div className="view-bar">
-                    <div
-                        className="segmented view-switch"
-                        role="radiogroup"
-                        aria-label="View"
-                        data-tour="view"
-                    >
-                        <button
-                            role="radio"
-                            aria-checked={!timelineOn}
-                            onClick={() => setView({ v: null })}
-                        >
-                            <LayoutGrid size={15} />
-                            Grid
-                        </button>
-                        <button
-                            role="radio"
-                            aria-checked={timelineOn}
-                            onClick={() => setView({ v: 'timeline' })}
-                        >
-                            <CalendarDays size={15} />
-                            By date
-                        </button>
-                    </div>
+                    <TourStop id="view">
+                        <div className="segmented view-switch" role="radiogroup" aria-label="View">
+                            <button
+                                role="radio"
+                                aria-checked={!timelineOn}
+                                onClick={() => setView({ v: null })}
+                            >
+                                <LayoutGrid size={15} />
+                                Grid
+                            </button>
+                            <button
+                                role="radio"
+                                aria-checked={timelineOn}
+                                onClick={() => setView({ v: 'timeline' })}
+                            >
+                                <CalendarDays size={15} />
+                                By date
+                            </button>
+                        </div>
+                    </TourStop>
                     {timelineOn ? (
                         <div className="segmented grain" role="radiogroup" aria-label="Group by">
                             {(['day', 'month', 'year'] as const).map((g) => (
@@ -680,7 +685,7 @@ export function DrivePage(): ReactNode {
                 </div>
             ) : null}
             {picked.size > 0 ? (
-                <div className="bulk-bar" role="toolbar" aria-label="Selected files">
+                <div className="bulk-bar selection" role="toolbar" aria-label="Selected files">
                     <strong>{picked.size} selected</strong>
                     <button
                         className="btn sm ghost"
@@ -698,7 +703,7 @@ export function DrivePage(): ReactNode {
                         onChange={setMoveTarget}
                         categories={tree.data?.categories ?? []}
                         emptyLabel="Move to..."
-                        width={200}
+                        width="13.5rem"
                     />
                     <button
                         className="btn sm"
@@ -720,7 +725,7 @@ export function DrivePage(): ReactNode {
                     >
                         Unsort
                     </button>
-                    <span className="muted small grow">
+                    <span className="muted small grow drag-hint">
                         Or drag any ticked file onto a folder on the left: only the ticked ones
                         move.
                     </span>
@@ -822,6 +827,8 @@ export function DrivePage(): ReactNode {
     );
 }
 
+const WHEN: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
+
 function Details({
     file,
     onView,
@@ -837,6 +844,9 @@ function Details({
     onClose: () => void;
     onGone: () => void;
 }): ReactNode {
+    const leaving = useExit<HTMLElement>(
+        useMediaQuery(PHONE) ? 'translateY(40px)' : 'translateX(100%)',
+    );
     const client = useQueryClient();
     const toast = useToast();
     const [name, setName] = useState(file.name);
@@ -868,7 +878,7 @@ function Details({
     };
 
     return (
-        <aside className="details" aria-label={`Details of ${file.name}`}>
+        <aside ref={leaving} className="details" aria-label={`Details of ${file.name}`}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
                 <h2>Details</h2>
                 <button
@@ -948,11 +958,11 @@ function Details({
                 <dt>Size</dt>
                 <dd>{formatBytes(file.size)}</dd>
                 <dt>Added</dt>
-                <dd>{new Date(file.createdAt).toLocaleString()}</dd>
+                <dd>{new Date(file.createdAt).toLocaleString(undefined, WHEN)}</dd>
                 {file.takenAt ? (
                     <>
                         <dt>Taken</dt>
-                        <dd>{new Date(file.takenAt).toLocaleString()}</dd>
+                        <dd>{new Date(file.takenAt).toLocaleString(undefined, WHEN)}</dd>
                     </>
                 ) : null}
                 {file.place ? (

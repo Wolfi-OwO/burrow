@@ -37,16 +37,11 @@ svg.lucide {
         'SOFT' 0,
         'WONK' 1;
 }
-.kicker,
 .chip,
 .conf small {
     font-family: var(--font-body);
     letter-spacing: 0.01em;
     text-transform: none;
-}
-.kicker {
-    font-size: 0.8125rem;
-    font-weight: 600;
 }
 .rail-title {
     font: 600 0.8rem/1 var(--font-body);
@@ -470,7 +465,7 @@ input[type='radio'] {
 
 /* ---- public demo: a small simulation of the sorter, no account needed ---- */
 .demo {
-    max-width: 1100px;
+    max-width: 73.333rem;
     margin: 0 auto;
     padding: 40px clamp(16px, 3vw, 44px) 80px;
 }
@@ -506,7 +501,7 @@ input[type='radio'] {
 }
 @media (min-width: 860px) {
     .demo-grid {
-        grid-template-columns: 220px minmax(0, 1fr);
+        grid-template-columns: 14.667rem minmax(0, 1fr);
     }
 }
 .demo-tree h2 {
@@ -517,6 +512,10 @@ input[type='radio'] {
     margin: 0;
     padding: 0;
     list-style: none;
+}
+/* A full-width button in a dialog keeps its label in the middle. */
+.share-form > .btn {
+    justify-content: center;
 }
 .demo-tree li {
     display: flex;
@@ -542,7 +541,7 @@ input[type='radio'] {
 }
 .demo-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.333rem), 1fr));
     gap: 16px;
     margin: 0;
     padding: 0;
@@ -617,4 +616,15 @@ input[type='radio'] {
 /* Icon strokes follow the text weight: the icon set draws at 2px, which looks heavy next to 400 to 600 text. */
 svg.lucide {
     stroke-width: 1.75;
+}
+
+/* The fold arrow was 15px wide, too small to hit. Rows without one keep the same space, so names line up. */
+.tree [role='button'][aria-label='Collapse'],
+.tree [role='button'][aria-label='Expand'],
+.tree .fold-space {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    min-height: 24px;
 }

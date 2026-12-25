@@ -61,7 +61,7 @@
 }
 .prose code {
     font-family: ui-monospace, monospace;
-    font-size: 0.875em;
+    font-size: max(12px, 0.875em);
     background: var(--surface-2);
     padding: 1px 4px;
     border-radius: 6px;
@@ -92,58 +92,6 @@
 
 a.btn {
     text-decoration: none;
-}
-
-/* ---- sign-in, split layout ---- */
-.gate-split {
-    min-height: calc(100dvh - var(--footer-h));
-    height: calc(100dvh - var(--footer-h));
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(360px, 480px);
-}
-.gate-art {
-    order: -1;
-    position: relative;
-    overflow: hidden;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: clamp(8px, 3vh, 32px);
-    padding: clamp(24px, 6vh, 64px) clamp(24px, 5vw, 64px) clamp(16px, 4vh, 40px);
-    background: var(--surface-2);
-    box-shadow: inset -1px 0 0 var(--line);
-}
-.gate-art .claim {
-    max-width: 560px;
-}
-.gate-art .claim h2 {
-    text-wrap: balance;
-    /* Measured 2026-12-20: at 2rem the headline looked lost above a large empty half; the figure now sits closer below it. */
-    font-size: clamp(1.75rem, 3.6vw, 3rem);
-    line-height: 1.1;
-}
-.gate-art .claim p {
-    color: color-mix(in srgb, var(--text) 78%, transparent);
-    margin-top: 8px;
-}
-.gate-figure {
-    align-self: start;
-    justify-self: center;
-    width: min(100%, 640px, 78vh);
-}
-.gate-pane {
-    overflow-y: auto;
-    display: grid;
-    place-items: center;
-    padding: 28px;
-    background: var(--bg);
-}
-.gate-card2 {
-    width: min(420px, 100%);
-    display: grid;
-    gap: 16px;
-}
-.gate-card2 h1 {
-    font-size: 2rem;
 }
 .provider-row {
     display: flex;
@@ -254,22 +202,6 @@ a.btn {
 .legal-links {
     justify-content: center;
 }
-.claim-name {
-    font: 650 1.4rem var(--font-display);
-}
-.gate-art .claim .row {
-    display: flex;
-    align-items: center;
-}
-@media (max-width: 860px) {
-    .gate-split {
-        height: auto;
-        grid-template-columns: 1fr;
-    }
-    .gate-art {
-        min-height: 0;
-    }
-}
 
 .theme-toggle {
     display: inline-grid;
@@ -305,15 +237,6 @@ html[data-theme='dark'] .theme-toggle .moon {
 html[data-theme='dark'] .theme-toggle .sun {
     display: block;
 }
-.gate-theme {
-    position: absolute;
-    top: 18px;
-    right: 18px;
-    z-index: 2;
-}
-.gate-pane {
-    position: relative;
-}
 .app-footer {
     position: relative;
     z-index: 5;
@@ -331,16 +254,16 @@ html[data-theme='dark'] .theme-toggle .sun {
 }
 @media (min-width: 640px) {
     .not-found {
-        grid-template-columns: 200px 1fr;
+        grid-template-columns: 13.333rem 1fr;
         gap: 40px;
     }
 }
 .not-found-art {
-    width: 220px;
+    width: 14.667rem;
 }
 @media (min-width: 640px) {
     .not-found-art {
-        width: 280px;
+        width: 18.667rem;
     }
 }
 .not-found-code {

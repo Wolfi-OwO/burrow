@@ -21,7 +21,7 @@
     --live: #2e8f4b;
     --danger: #cc3519;
     --footer-h: 0px;
-    --mast-h: 64px;
+    --mast-h: 4.27rem;
     --r: 14px;
     --r-s: 9px;
     --r-l: 20px;
@@ -54,6 +54,7 @@ html[data-theme='dark'] {
     --on-accent: #2a1000;
     --live: #6fe090;
     --danger: #ff9a80;
+    --on-danger: #2b0d05;
     --raise: 0 0 0 1px var(--line);
     --pop: 0 20px 48px -16px #000, 0 0 0 1px var(--line);
     color-scheme: dark;
@@ -254,16 +255,18 @@ textarea.input {
     color: var(--muted);
 }
 .chip.live {
-    color: var(--live);
+    /* The plain green is 3.2:1 on the chip's own tint. */
+    color: color-mix(in srgb, var(--live) 62%, var(--text));
 }
 .chip.warn {
-    color: var(--danger);
+    /* Mixed towards the text colour: the plain danger red is 4:1 on the chip's own tint. */
+    color: color-mix(in srgb, var(--danger) 80%, var(--text));
 }
 
 /* ---- shell: masthead on top, the category index on the left ---- */
 .shell {
     display: grid;
-    grid-template-columns: var(--rail-w, 300px) minmax(0, 1fr);
+    grid-template-columns: var(--rail-w, 20rem) minmax(0, 1fr);
     grid-template-rows: var(--mast-h) minmax(0, 1fr);
     min-height: calc(100dvh - var(--footer-h));
 }
@@ -339,8 +342,8 @@ textarea.input {
     position: relative;
     display: flex;
     align-items: center;
-    flex: 1 1 220px;
-    max-width: 460px;
+    flex: 1 1 14.667rem;
+    max-width: 30.667rem;
     margin-left: auto;
 }
 .mast-search svg {
@@ -426,7 +429,7 @@ textarea.input {
     top: calc(100% + 8px);
     right: 0;
     z-index: 40;
-    min-width: 220px;
+    min-width: 14.667rem;
     display: grid;
     padding: 6px;
     border-radius: var(--r);
@@ -514,8 +517,8 @@ textarea.input {
 }
 .searchbar {
     position: relative;
-    flex: 1 1 280px;
-    max-width: 460px;
+    flex: 1 1 18.667rem;
+    max-width: 30.667rem;
 }
 .searchbar svg {
     position: absolute;
@@ -560,8 +563,8 @@ textarea.input {
 }
 .room .pick-box {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: 24px;
+    height: 24px;
     margin-right: 2px;
     accent-color: var(--accent);
 }
@@ -730,7 +733,7 @@ textarea.input {
 }
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(11.733rem, 1fr));
     gap: 22px 18px;
     margin-top: 22px;
 }

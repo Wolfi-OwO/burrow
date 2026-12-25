@@ -63,7 +63,6 @@ export function AdminPage(): ReactNode {
         <>
             <header className="page-head">
                 <div>
-                    <p className="kicker">Admin</p>
                     <h1>Users</h1>
                     <p>
                         Ordinary accounts get 5 GB in total. Admins have no limit. Changing a role
@@ -186,6 +185,7 @@ function UserRow(props: {
                         Storage (GB)
                     </span>
                     <input
+                        className="input"
                         inputMode="decimal"
                         value={quota}
                         placeholder={u.role === 'admin' ? 'no limit' : '5'}

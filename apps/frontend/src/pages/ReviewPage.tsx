@@ -170,7 +170,6 @@ export function ReviewPage(): ReactNode {
         <>
             <header className="page-head">
                 <div>
-                    <p className="kicker">Needs a look</p>
                     <h1>Review</h1>
                     <p>Files the sorter was not sure about. It never files these on its own.</p>
                 </div>
@@ -206,7 +205,10 @@ export function ReviewPage(): ReactNode {
                     </div>
                 ) : null}
                 {status.data ? (
-                    <dl className="kv" style={{ gridTemplateColumns: '170px 1fr' }}>
+                    <dl
+                        className="kv"
+                        style={{ gridTemplateColumns: 'minmax(11rem, max-content) 1fr' }}
+                    >
                         <dt>Waiting to be sorted</dt>
                         <dd>
                             {status.data.backlog + status.data.recheck} file
@@ -293,7 +295,7 @@ export function ReviewPage(): ReactNode {
                             <select
                                 id="pick-guess"
                                 className="input"
-                                style={{ width: 210, minHeight: 32 }}
+                                style={{ width: '17rem', minHeight: 32 }}
                                 value=""
                                 onChange={(event) => {
                                     const id = event.target.value;
@@ -316,7 +318,10 @@ export function ReviewPage(): ReactNode {
                             </select>
                         </>
                     ) : null}
-                    <span className="muted small grow" aria-live="polite">
+                    <span
+                        className={`muted small grow${chosen.length === 0 ? ' drag-hint' : ''}`}
+                        aria-live="polite"
+                    >
                         {chosen.length === 0
                             ? 'Click a file to select it, shift-click to select a range, ctrl-click to add one.'
                             : `${String(chosen.length)} selected`}
@@ -342,7 +347,7 @@ export function ReviewPage(): ReactNode {
                                 onChange={setBulkTarget}
                                 categories={tree.data?.categories ?? []}
                                 emptyLabel="Another category..."
-                                width={190}
+                                width="13rem"
                             />
                             <button
                                 className="btn sm ghost"
@@ -473,7 +478,7 @@ function ReviewItem({
                     onChange={setOther}
                     categories={categories}
                     emptyLabel="Another category..."
-                    width={190}
+                    width="13rem"
                 />
                 <button
                     className="btn sm ghost"

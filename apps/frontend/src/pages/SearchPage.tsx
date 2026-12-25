@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import type { FormEvent, ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { ProtectedImage, RowSkeletons } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
@@ -33,13 +33,22 @@ export function SearchPage(): ReactNode {
                 `/api/search?q=${encodeURIComponent(q)}${folderId === null ? '' : `&category=${String(folderId)}`}`,
             ),
     });
+    const navigate = useNavigate();
+    const submit = (event: FormEvent<HTMLFormElement>): void => {
+        event.preventDefault();
+        const text = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+        if (text) {
+            navigate(
+                `/search?q=${encodeURIComponent(text)}${folderId === null ? '' : `&c=${folderId}`}`,
+            );
+        }
+    };
     const best = Math.max(...(result.data?.files.map((f) => f.rank ?? 0) ?? [0]), 0.0001);
 
     return (
         <>
             <header className="page-head">
                 <div>
-                    <p className="kicker">Search</p>
                     <h1>Search</h1>
                     <p>
                         {q ? (
@@ -59,14 +68,26 @@ export function SearchPage(): ReactNode {
                                 , best match first.
                             </>
                         ) : (
-                            'Type a file name in the search box on the drive page.'
+                            'Search looks at file names across your whole drive.'
                         )}
                     </p>
                 </div>
-                <Link className="btn ghost" to="/">
-                    Back to the drive
-                </Link>
             </header>
+            {/* The page has its own box: on a phone the one in the top bar is folded away, and this was a dead end. */}
+            <form className="search-box" role="search" onSubmit={submit} key={q}>
+                <input
+                    className="input"
+                    type="search"
+                    name="q"
+                    aria-label="File name"
+                    placeholder="File name…"
+                    autoComplete="off"
+                    defaultValue={q}
+                />
+                <button className="btn" type="submit">
+                    Search
+                </button>
+            </form>
             {result.isLoading ? <RowSkeletons label="Searching" /> : null}
             {result.data?.empty ? (
                 <div className="empty">
@@ -77,12 +98,8 @@ export function SearchPage(): ReactNode {
             ) : null}
             <ol className="review-list" style={{ listStyle: 'none', padding: 0 }}>
                 {result.data?.files.map((file) => (
-                    <li
-                        key={file.id}
-                        className="review-item"
-                        style={{ gridTemplateColumns: '84px 1fr auto' }}
-                    >
-                        <span className="thumb" style={{ width: 84 }}>
+                    <li key={file.id} className="review-item search-item">
+                        <span className="thumb">
                             {file.mime.startsWith('image/') ? (
                                 <ProtectedImage path={`/api/files/${file.id}/thumbnail`} alt="" />
                             ) : null}
@@ -103,7 +120,7 @@ export function SearchPage(): ReactNode {
                                 <span>&middot; {formatBytes(file.size)}</span>
                             </span>
                         </span>
-                        <span style={{ display: 'grid', gap: 8, justifyItems: 'end' }}>
+                        <span className="search-aside">
                             <span className="meter" title="relevance" aria-label="relevance">
                                 <i
                                     style={{

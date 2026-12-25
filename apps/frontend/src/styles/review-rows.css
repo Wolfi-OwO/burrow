@@ -32,7 +32,7 @@
     background: var(--bg);
 }
 .gate-card {
-    width: min(420px, 100%);
+    width: min(28rem, 100%);
     padding: 32px;
     border-radius: calc(var(--r) * 1.4);
     background: var(--surface);
@@ -91,7 +91,7 @@
     position: fixed;
     right: 24px;
     bottom: 24px;
-    max-width: min(380px, calc(100vw - 32px));
+    max-width: min(25.333rem, calc(100vw - 32px));
     z-index: 40;
     padding: 12px 18px;
     border-radius: 14px;
@@ -111,7 +111,7 @@
     background: color-mix(in srgb, var(--text) 40%, transparent);
 }
 .modal {
-    width: min(480px, 100%);
+    width: min(32rem, 100%);
     max-height: calc(100dvh - 32px);
     overflow: auto;
     padding: 24px;
@@ -238,7 +238,7 @@
         height: auto;
     }
     .review-item {
-        grid-template-columns: 22px 80px 1fr;
+        grid-template-columns: 24px 80px 1fr;
     }
     .review-item .thumb {
         width: 80px;

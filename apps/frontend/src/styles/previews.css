@@ -50,7 +50,7 @@
 }
 .geo-stats {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(8.667rem, 1fr));
     gap: 12px;
     margin: 16px 0;
 }
@@ -176,7 +176,7 @@ html[data-theme='dark'] .hljs-name {
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
     white-space: nowrap;
-    max-width: 280px;
+    max-width: 18.667rem;
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 72px;
@@ -249,7 +249,7 @@ html[data-theme='dark'] .hljs-name {
 /* Slide preview: every slide is a container, so sizes in cqw scale with it. */
 .slides {
     display: grid;
-    grid-template-columns: 168px 1fr;
+    grid-template-columns: 11.2rem 1fr;
     gap: 16px;
     height: calc(100dvh - 150px);
     min-height: 320px;

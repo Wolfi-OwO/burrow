@@ -1,5 +1,10 @@
 /* Guided tour (components/Tour.tsx): a lit box over the page, a card beside it and a bar for the progress. The layer
    never catches a click, so the page underneath stays usable for the steps that ask the person to do something. */
+/* The wrapper around a thing the tour points at must not change its layout. */
+.tour-stop {
+    display: contents;
+}
+
 .tour {
     position: fixed;
     inset: 0;
@@ -28,9 +33,10 @@
     position: absolute;
     top: var(--ty);
     left: var(--tx);
-    width: min(360px, calc(100vw - 24px));
+    width: min(24rem, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
     padding: 0 18px 16px;
-    overflow: hidden;
+    overflow: hidden auto;
     border-radius: var(--r-l);
     background: var(--surface);
     box-shadow: var(--pop);
@@ -107,6 +113,10 @@
         left: 12px;
         width: auto;
     }
+    .tour-card.up {
+        top: 12px;
+        bottom: auto;
+    }
 }
 @media (prefers-reduced-motion: reduce) {
     .tour-hole,
@@ -117,4 +127,10 @@
     .tour-dot {
         animation: none;
     }
+}
+
+/* The tour scrolls its target into view; without this it stops underneath the pinned header or tab bar. */
+.tour-stop > *,
+[data-tour]:not(.tour-stop) {
+    scroll-margin-block: calc(var(--mast-h) + 16px) 96px;
 }

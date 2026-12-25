@@ -1,9 +1,11 @@
-import { Settle } from '@lucasmarkes/hairline/react';
 import { useQuery } from '@tanstack/react-query';
+import { KeyRound } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
+import { BurrowScene } from '../components/BurrowScene.tsx';
+import type { RoomState } from '../components/BurrowScene.tsx';
 import { BrandIcon } from '../components/BrandIcon.tsx';
 import { ThemeToggle } from '../components/ThemeToggle.tsx';
 import { Mark } from '../components/Masthead.tsx';
@@ -11,6 +13,7 @@ import { Spinner } from '../components/ui.tsx';
 import { api, ApiError } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
 import { passkeysSupported } from '../lib/passkeys.ts';
+import { useMediaQuery } from '../lib/useMediaQuery.ts';
 
 const LABELS: Record<string, string> = {
     github: 'GitHub',
@@ -33,6 +36,11 @@ export function GatePage(): ReactNode {
         queryKey: ['providers'],
         queryFn: () => api<{ providers: string[] }>('GET', '/api/auth/providers'),
     });
+
+    // The picture follows the form: your tunnel lights once there is something to send.
+    const phone = useMediaQuery('(max-width: 979px), (max-height: 600px)');
+    const sendable = username.length >= 3 && password.length >= (mode === 'register' ? 12 : 1);
+    const room: RoomState = busy ? 'busy' : error ? 'error' : sendable ? 'ready' : 'idle';
 
     const submit = async (event: FormEvent): Promise<void> => {
         event.preventDefault();
@@ -73,22 +81,25 @@ export function GatePage(): ReactNode {
     };
 
     return (
-        <div className="gate-split">
+        <div className="gate">
+            <header className="gate-brand">
+                <Mark size={34} />
+                <span className="brand-name">burrow</span>
+            </header>
+            <ThemeToggle className="gate-theme" />
+            {phone ? null : <BurrowScene side="left" state={room} />}
             <main id="main" className="gate-pane">
-                <ThemeToggle className="gate-theme" />
                 <div className="gate-card2">
-                    <div className="gate-brand">
-                        <Mark size={34} />
-                        <span className="brand-name">burrow</span>
-                    </div>
-                    <div>
-                        <h1>{mode === 'login' ? 'Welcome back' : 'Dig your first room'}</h1>
-                        <p className="muted" style={{ marginTop: 6 }}>
-                            {mode === 'login'
-                                ? 'Sign in to your burrow.'
-                                : 'Create your account. It is free and takes a few seconds.'}{' '}
-                            <Link to="/demo">See how the sorter works first.</Link>
-                        </p>
+                    <p className="gate-tag">Your files, sorted while you sleep.</p>
+                    <div className="gate-title">
+                        <h1>{mode === 'login' ? 'Sign in' : 'Dig your first room'}</h1>
+                        {username.length >= 3 ? (
+                            <p className="gate-room" aria-hidden="true">
+                                Room for <b>{username}</b>
+                            </p>
+                        ) : mode === 'register' ? (
+                            <p className="gate-room">Free, and it takes a few seconds.</p>
+                        ) : null}
                     </div>
                     <form
                         onSubmit={(event) => void submit(event)}
@@ -137,88 +148,66 @@ export function GatePage(): ReactNode {
                             {busy ? <Spinner /> : null}
                             {mode === 'login' ? 'Sign in' : 'Create account'}
                         </button>
+                    </form>
+                    <div className="divider">or continue with</div>
+                    <div className="provider-row">
                         {mode === 'login' && passkeysSupported() ? (
                             <button
-                                className="btn ghost"
+                                className="provider passkey"
                                 type="button"
                                 disabled={busy}
+                                aria-label="Sign in with a passkey"
+                                title="Sign in with a passkey"
                                 onClick={() => void passkey()}
-                                style={{ justifyContent: 'center' }}
                             >
-                                Sign in with a passkey
+                                <KeyRound size={18} aria-hidden="true" />
+                                Passkey
                             </button>
                         ) : null}
-                    </form>
-                    {providers.data ? (
-                        <>
-                            <div className="divider">or continue with</div>
-                            <div className="provider-row">
-                                {PROVIDERS.map((p) => {
-                                    const label = `Continue with ${LABELS[p] ?? p}`;
-                                    const ready = providers.data.providers.includes(p);
-                                    return ready ? (
-                                        <a
-                                            key={p}
-                                            className="provider"
-                                            href={`/api/auth/${p}`}
-                                            aria-label={label}
-                                            title={label}
-                                            data-tip={label}
-                                        >
-                                            <BrandIcon provider={p} />
-                                        </a>
-                                    ) : (
-                                        <span
-                                            key={p}
-                                            className="provider"
-                                            role="img"
-                                            aria-disabled="true"
-                                            aria-label={`${LABELS[p] ?? p} is not set up on this server`}
-                                            data-tip={`${LABELS[p] ?? p}: not set up yet`}
-                                            tabIndex={0}
-                                        >
-                                            <BrandIcon provider={p} />
-                                        </span>
-                                    );
-                                })}
-                            </div>
-                        </>
-                    ) : null}
-                    <button
-                        className="btn ghost sm"
-                        style={{ justifySelf: 'center' }}
-                        onClick={() => {
-                            setMode(mode === 'login' ? 'register' : 'login');
-                            setError(null);
-                        }}
-                    >
-                        {mode === 'login'
-                            ? 'New here? Create an account'
-                            : 'I already have an account'}
-                    </button>
+                        {PROVIDERS.map((p) => {
+                            const label = `Continue with ${LABELS[p] ?? p}`;
+                            const ready = providers.data?.providers.includes(p) === true;
+                            return ready ? (
+                                <a
+                                    key={p}
+                                    className="provider"
+                                    href={`/api/auth/${p}`}
+                                    aria-label={label}
+                                    title={label}
+                                    data-tip={label}
+                                >
+                                    <BrandIcon provider={p} />
+                                </a>
+                            ) : (
+                                <span
+                                    key={p}
+                                    className="provider"
+                                    role="img"
+                                    aria-disabled="true"
+                                    aria-label={`${LABELS[p] ?? p} is not set up on this server`}
+                                    data-tip={`${LABELS[p] ?? p}: not set up yet`}
+                                    tabIndex={0}
+                                >
+                                    <BrandIcon provider={p} />
+                                </span>
+                            );
+                        })}
+                    </div>
+                    <div className="gate-links">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setMode(mode === 'login' ? 'register' : 'login');
+                                setError(null);
+                            }}
+                        >
+                            {mode === 'login' ? 'Create an account' : 'I already have an account'}
+                        </button>
+                        <Link to="/demo">See how sorting works</Link>
+                    </div>
                 </div>
             </main>
-            {/* After the form in the source, so a screen reader meets the page heading first; CSS `order` puts it back on the left. */}
-            <aside className="gate-art" aria-label="About burrow">
-                <div className="claim">
-                    <div className="row" style={{ gap: 10 }}>
-                        <Mark size={40} />
-                        <strong className="claim-name">burrow</strong>
-                    </div>
-                    <h2 style={{ marginTop: 18 }}>Your files, sorted while you sleep.</h2>
-                    <p>
-                        A private drive. You dig the rooms, an AI model on your own server files
-                        things into them.
-                    </p>
-                </div>
-                {/* Crooked file tiles slide into a tree as the pointer comes near: the sorter, drawn. It plays by itself until a hand arrives. */}
-                <div className="gate-figure">
-                    <Settle
-                        play
-                        label="File tiles lying crooked, then sliding into an ordered tree"
-                    />
-                </div>
-            </aside>
+            {phone ? null : <BurrowScene side="right" state={room} />}
         </div>
     );
 }

@@ -1,7 +1,11 @@
 /*
  * Entrances for the things that otherwise appear out of nowhere. Only occasional ones: what is used all day
- * (tree rows, chips, typing) stays instant.
+ * (tree rows, chips, tabs, typing) stays instant. Exits live in lib/use-exit.ts.
  */
+:root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
 
 /* A thumbnail is fetched after its card is drawn, so without this every picture blinks into place. */
 .thumb img.fresh {
@@ -26,6 +30,83 @@
     }
 }
 
+/* A dialog belongs to no one place, so it grows from the middle; a menu grows from the button that opened it. */
+.modal {
+    transition:
+        opacity 200ms var(--ease-out),
+        scale 200ms var(--ease-out);
+}
+.modal-bg {
+    transition: opacity 200ms var(--ease-out);
+}
+.usermenu-pop,
+.row-menu {
+    transform-origin: top right;
+    transition:
+        opacity 140ms var(--ease-out),
+        scale 140ms var(--ease-out);
+}
+.row-menu {
+    transform-origin: top left;
+}
+.row-menu.up {
+    transform-origin: bottom left;
+}
+/* The panel comes from the edge it sits against, and leaves by it. */
+.details {
+    transition: translate 280ms var(--ease-drawer);
+}
+.lightbox {
+    transition:
+        opacity 220ms var(--ease-out),
+        scale 220ms var(--ease-out);
+}
+@starting-style {
+    .modal-bg,
+    .modal,
+    .usermenu-pop,
+    .row-menu,
+    .lightbox {
+        opacity: 0;
+    }
+    .modal,
+    .usermenu-pop,
+    .row-menu,
+    .lightbox {
+        scale: 0.96;
+    }
+    .details {
+        translate: 100% 0;
+    }
+}
+/* The copy that is leaving must not start its own entrance again, or take a click. */
+.leaving,
+.leaving * {
+    transition: none !important;
+    animation: none !important;
+    pointer-events: none !important;
+}
+
+/* The picture in flight on the demo page, and the count that receives it. */
+.demo-pic.demo-flight {
+    position: fixed;
+    z-index: 50;
+    margin: 0;
+    pointer-events: none;
+}
+.demo-tree b {
+    display: inline-block;
+}
+.demo-tree b.landed {
+    animation: count-in 240ms var(--ease-out);
+}
+@keyframes count-in {
+    from {
+        transform: scale(1.5);
+        color: var(--accent);
+    }
+}
+
 /* `from` only, so whatever opacity and transform the card's own styles give the picture stay in charge. */
 @keyframes thumb-in {
     from {
@@ -33,12 +114,34 @@
     }
 }
 
+/* On a phone the details panel fills the screen, so it rises like the other sheets instead of sliding across. */
+@media (max-width: 880px) {
+    @starting-style {
+        .details {
+            translate: 0 40px;
+            opacity: 0;
+        }
+    }
+    .details {
+        transition:
+            translate 280ms var(--ease-drawer),
+            opacity 200ms var(--ease-out);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .thumb img.fresh {
+    .thumb img.fresh,
+    .demo-tree b.landed {
         animation: none;
     }
     .toast,
-    .bulk-bar {
+    .bulk-bar,
+    .modal,
+    .modal-bg,
+    .usermenu-pop,
+    .row-menu,
+    .details,
+    .lightbox {
         transition: none;
     }
 }

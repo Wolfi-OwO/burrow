@@ -10,6 +10,20 @@ first release is cut.
 
 ### Fixed
 
+- On 4K and 8K screens the sign-in card, the footer and fixed-width controls grow with the screen.
+- Warning chips and filter counts have readable contrast, and the sidebar's fold arrows are large enough to press.
+- The upload panel no longer covers the tab bar on phones.
+- Very large screens (4K, ultrawide) show larger text and wider columns, and no label is smaller than 12px.
+- A phone held sideways gets a one-row tab bar, and the account menu scrolls instead of running off the screen.
+- On a phone the open folder has one search box instead of two, so the files start higher.
+- The Review page no longer asks phones to shift-click, and shows how sure the sorter is beside its guess.
+- Clicking a folder in the desktop sidebar no longer opens "Move": the six row buttons that covered the name are now one menu.
+- Search results no longer run off a phone screen, and the search page has its own search box.
+- The sidebar no longer marks "Everything" on pages that are not the drive.
+- The Delete button is readable in the dark look.
+- On a phone, the bar for ticked files sits at the bottom and no longer mentions a sidebar that is not there.
+- The guided tour now walks you into the new-folder dialog and asks for a name, instead of dimming it; Escape there closes only the dialog.
+- Tour steps that point at a button or a field have no Next or Skip: using it moves the tour on.
 - A photo upload could end the whole API process: the metadata reader left the file open, which Node 24 treats as a fatal error.
 - "All" in folder selection on a phone ticks only the folders on screen, so a bulk delete no longer reaches folders nobody saw.
 - The "More" menu opened off the left edge of a phone, and "Getting started" pointed to controls a phone does not show.
@@ -29,6 +43,9 @@ first release is cut.
 
 ### Changed
 
+- A new sign-in page: one column with the logo in the corner and, on wide screens, the burrow's rooms on both sides, with tunnels that light up once the form can be sent. Passkey, GitHub, Microsoft and Google share one row, and phones show everything on one screen.
+- Dialogs, menus, the details panel and the picture viewer now open and close with a short movement, and the demo shows each picture travelling into its folder. Reduced-motion settings turn this off.
+- Removed the small labels above page titles; dates in file details are shorter.
 - The phone layout is new: categories open as a sheet from the bottom that drills level by level, the folder name in the heading opens it, subfolders sit on the page, and "More" is a sheet with one row per action.
 - Short entrances for thumbnails, toasts and the selection bar, switched off by reduced motion.
 - Folder ids, chat message ids, folder hints and login identities are UUIDs now, like files, shares and accounts. A counting id (31, 32, ...) told a stranger how many folders exist. Migration `0025_category_uuid_ids.sql` moves every reference over in one transaction and rebuilds the folder tree paths; chat cards that named a folder follow it. Addresses with the old number (`?c=31`) open the drive without a folder instead of an error. The folder list keeps its order by creation time, and a tie between two folders that both claim a file goes to the first name alphabetically instead of the lower id.

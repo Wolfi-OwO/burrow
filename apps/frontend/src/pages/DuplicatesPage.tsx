@@ -68,7 +68,6 @@ export function DuplicatesPage(): ReactNode {
         <>
             <header className="page-head">
                 <div>
-                    <p className="kicker">Clean-up</p>
                     <h1>Duplicates</h1>
                     <p>
                         Find copies of the same picture and keep one. The copy that is already
@@ -107,7 +106,7 @@ export function DuplicatesPage(): ReactNode {
                 className="segmented"
                 role="tablist"
                 aria-label="Kind of duplicate"
-                style={{ maxWidth: 420, marginBottom: 20 }}
+                style={{ maxWidth: '28rem', marginBottom: 20 }}
             >
                 <button
                     role="tab"

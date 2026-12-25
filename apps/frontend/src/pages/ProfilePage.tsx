@@ -197,7 +197,6 @@ export function ProfilePage(): ReactNode {
         <>
             <header className="page-head">
                 <div>
-                    <p className="kicker">Your account</p>
                     <h1>Profile</h1>
                     <p>How you appear, and how you sign in.</p>
                 </div>
@@ -207,7 +206,7 @@ export function ProfilePage(): ReactNode {
                     {params.get('linked')} linked.
                 </p>
             ) : null}
-            <div style={{ display: 'grid', gap: 20, maxWidth: 720 }}>
+            <div style={{ display: 'grid', gap: 20, maxWidth: '48rem' }}>
                 <section className="panel" aria-labelledby="who">
                     <h2 id="who">About you</h2>
                     <div className="row">
@@ -459,6 +458,7 @@ export function ProfilePage(): ReactNode {
                             <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                                 <input
                                     type="checkbox"
+                                    className="check-box"
                                     checked={user?.nsfwOptIn ?? false}
                                     disabled={nsfw.isPending}
                                     onChange={(e) => nsfw.mutate(e.target.checked)}

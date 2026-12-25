@@ -110,7 +110,7 @@ html[data-theme='dark'] .thumb::after {
     right: 0;
     top: 0;
     bottom: 0;
-    width: min(400px, 100vw);
+    width: min(26.667rem, 100vw);
     z-index: 20;
     padding: 22px;
     overflow: auto;
@@ -119,7 +119,6 @@ html[data-theme='dark'] .thumb::after {
     display: grid;
     gap: 16px;
     align-content: start;
-    animation: slide var(--dur) var(--ease);
 }
 @keyframes slide {
     from {
@@ -136,14 +135,28 @@ html[data-theme='dark'] .thumb::after {
     place-items: center;
     overflow: hidden;
 }
+/* A short panel squeezed the preview to nothing: its hidden overflow let the row shrink to zero. */
+.details .preview {
+    min-height: min-content;
+}
 .details .preview img {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
 }
+/* A picture keeps its own shape; inside a fixed 4:3 box it sat between two grey bands with square corners. */
+.details .preview:has(img) {
+    aspect-ratio: auto;
+    background: none;
+    box-shadow: none;
+}
+.details .preview img {
+    max-height: 50vh;
+    border-radius: var(--r);
+}
 .kv {
     display: grid;
-    grid-template-columns: 110px 1fr;
+    grid-template-columns: 7.5rem 1fr;
     gap: 6px 12px;
     font-size: 0.875rem;
 }
@@ -162,7 +175,7 @@ html[data-theme='dark'] .thumb::after {
 }
 .review-item {
     display: grid;
-    grid-template-columns: 22px 120px minmax(0, 1fr) auto auto;
+    grid-template-columns: 24px 8rem minmax(0, 1fr) auto auto;
     gap: 16px;
     align-items: center;
     padding: 12px;
@@ -172,7 +185,7 @@ html[data-theme='dark'] .thumb::after {
     box-shadow: var(--raise);
 }
 .review-item .thumb {
-    width: 120px;
+    width: 8rem;
 }
 /* A long name (a bare id has no spaces to break at) is cut with an ellipsis instead of wrapping over the figures. */
 .review-item .fname-line {
@@ -188,7 +201,7 @@ html[data-theme='dark'] .thumb::after {
 /* When the buttons no longer fit beside the name, they take their own line under it. */
 @media (max-width: 1500px) {
     .review-item {
-        grid-template-columns: 22px 120px minmax(0, 1fr) auto;
+        grid-template-columns: 24px 8rem minmax(0, 1fr) auto;
     }
     .review-item .acts {
         grid-column: 3 / -1;
@@ -197,7 +210,7 @@ html[data-theme='dark'] .thumb::after {
 }
 @media (max-width: 640px) {
     .review-item {
-        grid-template-columns: 22px 88px minmax(0, 1fr);
+        grid-template-columns: 24px 88px minmax(0, 1fr);
     }
     .review-item .thumb {
         width: 88px;
@@ -214,9 +227,66 @@ html[data-theme='dark'] .thumb::after {
 .review-item.selected {
     box-shadow: inset 0 0 0 2px var(--accent);
 }
+.review-item.search-item {
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    cursor: auto;
+}
+.review-item.search-item .thumb {
+    width: 84px;
+}
+.search-item strong {
+    overflow-wrap: anywhere;
+}
+.search-aside {
+    display: grid;
+    gap: 8px;
+    justify-items: end;
+}
+.search-box {
+    display: flex;
+    gap: 8px;
+    max-width: 34.667rem;
+    margin-bottom: 16px;
+}
+.search-box .input {
+    flex: 1;
+    min-width: 0;
+}
+
+/* One folder's actions, opened from the dots on its row. */
+.row-menu-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+}
+.row-menu {
+    position: fixed;
+    min-width: 13.333rem;
+    display: grid;
+    padding: 6px;
+    border-radius: var(--r);
+    background: var(--surface);
+    box-shadow: var(--pop);
+}
+.row-menu .tool {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 0 10px;
+    border-radius: var(--r-s);
+    font-size: 0.875rem;
+}
+.row-menu .tool::after {
+    content: none;
+}
+.row-menu .tool:hover,
+.row-menu .tool:focus-visible {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
 .review-item .pick-box {
-    width: 18px;
-    height: 18px;
     accent-color: var(--accent);
 }
 .bulk-bar {
@@ -239,7 +309,9 @@ html[data-theme='dark'] .thumb::after {
     background: var(--surface-2);
     box-shadow: var(--inset);
     overflow: hidden;
-    width: 160px;
+    width: 10.667rem;
+    /* A narrow row has less room than the bar wants. */
+    max-width: 100%;
 }
 .meter i {
     display: block;
@@ -247,14 +319,24 @@ html[data-theme='dark'] .thumb::after {
     background: var(--accent);
     border-radius: inherit;
 }
-.kicker {
-    margin: 0 0 8px !important;
-    font: 500 0.8rem/1 var(--font-mono);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--accent) !important;
-}
 
 .empty-figure {
-    width: min(100%, 280px);
+    width: min(100%, 18.667rem);
+}
+
+/* Native checkboxes are 13 to 18px: too small to hit. */
+.review-item .pick-box,
+.check-box {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+}
+.review-item .muted {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+/* The text column must be allowed to shrink: its own one-column grid was as wide as the longest file name. */
+.review-item > div:not(.acts, .conf) {
+    grid-template-columns: minmax(0, 1fr);
 }

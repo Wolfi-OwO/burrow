@@ -4,7 +4,7 @@
     right: 16px;
     bottom: calc(var(--footer-h) + 16px);
     z-index: 40;
-    width: min(420px, calc(100vw - 32px));
+    width: min(28rem, calc(100vw - 32px));
     max-height: 50vh;
     overflow-x: hidden;
     overflow-y: auto;
@@ -249,7 +249,7 @@
     position: fixed;
     top: -100px;
     left: -100px;
-    max-width: 240px;
+    max-width: 16rem;
     padding: 8px 12px;
     overflow: hidden;
     border-radius: 8px;
