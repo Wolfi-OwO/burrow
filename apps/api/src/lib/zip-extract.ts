@@ -143,7 +143,9 @@ export function extractZip(
                             // The disk failing is not the entry's fault and would hit every later one: stop and say so.
                             if (DISK_ERRORS.has((error as NodeJS.ErrnoException).code ?? '')) {
                                 zip.close();
-                                return reject(error as Error);
+                                return reject(
+                                    error instanceof Error ? error : new Error(String(error)),
+                                );
                             }
                             summary.skipped += 1;
                             logger.warn({ err: error, entry: name }, 'a zip entry was skipped');

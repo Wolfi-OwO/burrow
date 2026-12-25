@@ -42,6 +42,9 @@ registerJob('unpack-upload', {
             categoryId,
             { key: job.id, cap: payload.cap },
         );
+        // Nothing came out of it: that is a failure to tell, not "0 files unpacked".
+        if (archive.extracted === 0 && archive.skipped > 0)
+            throw new Error('nothing in the archive could be unpacked');
         publish(job.userId, {
             type: 'upload.done',
             data: { job: job.id, name, extracted: archive.extracted, skipped: archive.skipped },
