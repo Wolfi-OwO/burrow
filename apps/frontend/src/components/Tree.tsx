@@ -610,7 +610,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                                         )}
                                     </span>
                                 ) : (
-                                    <span style={{ width: 15 }} />
+                                    <span className="fold-space" />
                                 )}
                                 <span className="name">{node.name}</span>
                                 {selecting ? null : (

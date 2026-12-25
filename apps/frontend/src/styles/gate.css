@@ -145,12 +145,12 @@
 .burrow-scene .chamber ellipse {
     fill: var(--surface-2);
 }
-.burrow-scene .chamber text {
+.burrow-scene .chamber > text {
     fill: var(--text);
     font: 600 16px var(--font-body);
     text-anchor: middle;
 }
-.burrow-scene .chamber tspan {
+.burrow-scene .chamber > text tspan {
     fill: var(--accent);
     font-variant-numeric: tabular-nums;
 }
@@ -365,5 +365,11 @@
     }
     .gate {
         min-height: calc(100dvh - var(--footer-h) * 2.7);
+    }
+}
+/* A long sign-in error on the smallest phone: the tagline makes room for it while it is shown. */
+@media (max-width: 560px) and (max-height: 600px) {
+    .gate-card2:has(.error) .gate-tag {
+        display: none;
     }
 }

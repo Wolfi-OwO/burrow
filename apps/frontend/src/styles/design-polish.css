@@ -618,11 +618,13 @@ svg.lucide {
     stroke-width: 1.75;
 }
 
-/* The fold arrow in the sidebar was 15px wide: too small to hit. */
+/* The fold arrow was 15px wide, too small to hit. Rows without one keep the same space, so names line up. */
 .tree [role='button'][aria-label='Collapse'],
-.tree [role='button'][aria-label='Expand'] {
+.tree [role='button'][aria-label='Expand'],
+.tree .fold-space {
     display: inline-grid;
+    flex: none;
     place-items: center;
-    min-width: 24px;
+    width: 24px;
     min-height: 24px;
 }
