@@ -1,6 +1,6 @@
 /** The three things that run after their request was answered: an uploaded zip, "unzip" in the drive, a link import. */
 import { link, mkdir, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 
 import { config } from '../config/index.ts';
 import { publish } from '../lib/events.ts';
@@ -9,7 +9,17 @@ import { fileRepository } from '../repository/file.repository.ts';
 import { fileService } from './file-service.ts';
 import { storageService } from './storage-service.ts';
 
-export const jobDir = (id: string): string => join(config.storage.dir, 'tmp', 'jobs', id);
+/** The path, or an error if it leads out of `root`: these names start as ids a caller sent. */
+function inside(root: string, path: string): string {
+    const full = resolve(path);
+    if (!full.startsWith(resolve(root) + sep)) throw new Error('Path is outside its folder.');
+    return full;
+}
+
+export const jobDir = (id: string): string => {
+    const root = join(config.storage.dir, 'tmp', 'jobs');
+    return inside(root, join(root, id));
+};
 
 interface ZipUpload {
     name: string;
@@ -70,12 +80,13 @@ export async function unpackUpload(
     input: ZipUpload,
     id: string,
 ): Promise<void> {
+    const source = inside(config.storage.dir, staged);
     await mkdir(jobDir(id), { recursive: true });
-    await link(staged, join(jobDir(id), 'archive.zip')).catch((error: unknown) => {
+    await link(source, join(jobDir(id), 'archive.zip')).catch((error: unknown) => {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     });
     await enqueue(userId, 'unpack-upload', { ...input }, id);
-    await rm(staged, { force: true });
+    await rm(source, { force: true });
 }
 
 const zipLabel = (names: string[]): string =>
