@@ -238,7 +238,7 @@
         height: auto;
     }
     .review-item {
-        grid-template-columns: 22px 80px 1fr;
+        grid-template-columns: 24px 80px 1fr;
     }
     .review-item .thumb {
         width: 80px;

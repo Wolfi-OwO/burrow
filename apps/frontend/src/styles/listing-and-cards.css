@@ -336,3 +336,7 @@ html[data-theme='dark'] .thumb::after {
     min-width: 0;
     overflow-wrap: anywhere;
 }
+/* The text column must be allowed to shrink: its own one-column grid was as wide as the longest file name. */
+.review-item > div:not(.acts, .conf) {
+    grid-template-columns: minmax(0, 1fr);
+}
