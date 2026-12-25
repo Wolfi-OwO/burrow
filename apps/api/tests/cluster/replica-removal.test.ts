@@ -227,4 +227,48 @@ describe('a replica that is removed', () => {
         assert.equal(await one.exited, 0);
         await events.body?.cancel().catch(() => undefined);
     });
+
+    it('finishes many uploads at once without running out of database connections', async () => {
+        const one = await replica({ DATABASE_POOL_MAX: '8' });
+        const owner = await register(one.url);
+        const ids: string[] = [];
+        for (let i = 0; i < 24; i++)
+            ids.push(
+                await sendPieces(
+                    one.url,
+                    owner.token,
+                    `f${String(i)}.bin`,
+                    Buffer.from(`file ${String(i)}`),
+                ),
+            );
+        const answers = await Promise.all(
+            ids.map((id) =>
+                fetch(`${one.url}/api/uploads/${id}/complete`, {
+                    method: 'POST',
+                    headers: { authorization: `Bearer ${owner.token}` },
+                    signal: AbortSignal.timeout(20_000),
+                }).then((r) => r.status),
+            ),
+        );
+        assert.deepEqual(answers, Array(24).fill(201));
+    });
+
+    it('says so when a zip does not fit, instead of unpacking nothing in silence', async () => {
+        const one = await replica();
+        const owner = await register(one.url);
+        const zip = Buffer.from(
+            await zipOf([{ name: 'big.txt', data: Buffer.alloc(5000, 'a') }]).arrayBuffer(),
+        );
+        const id = await sendPieces(one.url, owner.token, 'full.zip', zip);
+        await getPool().query('UPDATE users SET quota_bytes = 100 WHERE id = $1', [owner.id]);
+        assert.equal((await complete(one.url, owner.token, id)).status, 202);
+        const status = async (): Promise<{ done: boolean; result: unknown }> =>
+            (await (
+                await fetch(`${one.url}/api/jobs/${id}`, {
+                    headers: { authorization: `Bearer ${owner.token}` },
+                })
+            ).json()) as { done: boolean; result: unknown };
+        await until('the job to end', async () => (await status()).done);
+        assert.deepEqual((await status()).result, { failed: true });
+    });
 });

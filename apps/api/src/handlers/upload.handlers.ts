@@ -4,6 +4,7 @@ import { config } from '../config/index.ts';
 import { storageService } from '../services/storage-service.ts';
 import { chunkedUpload, isUploadId } from '../lib/chunked-upload.ts';
 import { tryLock } from '../lib/cluster.ts';
+import { semaphore } from '../lib/semaphore.ts';
 import { findJob } from '../lib/jobs.ts';
 import { fileRepository } from '../repository/file.repository.ts';
 import { AppError, asyncHandler, NotFoundError, ServiceUnavailableError } from '../lib/errors.ts';
@@ -59,6 +60,12 @@ export const piece = asyncHandler(async (req, res) => {
 });
 
 /**
+ * Finishing holds a database connection for its lock and needs more for the work, so only a few run at once: with the
+ * whole pool waiting on itself the replica would hang.
+ */
+const finishing = semaphore(4);
+
+/**
  * The last step: once every piece is in, the file is taken into the drive like any other upload. It can be asked again
  * after any failure, a replica killed half way included: the upload's id becomes the file's id (or the job's), so a
  * second time answers with what the first one made.
@@ -67,10 +74,14 @@ export const finish = asyncHandler(async (req, res) => {
     const id = req.params.id as string;
     const user = uid(req);
     if (!isUploadId(id)) throw new NotFoundError('Upload not found.');
-    const release = await tryLock(`upload:${id}`);
-    if (!release)
-        throw new ServiceUnavailableError('This upload is being finished. Try again in a moment.');
+    const leave = await finishing();
+    let release: (() => Promise<void>) | null = null;
     try {
+        release = await tryLock(`upload:${id}`);
+        if (!release)
+            throw new ServiceUnavailableError(
+                'This upload is being finished. Try again in a moment.',
+            );
         const there = await fileRepository.findById(user, id);
         if (there) {
             await chunkedUpload.discard(id);
@@ -99,6 +110,7 @@ export const finish = asyncHandler(async (req, res) => {
         }
         await chunkedUpload.discard(id);
     } finally {
-        await release();
+        await release?.();
+        leave();
     }
 });

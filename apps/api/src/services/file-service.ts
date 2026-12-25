@@ -6,6 +6,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 
 import sharp from 'sharp';
 
+import { logger } from '../lib/logger.ts';
 import { config } from '../config/index.ts';
 import { getPool } from '../database/connection.ts';
 import { blobStore } from '../lib/blob-store.ts';
@@ -293,7 +294,8 @@ export const fileService = {
                     extracted += result.extracted;
                     await fileService.remove(userId, zip.id);
                 }
-            } catch {
+            } catch (error) {
+                logger.warn({ err: error, fileId: zip.id }, 'a zip could not be unpacked');
                 failed += 1;
             }
             done += 1;

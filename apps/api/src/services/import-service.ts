@@ -41,7 +41,7 @@ async function run(
     categoryId: string | null,
     /** The job's own id: names its folder and its files. `job` is only what the page calls it. */
     own: string,
-): Promise<void> {
+): Promise<boolean> {
     // One folder per job; a second run after a lost replica starts the download again into the same place.
     await mkdir(jobDir(own), { recursive: true });
     const destination = join(jobDir(own), 'download');
@@ -96,7 +96,7 @@ async function run(
                 type: 'upload.done',
                 data: { job, name, extracted: archive.extracted, skipped: archive.skipped },
             });
-            return;
+            return true;
         }
         const result = await fileService.upload(
             userId,
@@ -128,7 +128,9 @@ async function run(
                         : 'The file could not be imported.',
             },
         });
+        return false;
     }
+    return true;
 }
 
 registerJob('import', {
@@ -138,8 +140,9 @@ registerJob('import', {
             categoryId: string | null;
             job: string;
         };
-        await run(userId, job, url, categoryId, id);
+        const ok = await run(userId, job, url, categoryId, id);
         await rm(jobDir(id), { recursive: true, force: true });
+        return ok ? {} : { failed: true };
     },
     failed({ userId, payload }) {
         publish(userId, {

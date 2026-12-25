@@ -137,6 +137,9 @@ export function extractZip(
                             await rm(staged, { force: true });
                             // Over the cap or unreadable: this entry is skipped, the rest of the archive still counts.
                             if (error instanceof LimitExceeded && total > limits.maxTotalBytes) {
+                                // No room for the rest: say so, or an archive whose first file is too big "succeeds".
+                                summary.skipped += 1;
+                                logger.warn({ entry: name }, 'a zip did not fit and was cut short');
                                 zip.close();
                                 return finish();
                             }

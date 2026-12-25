@@ -103,6 +103,8 @@ registerJob('unzip-stored', {
             (seen) => report(already + seen),
             job.id,
         );
+        if (result.extracted === 0 && result.failed > 0)
+            throw new Error('none of the archives could be unpacked');
         publish(job.userId, {
             type: 'upload.done',
             data: { job: job.id, name, extracted: result.extracted, skipped: result.failed },

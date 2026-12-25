@@ -24,6 +24,11 @@ export interface UploadState {
     rate?: Rate;
 }
 
+const unpacked = (files: unknown, left: unknown): string =>
+    Number(left) > 0
+        ? `${String(files)} files unpacked, ${String(left)} left out`
+        : `${String(files)} files unpacked`;
+
 /** The speed samples of one row are kept per phase, so a zip's unpacking does not inherit its upload's speed. */
 const rateKey = (id: number, phase: 'up' | 'in' | 'un'): string => `${String(id)}:${phase}`;
 
@@ -90,12 +95,15 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
         if (!unpacking) return;
         const timer = setInterval(() => {
             for (const job of unpacking.split(','))
-                void api<{ done: boolean; result: { failed?: boolean; extracted?: number } }>(
-                    'GET',
-                    `/api/jobs/${job}`,
-                )
+                void api<{
+                    done: boolean;
+                    result: { failed?: boolean; extracted?: number; skipped?: number };
+                }>('GET', `/api/jobs/${job}`)
                     .then(({ done, result }) => {
                         if (!done) return;
+                        // The event that would have refreshed the lists was missed.
+                        for (const key of ['files', 'tree', 'sorting'])
+                            void client.invalidateQueries({ queryKey: [key] });
                         setUploads((u) =>
                             u.map((x) =>
                                 x.job !== job || x.state !== 'unpacking'
@@ -106,7 +114,7 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
                                             ...x,
                                             state: 'new',
                                             progress: 1,
-                                            message: `${String(result.extracted)} files unpacked`,
+                                            message: unpacked(result.extracted, result.skipped),
                                         },
                             ),
                         );
@@ -115,7 +123,7 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
                     .catch(() => undefined);
         }, 5000);
         return () => clearInterval(timer);
-    }, [unpacking]);
+    }, [unpacking, client]);
     // The server unpacks a zip in the background and reports as it goes.
     useServerEvents((event) => {
         const job = event.data.job;
@@ -173,7 +181,7 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
                         ...x,
                         state: 'new',
                         progress: 1,
-                        message: `${String(event.data.extracted)} files unpacked`,
+                        message: unpacked(event.data.extracted, event.data.skipped),
                     };
                 }
                 if (event.type === 'upload.failed') {
