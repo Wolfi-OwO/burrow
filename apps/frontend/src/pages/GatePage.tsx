@@ -90,16 +90,26 @@ export function GatePage(): ReactNode {
             {phone ? null : <BurrowScene side="left" state={room} />}
             <main id="main" className="gate-pane">
                 <div className="gate-card2">
-                    <p className="gate-tag">Your files, sorted while you sleep.</p>
+                    <div className="gate-intro">
+                        <p className="gate-tag">Your files, sorted while you sleep.</p>
+                        <p className="gate-about">
+                            A private drive. You dig the rooms, an AI model on your own server files
+                            things into them.
+                        </p>
+                    </div>
                     <div className="gate-title">
                         <h1>{mode === 'login' ? 'Sign in' : 'Dig your first room'}</h1>
                         {username.length >= 3 ? (
                             <p className="gate-room" aria-hidden="true">
                                 Room for <b>{username}</b>
                             </p>
-                        ) : mode === 'register' ? (
-                            <p className="gate-room">Free, and it takes a few seconds.</p>
-                        ) : null}
+                        ) : (
+                            <p className="gate-room">
+                                {mode === 'register'
+                                    ? 'Free, and it takes a few seconds.'
+                                    : 'Your rooms are where you left them.'}
+                            </p>
+                        )}
                     </div>
                     <form
                         onSubmit={(event) => void submit(event)}
