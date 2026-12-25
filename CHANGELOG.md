@@ -10,6 +10,7 @@ first release is cut.
 
 ### Fixed
 
+- On 4K and 8K screens the sign-in card, the footer and fixed-width controls grow with the screen.
 - Warning chips and filter counts have readable contrast, and the sidebar's fold arrows are large enough to press.
 - The upload panel no longer covers the tab bar on phones.
 - Very large screens (4K, ultrawide) show larger text and wider columns, and no label is smaller than 12px.

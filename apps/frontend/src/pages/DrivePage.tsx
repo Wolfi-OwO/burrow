@@ -703,7 +703,7 @@ export function DrivePage(): ReactNode {
                         onChange={setMoveTarget}
                         categories={tree.data?.categories ?? []}
                         emptyLabel="Move to..."
-                        width={200}
+                        width="13.5rem"
                     />
                     <button
                         className="btn sm"

@@ -106,7 +106,7 @@ export function DuplicatesPage(): ReactNode {
                 className="segmented"
                 role="tablist"
                 aria-label="Kind of duplicate"
-                style={{ maxWidth: 420, marginBottom: 20 }}
+                style={{ maxWidth: '28rem', marginBottom: 20 }}
             >
                 <button
                     role="tab"

@@ -327,3 +327,43 @@
         padding-block: 2px;
     }
 }
+/* TVs: the card has to read from across the room, not sit as a speck between the drawings. */
+@media (min-width: 3400px) and (min-height: 1900px) {
+    .gate {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 36rem) minmax(0, 1fr);
+    }
+    .gate-card2,
+    .gate-brand,
+    .gate-theme,
+    body:has(.gate) .app-footer {
+        zoom: 1.35;
+    }
+    /* The zoomed footer is that much taller than the height the page reserves for it. */
+    body:has(.gate) {
+        padding-bottom: calc(var(--footer-h) * 1.35);
+    }
+    .gate {
+        min-height: calc(100dvh - var(--footer-h) * 1.35);
+    }
+}
+/* 8K is the 4K page at twice the size: same rem, double zoom, so pixel paddings grow with the text. */
+@media (min-width: 6800px) and (min-height: 3800px) {
+    html:has(.gate) {
+        font-size: 1.5rem;
+    }
+    .gate {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 72rem) minmax(0, 1fr);
+    }
+    .gate-card2,
+    .gate-brand,
+    .gate-theme,
+    body:has(.gate) .app-footer {
+        zoom: 2.7;
+    }
+    body:has(.gate) {
+        padding-bottom: calc(var(--footer-h) * 2.7);
+    }
+    .gate {
+        min-height: calc(100dvh - var(--footer-h) * 2.7);
+    }
+}

@@ -206,7 +206,7 @@ export function ProfilePage(): ReactNode {
                     {params.get('linked')} linked.
                 </p>
             ) : null}
-            <div style={{ display: 'grid', gap: 20, maxWidth: 720 }}>
+            <div style={{ display: 'grid', gap: 20, maxWidth: '48rem' }}>
                 <section className="panel" aria-labelledby="who">
                     <h2 id="who">About you</h2>
                     <div className="row">

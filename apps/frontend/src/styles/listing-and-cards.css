@@ -156,7 +156,7 @@ html[data-theme='dark'] .thumb::after {
 }
 .kv {
     display: grid;
-    grid-template-columns: 110px 1fr;
+    grid-template-columns: 7.5rem 1fr;
     gap: 6px 12px;
     font-size: 0.875rem;
 }

@@ -532,6 +532,27 @@
     .lucide {
         scale: 1.35;
     }
+    /* The build chip is set in pixels and would be a speck in the middle of the footer. */
+    body:not(:has(.gate)) .footer-build {
+        zoom: 1.5;
+    }
+}
+
+/* 8K. Icons take `zoom` here, not `scale`: at twice the size they would overlap the text beside them. */
+@media (min-width: 6800px) and (min-height: 3800px) {
+    html {
+        font-size: 3rem;
+    }
+    .lucide {
+        scale: none;
+        zoom: 2.7;
+    }
+    body:not(:has(.gate)) .footer-build {
+        zoom: 3;
+    }
+    html:has(.gate) .lucide {
+        zoom: 1;
+    }
 }
 
 /* On a very short phone a toolbar that stays pinned takes a third of the screen; let it scroll away. */

@@ -140,7 +140,7 @@
 }
 @media (min-width: 1024px) {
     :root {
-        --footer-h: 41px;
+        --footer-h: 2.75rem;
     }
     .app-footer {
         position: fixed;

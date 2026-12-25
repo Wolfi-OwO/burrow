@@ -205,7 +205,10 @@ export function ReviewPage(): ReactNode {
                     </div>
                 ) : null}
                 {status.data ? (
-                    <dl className="kv" style={{ gridTemplateColumns: '170px 1fr' }}>
+                    <dl
+                        className="kv"
+                        style={{ gridTemplateColumns: 'minmax(11rem, max-content) 1fr' }}
+                    >
                         <dt>Waiting to be sorted</dt>
                         <dd>
                             {status.data.backlog + status.data.recheck} file
@@ -292,7 +295,7 @@ export function ReviewPage(): ReactNode {
                             <select
                                 id="pick-guess"
                                 className="input"
-                                style={{ width: 210, minHeight: 32 }}
+                                style={{ width: '17rem', minHeight: 32 }}
                                 value=""
                                 onChange={(event) => {
                                     const id = event.target.value;
@@ -344,7 +347,7 @@ export function ReviewPage(): ReactNode {
                                 onChange={setBulkTarget}
                                 categories={tree.data?.categories ?? []}
                                 emptyLabel="Another category..."
-                                width={190}
+                                width="13rem"
                             />
                             <button
                                 className="btn sm ghost"
@@ -475,7 +478,7 @@ function ReviewItem({
                     onChange={setOther}
                     categories={categories}
                     emptyLabel="Another category..."
-                    width={190}
+                    width="13rem"
                 />
                 <button
                     className="btn sm ghost"
