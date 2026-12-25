@@ -175,7 +175,7 @@ html[data-theme='dark'] .thumb::after {
 }
 .review-item {
     display: grid;
-    grid-template-columns: 22px 8rem minmax(0, 1fr) auto auto;
+    grid-template-columns: 24px 8rem minmax(0, 1fr) auto auto;
     gap: 16px;
     align-items: center;
     padding: 12px;
@@ -201,7 +201,7 @@ html[data-theme='dark'] .thumb::after {
 /* When the buttons no longer fit beside the name, they take their own line under it. */
 @media (max-width: 1500px) {
     .review-item {
-        grid-template-columns: 22px 8rem minmax(0, 1fr) auto;
+        grid-template-columns: 24px 8rem minmax(0, 1fr) auto;
     }
     .review-item .acts {
         grid-column: 3 / -1;
@@ -210,7 +210,7 @@ html[data-theme='dark'] .thumb::after {
 }
 @media (max-width: 640px) {
     .review-item {
-        grid-template-columns: 22px 88px minmax(0, 1fr);
+        grid-template-columns: 24px 88px minmax(0, 1fr);
     }
     .review-item .thumb {
         width: 88px;
@@ -287,8 +287,6 @@ html[data-theme='dark'] .thumb::after {
 }
 
 .review-item .pick-box {
-    width: 18px;
-    height: 18px;
     accent-color: var(--accent);
 }
 .bulk-bar {
@@ -312,6 +310,8 @@ html[data-theme='dark'] .thumb::after {
     box-shadow: var(--inset);
     overflow: hidden;
     width: 10.667rem;
+    /* A narrow row has less room than the bar wants. */
+    max-width: 100%;
 }
 .meter i {
     display: block;
@@ -322,4 +322,17 @@ html[data-theme='dark'] .thumb::after {
 
 .empty-figure {
     width: min(100%, 18.667rem);
+}
+
+/* Native checkboxes are 13 to 18px: too small to hit. */
+.review-item .pick-box,
+.check-box {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+}
+.review-item .muted {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }

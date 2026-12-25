@@ -255,7 +255,8 @@ textarea.input {
     color: var(--muted);
 }
 .chip.live {
-    color: var(--live);
+    /* The plain green is 3.2:1 on the chip's own tint. */
+    color: color-mix(in srgb, var(--live) 62%, var(--text));
 }
 .chip.warn {
     /* Mixed towards the text colour: the plain danger red is 4:1 on the chip's own tint. */
@@ -562,8 +563,8 @@ textarea.input {
 }
 .room .pick-box {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: 24px;
+    height: 24px;
     margin-right: 2px;
     accent-color: var(--accent);
 }

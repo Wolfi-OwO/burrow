@@ -458,6 +458,7 @@ export function ProfilePage(): ReactNode {
                             <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                                 <input
                                     type="checkbox"
+                                    className="check-box"
                                     checked={user?.nsfwOptIn ?? false}
                                     disabled={nsfw.isPending}
                                     onChange={(e) => nsfw.mutate(e.target.checked)}
