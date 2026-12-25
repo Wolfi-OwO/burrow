@@ -2,6 +2,7 @@ import { createWriteStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { basename, resolve as resolvePath, sep } from 'node:path';
 
+import { logger } from './logger.ts';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
@@ -50,6 +51,8 @@ function cap(max: number, onBytes: (n: number) => void): Transform {
  * @param onFile - Receives the staged file, its size and its base name; must delete or move the staged file.
  * @param onProgress - Called before every entry is read, with how many were handled out of how many the archive lists.
  */
+const DISK_ERRORS = new Set(['ENOENT', 'ENOSPC', 'EACCES', 'EROFS', 'EIO', 'EMFILE', 'ENFILE']);
+
 export function extractZip(
     archive: string,
     stagingDir: string,
@@ -126,6 +129,7 @@ export function extractZip(
                                     );
                                 }
                                 summary.skipped += 1;
+                                logger.warn({ err: error, entry: name }, 'a zip entry was skipped');
                             }
                             next();
                         },
@@ -136,7 +140,13 @@ export function extractZip(
                                 zip.close();
                                 return finish();
                             }
+                            // The disk failing is not the entry's fault and would hit every later one: stop and say so.
+                            if (DISK_ERRORS.has((error as NodeJS.ErrnoException).code ?? '')) {
+                                zip.close();
+                                return reject(error as Error);
+                            }
                             summary.skipped += 1;
+                            logger.warn({ err: error, entry: name }, 'a zip entry was skipped');
                             next();
                         },
                     );

@@ -81,6 +81,41 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
             }
         }
     };
+    // The events can be missed (the stream drops when a replica is replaced), so unfinished zips are asked about too.
+    const unpacking = uploads
+        .filter((x) => x.state === 'unpacking' && x.job)
+        .map((x) => x.job)
+        .join(',');
+    useEffect(() => {
+        if (!unpacking) return;
+        const timer = setInterval(() => {
+            for (const job of unpacking.split(','))
+                void api<{ done: boolean; result: { failed?: boolean; extracted?: number } }>(
+                    'GET',
+                    `/api/jobs/${job}`,
+                )
+                    .then(({ done, result }) => {
+                        if (!done) return;
+                        setUploads((u) =>
+                            u.map((x) =>
+                                x.job !== job || x.state !== 'unpacking'
+                                    ? x
+                                    : result.failed
+                                      ? { ...x, state: 'failed', message: 'could not be unpacked' }
+                                      : {
+                                            ...x,
+                                            state: 'new',
+                                            progress: 1,
+                                            message: `${String(result.extracted)} files unpacked`,
+                                        },
+                            ),
+                        );
+                    })
+                    // An import has no job under this id, and a blip is asked again in a moment.
+                    .catch(() => undefined);
+        }, 5000);
+        return () => clearInterval(timer);
+    }, [unpacking]);
     // The server unpacks a zip in the background and reports as it goes.
     useServerEvents((event) => {
         const job = event.data.job;

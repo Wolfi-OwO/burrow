@@ -1,6 +1,7 @@
 import { Router } from 'express';
 
 import { getPool } from '../database/connection.ts';
+import { isDraining } from '../lib/lifecycle.ts';
 
 /**
  * `/health` (unchanged — the Dockerfile HEALTHCHECK still targets it) plus
@@ -28,6 +29,10 @@ healthRouter.get('/readyz', (_req, res) => {
     // its own comment) — caught here too, not just at startup's
     // validateConfig(), so a misconfigured process reports "not ready"
     // instead of crashing this one route.
+    if (isDraining()) {
+        res.status(503).json({ status: 'draining' });
+        return;
+    }
     try {
         getPool()
             .isReachable()

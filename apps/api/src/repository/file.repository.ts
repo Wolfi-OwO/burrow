@@ -108,14 +108,17 @@ export const fileRepository = {
             size: number;
             /** Filed into this folder by the same INSERT, so no reader ever sees the file unfiled in between. */
             categoryId?: string | null;
+            /** Set by work that may run twice: the second insert with the same id changes nothing. */
+            id?: string | undefined;
         },
         db: Queryable = getPool(),
     ): Promise<FileRecord> {
         const { rows } = await db.query(
-            `INSERT INTO files (user_id, blob_sha256, name, mime, size, category_id, status, classified_at)
-             VALUES ($1, $2, $3, $4, $5, $6::uuid,
+            `INSERT INTO files (id, user_id, blob_sha256, name, mime, size, category_id, status, classified_at)
+             VALUES (COALESCE($7::uuid, gen_random_uuid()), $1, $2, $3, $4, $5, $6::uuid,
                      CASE WHEN $6::uuid IS NULL THEN 'unsorted' ELSE 'sorted' END,
                      CASE WHEN $6::uuid IS NULL THEN NULL ELSE now() END)
+             ON CONFLICT (id) DO NOTHING
              RETURNING id, user_id, blob_sha256, name, mime, size, category_id, status, suggested_category_id,
                        confidence, nsfw_score, classified_at, created_at, latitude, longitude, place, place_score,
                        taken_at`,
@@ -126,8 +129,13 @@ export const fileRepository = {
                 input.mime,
                 input.size,
                 input.categoryId ?? null,
+                input.id ?? null,
             ],
         );
+        if (!rows[0] && input.id) {
+            const there = await fileRepository.findById(input.userId, input.id, db);
+            if (there) return there;
+        }
         return toRecord(rows[0] as DatabaseRow);
     },
 

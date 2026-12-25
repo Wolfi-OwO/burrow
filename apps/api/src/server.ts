@@ -1,4 +1,3 @@
-import { startEventBus } from './lib/events.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +9,6 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
 import { config, validateConfig } from './config/index.ts';
-import { getPool } from './database/connection.ts';
 import { logger } from './lib/logger.ts';
 import { REVALIDATE, staticCache } from './lib/static-cache.ts';
 import { currentTraceId, newTraceId, TRACE_HEADER, traceMiddleware } from './lib/trace.ts';
@@ -29,6 +27,9 @@ import { exportDownloadRouter, profileRouter } from './routes/profile.routes.ts'
 import { publicShareRouter, shareRouter } from './routes/share.routes.ts';
 import { versionRouter } from './routes/version.routes.ts';
 import { startUploadSweep } from './lib/chunked-upload.ts';
+import { closeStreams, startEventBus } from './lib/events.ts';
+import { handBackJobs, startJobs } from './lib/jobs.ts';
+import { isDraining, startDraining } from './lib/lifecycle.ts';
 import { schedulerService } from './services/scheduler-service.ts';
 import { isKnownRoute } from './lib/known-routes.ts';
 import { PAGES, SEO_ALIASES } from './seo/pages.ts';
@@ -46,6 +47,11 @@ app.set('trust proxy', 1);
 
 // Before everything else, so even a request the rest refuses has an id in the log and in the answer.
 app.use(traceMiddleware);
+// A replica on its way out asks callers not to send their next request over the same connection.
+app.use((_req, res, next) => {
+    if (isDraining()) res.set('Connection', 'close');
+    next();
+});
 
 app.use(
     helmet({
@@ -190,22 +196,34 @@ if (isMainModule) {
     const stopBus = startEventBus();
     const stopScheduler = schedulerService.start();
     const stopSweep = startUploadSweep();
+    const stopJobs = startJobs();
 
+    // Docker sends SIGKILL ten seconds after SIGTERM unless the compose file says otherwise, so the defaults fit in
+    // that. With a longer stop_grace_period, raise SHUTDOWN_TIMEOUT_MS to let big requests finish.
+    const drainDelay = Number(process.env.DRAIN_DELAY_MS ?? 3_000);
+    const drainTimeout = Number(process.env.SHUTDOWN_TIMEOUT_MS ?? 9_000);
     const shutdown = (signal: string): void => {
+        if (isDraining()) return;
         logger.info({ signal }, 'shutting down');
+        // /readyz answers 503 from here on, but requests are still taken until the proxy has stopped sending them.
+        startDraining();
         stopScheduler();
-        stopBus();
+        stopJobs();
         stopSweep();
-        server.close(() => {
-            getPool()
-                .shutdown()
-                .then(
-                    () => process.exit(0),
-                    () => process.exit(1),
-                );
-        });
-        // A hung connection must not block a deploy forever.
-        setTimeout(() => process.exit(1), 10_000).unref();
+        const leave = (code: number): void => {
+            stopBus();
+            handBackJobs()
+                .catch(() => undefined)
+                .finally(() => process.exit(code));
+        };
+        setTimeout(() => {
+            // Open event streams never end by themselves; the page reconnects to another replica.
+            closeStreams();
+            server.close(() => leave(0));
+            server.closeIdleConnections();
+        }, drainDelay);
+        // What is still running now is cut off; uploads and jobs carry on elsewhere.
+        setTimeout(() => leave(0), drainTimeout).unref();
     };
     process.on('SIGTERM', () => shutdown('SIGTERM'));
     process.on('SIGINT', () => shutdown('SIGINT'));

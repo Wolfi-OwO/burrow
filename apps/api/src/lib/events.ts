@@ -66,6 +66,11 @@ export function startEventBus(): () => void {
     });
 }
 
+/** Ends every open stream of this replica; the browser opens a new one, which lands elsewhere. */
+export function closeStreams(): void {
+    for (const set of streams.values()) for (const res of set) res.end();
+}
+
 /** Server-sent events for the signed-in user; the page keeps one open and shows what arrives. */
 export function openStream(userId: string, req: Request, res: Response): void {
     res.set({

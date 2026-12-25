@@ -1,7 +1,10 @@
+import { enqueue, registerJob } from '../lib/jobs.ts';
+import { isDraining } from '../lib/lifecycle.ts';
+import { jobDir } from './background-jobs.ts';
 import { trySlot } from '../lib/cluster.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { config } from '../config/index.ts';
@@ -36,8 +39,12 @@ async function run(
     job: string,
     link: string,
     categoryId: string | null,
+    /** The job's own id: names its folder and its files. `job` is only what the page calls it. */
+    own: string,
 ): Promise<void> {
-    const destination = join(staging, job);
+    // One folder per job; a second run after a lost replica starts the download again into the same place.
+    await mkdir(jobDir(own), { recursive: true });
+    const destination = join(jobDir(own), 'download');
     let name = provisionalName(link);
     publish(userId, { type: 'import.progress', data: { job, name, seen: 0, total: 0 } });
     try {
@@ -80,6 +87,10 @@ async function run(
                 (seen, total) =>
                     publish(userId, { type: 'upload.progress', data: { job, name, seen, total } }),
                 categoryId,
+                {
+                    key: own,
+                    cap: Math.min(config.zip.maxTotalBytes, await storageService.remaining(userId)),
+                },
             );
             publish(userId, {
                 type: 'upload.done',
@@ -94,12 +105,16 @@ async function run(
             name,
             got.mime,
             categoryId,
+            null,
+            { id: own },
         );
         publish(userId, {
             type: 'import.done',
             data: { job, name, duplicate: result.deduplicated },
         });
     } catch (error) {
+        // Cut off because the replica is leaving: not a failed import, the next replica runs it again.
+        if (isDraining()) throw error;
         await rm(destination, { force: true });
         if (!(error instanceof LinkRefused)) logger.warn({ err: error }, 'link import failed');
         publish(userId, {
@@ -115,6 +130,28 @@ async function run(
         });
     }
 }
+
+registerJob('import', {
+    async run({ id, userId, payload }) {
+        const { url, categoryId, job } = payload as {
+            url: string;
+            categoryId: string | null;
+            job: string;
+        };
+        await run(userId, job, url, categoryId, id);
+        await rm(jobDir(id), { recursive: true, force: true });
+    },
+    failed({ userId, payload }) {
+        publish(userId, {
+            type: 'import.failed',
+            data: {
+                job: payload.job,
+                name: provisionalName(String(payload.url)),
+                message: 'The file could not be imported.',
+            },
+        });
+    },
+});
 
 export const importService = {
     /**
@@ -148,7 +185,15 @@ export const importService = {
             );
         const job = input.job ?? randomUUID();
         // The place is taken above and given back when the download ends, however it ends.
-        const done = run(userId, job, input.url, input.categoryId).finally(() => void slot());
+        const queued = await enqueue(userId, 'import', {
+            url: input.url,
+            categoryId: input.categoryId,
+            job,
+        }).catch(async (error: unknown) => {
+            await slot();
+            throw error;
+        });
+        const done = queued.done.finally(() => void slot());
         return { job, done };
     },
 };
