@@ -59,8 +59,10 @@ registerJob('unpack-upload', {
             type: 'upload.done',
             data: { job: job.id, name, extracted: archive.extracted, skipped: archive.skipped },
         });
-        await rm(jobDir(job.id), { recursive: true, force: true });
         return { extracted: archive.extracted, skipped: archive.skipped };
+    },
+    async cleanup(job) {
+        await rm(jobDir(job.id), { recursive: true, force: true });
     },
     failed(job) {
         publish(job.userId, {

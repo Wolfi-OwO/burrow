@@ -259,7 +259,8 @@ export const fileService = {
         } finally {
             // Only a zip that was read to the end is removed. One that failed half way is the person's only copy of
             // what was not unpacked yet (it may be many GB over a slow line), so it stays for the upload sweep.
-            if (unpacked) await rm(stagedPath, { force: true });
+            // A job that may run again keeps it until the job is written down as finished.
+            if (unpacked && !rerunnable) await rm(stagedPath, { force: true });
         }
     },
 

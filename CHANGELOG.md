@@ -13,6 +13,8 @@ first release is cut.
 - A zip sent in pieces now unpacks. Its folder was removed while it was being read, so large zips produced no files and no error.
 - An upload can always be finished: if a server stops during the last step, asking again completes it, and the page asks again by itself.
 - Unpacking and link imports are written down and carried on by another server if theirs stops; the page can ask how a job ended, and failures are logged.
+- A zip that does not fit in the account now says so instead of reporting success with no files.
+- Many large uploads finishing at the same moment can no longer stall a server.
 - A stopping server now says it is leaving, finishes what it is doing and ends open event streams before it exits.
 - On 4K and 8K screens the sign-in card, the footer and fixed-width controls grow with the screen.
 - Warning chips and filter counts have readable contrast, and the sidebar's fold arrows are large enough to press.

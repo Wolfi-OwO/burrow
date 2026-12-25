@@ -22,6 +22,8 @@ interface Handler {
     run(job: Job): Promise<Record<string, unknown> | void>;
     /** Tells the person it did not work. Also called when the job has taken a replica down too often. */
     failed(job: Job): void;
+    /** Removes what a successful run needed, once the job is marked finished and will not run again. */
+    cleanup?(job: Job): Promise<void>;
 }
 
 /** A job that was cut off this often is probably what keeps cutting it off. */
@@ -86,6 +88,7 @@ async function runJob(id: string): Promise<void> {
             `UPDATE background_jobs SET finished_at = now(), payload = '{}', result = $2 WHERE id = $1`,
             [id, JSON.stringify(result)],
         );
+        if (!result.failed) await handler.cleanup?.(job);
     } catch (error) {
         logger.warn({ err: error }, 'could not run a background job');
     } finally {
