@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 # Stage 1 exports the models once. It needs torch; the runtime image never sees it.
-FROM mirror.gcr.io/library/python:3.11-slim AS export
+FROM mirror.gcr.io/library/python:3.15-slim AS export
 WORKDIR /export
 COPY requirements-export.txt .
 RUN pip install --no-cache-dir -r requirements-export.txt
 COPY scripts/export_models.py scripts/export_models.py
 RUN python scripts/export_models.py --out /export/models
 
-FROM mirror.gcr.io/library/python:3.11-slim AS runtime
+FROM mirror.gcr.io/library/python:3.15-slim AS runtime
 
 ARG APP_VERSION=dev
 ARG APP_REVISION=
