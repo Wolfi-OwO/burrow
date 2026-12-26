@@ -2,8 +2,12 @@ import type { Request } from 'express';
 
 import { config } from '../config/index.ts';
 import { storageService } from '../services/storage-service.ts';
-import { chunkedUpload } from '../lib/chunked-upload.ts';
-import { asyncHandler, NotFoundError } from '../lib/errors.ts';
+import { chunkedUpload, isUploadId } from '../lib/chunked-upload.ts';
+import { tryLock } from '../lib/cluster.ts';
+import { semaphore } from '../lib/semaphore.ts';
+import { findJob } from '../lib/jobs.ts';
+import { fileRepository } from '../repository/file.repository.ts';
+import { AppError, asyncHandler, NotFoundError, ServiceUnavailableError } from '../lib/errors.ts';
 import { userRepository } from '../repository/user.repository.ts';
 import { categoryRepository } from '../repository/category.repository.ts';
 import { folderOf, ingest } from './file.handlers.ts';
@@ -55,19 +59,58 @@ export const piece = asyncHandler(async (req, res) => {
     res.status(204).end();
 });
 
-/** The last step: once every piece is in, the file is taken into the drive like any other upload. */
+/**
+ * Finishing holds a database connection for its lock and needs more for the work, so only a few run at once: with the
+ * whole pool waiting on itself the replica would hang.
+ */
+const finishing = semaphore(4);
+
+/**
+ * The last step: once every piece is in, the file is taken into the drive like any other upload. It can be asked again
+ * after any failure, a replica killed half way included: the upload's id becomes the file's id (or the job's), so a
+ * second time answers with what the first one made.
+ */
 export const finish = asyncHandler(async (req, res) => {
     const id = req.params.id as string;
-    const done = await chunkedUpload.finish(uid(req), id);
+    const user = uid(req);
+    if (!isUploadId(id)) throw new NotFoundError('Upload not found.');
+    const leave = await finishing();
+    let release: (() => Promise<void>) | null = null;
     try {
-        await ingest(
-            res,
-            uid(req),
-            { path: done.path, size: done.size, name: done.name, mime: done.mime },
-            done.categoryId ?? folderOf(undefined),
-        );
-    } finally {
-        // The file itself was moved or removed by ingest; what is left is the bookkeeping.
+        release = await tryLock(`upload:${id}`);
+        if (!release)
+            throw new ServiceUnavailableError(
+                'This upload is being finished. Try again in a moment.',
+            );
+        const there = await fileRepository.findById(user, id);
+        if (there) {
+            await chunkedUpload.discard(id);
+            res.status(201).json({ file: there, deduplicated: false });
+            return;
+        }
+        if (await findJob(user, id)) {
+            await chunkedUpload.discard(id);
+            res.status(202).json({ job: id });
+            return;
+        }
+        const done = await chunkedUpload.finish(user, id);
+        try {
+            await ingest(
+                res,
+                user,
+                { path: done.path, size: done.size, name: done.name, mime: done.mime },
+                done.categoryId ?? folderOf(undefined),
+                { id, onHashed: (sha256) => chunkedUpload.remember(user, id, sha256) },
+            );
+        } catch (error) {
+            // Refused for good (no room, folder gone): nothing to try again. Anything else keeps the pieces.
+            if (error instanceof AppError && error.statusCode < 500)
+                await chunkedUpload.discard(id);
+            throw error;
+        }
         await chunkedUpload.discard(id);
+    } finally {
+        await release?.();
+        leave();
     }
 });

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { sniffMime } from '../lib/sniff.ts';
 import { tidyFileName } from '../lib/file-name.ts';
 import { rm } from 'node:fs/promises';
@@ -5,6 +6,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 
 import sharp from 'sharp';
 
+import { logger } from '../lib/logger.ts';
 import { config } from '../config/index.ts';
 import { getPool } from '../database/connection.ts';
 import { blobStore } from '../lib/blob-store.ts';
@@ -57,6 +59,12 @@ export interface ArchiveResult {
     skipped: number;
 }
 
+/** A uuid that is always the same for the same key. */
+function idFor(key: string): string {
+    const h = createHash('sha256').update(key).digest('hex');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
 /** How deep zips inside zips are followed. */
 const MAX_ZIP_DEPTH = 3;
 
@@ -72,12 +80,17 @@ async function unpack(
     onProgress?: (seen: number, total: number) => void,
     depth = 0,
     budget = { used: 0, cap: config.zip.maxTotalBytes },
+    /** Names this run of this archive, so each entry gets the same file id however often it is unpacked. */
+    key?: string,
 ): Promise<ArchiveResult> {
+    let entry = 0;
     const files: FileRecord[] = [];
     let skipped = 0;
-    const store = async (path: string, size: number, name: string): Promise<void> => {
+    const store = async (path: string, size: number, name: string, id?: string): Promise<void> => {
         // Unpacked into the folder the upload was started from, like a single file would be.
-        const { file } = await fileService.upload(userId, path, size, name, '', categoryId);
+        const { file } = await fileService.upload(userId, path, size, name, '', categoryId, null, {
+            id,
+        });
         files.push(file);
     };
     const summary = await extractZip(
@@ -91,6 +104,7 @@ async function unpack(
                 error instanceof QuotaExceededError || error instanceof ServiceUnavailableError,
         },
         async (path, size, name) => {
+            const entryKey = key === undefined ? undefined : `${key}/${String(entry++)}`;
             budget.used += size;
             if (depth < MAX_ZIP_DEPTH && /\.zip$/i.test(name)) {
                 try {
@@ -102,6 +116,7 @@ async function unpack(
                         undefined,
                         depth + 1,
                         budget,
+                        entryKey,
                     );
                     files.push(...inner.files);
                     skipped += inner.skipped;
@@ -111,7 +126,7 @@ async function unpack(
                     // Not a readable zip after all: keep it as an ordinary file.
                 }
             }
-            await store(path, size, name);
+            await store(path, size, name, entryKey && idFor(entryKey));
         },
         depth === 0 ? onProgress : undefined,
     );
@@ -136,12 +151,28 @@ export const fileService = {
         claimedMime: string,
         categoryId: string | null = null,
         modifiedAt: Date | null = null,
+        options: {
+            id?: string | undefined;
+            /** The caller still needs the staged file if this fails: it is the only copy of an upload. */
+            keepOnError?: boolean;
+            /** Told the content's hash before the file is moved into the store. */
+            onHashed?: (sha256: string) => Promise<void>;
+        } = {},
     ): Promise<UploadResult> {
         stagedPath = resolve(stagedPath);
         if (!stagedPath.startsWith(resolve(config.storage.dir) + sep))
             throw new Error('Path is outside its folder.');
+        let done = false;
         try {
+            if (options.id) {
+                const there = await fileRepository.findById(userId, options.id);
+                if (there) {
+                    done = true;
+                    return { file: there, deduplicated: false };
+                }
+            }
             const sha256 = await sha256File(stagedPath);
+            await options.onHashed?.(sha256);
             const mime = await detectMime(stagedPath, claimedMime);
             // The bytes are stored once for everybody, but whether they "already existed" is answered from this
             // account's own files only: telling a person that another account holds the same file would let them
@@ -164,6 +195,7 @@ export const fileService = {
                 mime,
                 size,
                 categoryId,
+                id: options.id,
             });
             // The INSERT already filed it; this only teaches the sorter the folder's new example.
             if (categoryId !== null) await fileRepository.setCategory(userId, file.id, categoryId);
@@ -182,9 +214,10 @@ export const fileService = {
                 await fileRepository.setExif(file.id, info);
                 Object.assign(file, info);
             }
+            done = true;
             return { file, deduplicated: alreadyMine };
         } finally {
-            await rm(stagedPath, { force: true });
+            if (done || !options.keepOnError) await rm(stagedPath, { force: true });
         }
     },
 
@@ -197,6 +230,7 @@ export const fileService = {
         stagedPath: string,
         onProgress?: (seen: number, total: number) => void,
         categoryId: string | null = null,
+        rerunnable?: { key: string; cap: number },
     ): Promise<ArchiveResult> {
         stagedPath = resolve(stagedPath);
         if (!stagedPath.startsWith(resolve(config.storage.dir) + sep))
@@ -204,7 +238,9 @@ export const fileService = {
         let unpacked = false;
         try {
             // Unpacking may not add more than the account has room for (the zip itself is removed afterwards).
-            const cap = Math.min(config.zip.maxTotalBytes, await storageService.remaining(userId));
+            const cap =
+                rerunnable?.cap ??
+                Math.min(config.zip.maxTotalBytes, await storageService.remaining(userId));
             const result = await unpack(
                 userId,
                 stagedPath,
@@ -216,13 +252,15 @@ export const fileService = {
                     used: 0,
                     cap,
                 },
+                rerunnable?.key,
             );
             unpacked = true;
             return result;
         } finally {
             // Only a zip that was read to the end is removed. One that failed half way is the person's only copy of
             // what was not unpacked yet (it may be many GB over a slow line), so it stays for the upload sweep.
-            if (unpacked) await rm(stagedPath, { force: true });
+            // A job that may run again keeps it until the job is written down as finished.
+            if (unpacked && !rerunnable) await rm(stagedPath, { force: true });
         }
     },
 
@@ -234,6 +272,7 @@ export const fileService = {
         userId: string,
         zips: FileRecord[],
         onProgress?: (done: number) => void,
+        key?: string,
     ): Promise<{ extracted: number; failed: number }> {
         let extracted = 0;
         let failed = 0;
@@ -246,13 +285,18 @@ export const fileService = {
                     path,
                     join(config.storage.dir, 'tmp'),
                     zip.categoryId,
+                    undefined,
+                    0,
+                    { used: 0, cap: config.zip.maxTotalBytes },
+                    key === undefined ? undefined : `${key}/${zip.id}`,
                 );
                 if (result.extracted === 0) failed += 1;
                 else {
                     extracted += result.extracted;
                     await fileService.remove(userId, zip.id);
                 }
-            } catch {
+            } catch (error) {
+                logger.warn({ err: error, fileId: zip.id }, 'a zip could not be unpacked');
                 failed += 1;
             }
             done += 1;

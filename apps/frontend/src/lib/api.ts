@@ -346,6 +346,8 @@ function resolveUploadBase(): Promise<string> {
 /** Files at least this large go up in pieces; smaller ones in one request. */
 export const CHUNKED_FROM_BYTES = 48 * 1024 * 1024;
 const PARALLEL_PIECES = 8;
+/** Together about half a minute: longer than a replica takes to be replaced. */
+const COMPLETE_TRIES = 7;
 const PIECE_TRIES = 4;
 
 /**
@@ -419,7 +421,17 @@ export async function uploadChunked<T>(
     };
     await Promise.all(Array.from({ length: PARALLEL_PIECES }, () => worker()));
 
-    const response = await request(`/api/uploads/${start.id}/complete`, { method: 'POST' });
-    if (!response.ok) return fail(response);
-    return (await response.json()) as T;
+    // Safe to ask again: a replica that was removed while finishing leaves the upload for the next one.
+    for (let attempt = 1; ; attempt++) {
+        const response = await request(`/api/uploads/${start.id}/complete`, {
+            method: 'POST',
+        }).catch((error: unknown) => {
+            if (attempt >= COMPLETE_TRIES) throw error;
+            return null;
+        });
+        if (response?.ok) return (await response.json()) as T;
+        if (response && (attempt >= COMPLETE_TRIES || ![502, 503, 504].includes(response.status)))
+            return fail(response);
+        await new Promise((resolve) => setTimeout(resolve, 1500 * attempt));
+    }
 }

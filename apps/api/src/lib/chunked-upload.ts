@@ -1,6 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { createWriteStream, mkdirSync } from 'node:fs';
-import { mkdir, open, readdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import {
+    copyFile,
+    mkdir,
+    open,
+    readdir,
+    readFile,
+    rename,
+    rm,
+    stat,
+    utimes,
+    writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -8,6 +19,7 @@ import { pipeline } from 'node:stream/promises';
 import type { Readable } from 'node:stream';
 
 import { config } from '../config/index.ts';
+import { blobStore } from './blob-store.ts';
 import { BadRequestError, NotFoundError, ForbiddenError } from './errors.ts';
 
 /**
@@ -30,6 +42,8 @@ interface Meta {
     categoryId: string | null;
     /** What the page sends to recognise the same file again (size and last-modified time); older sessions have none. */
     fingerprint?: string;
+    /** Set once "complete" has read the whole file: where to find it again if it was moved before a crash. */
+    sha256?: string;
 }
 
 /** What starting an upload answers: the pieces that are already here are listed, so the page sends only the rest. */
@@ -42,6 +56,14 @@ export interface UploadSession {
 
 /** Every session id is a uuid. */
 const SESSION_ID = /^[0-9a-f-]{36}$/;
+
+export const isUploadId = (id: string): boolean => SESSION_ID.test(id);
+
+const exists = (path: string): Promise<boolean> =>
+    stat(path).then(
+        () => true,
+        () => false,
+    );
 
 /**
  * The folder of one session, found by looking for it in the uploads folder. The path is built from the name on disk,
@@ -104,6 +126,8 @@ async function findResumable(
             meta.categoryId !== input.categoryId
         )
             continue;
+        // One whose bytes are gone for good can never be finished: offering it again would trap the file.
+        if (!meta.sha256 && !(await exists(join(dir, 'data')))) continue;
         const received = await receivedIn(dir);
         if (!best || received.length > best.session.received.length)
             best = {
@@ -233,10 +257,29 @@ export const chunkedUpload = {
                 `${String(meta.chunks - received.length)} pieces are still missing.`,
             );
         const path = join(dir, 'data');
+        if (!(await exists(path))) {
+            // Storing moves the file away. A replica that died right after left it in the store: bring it back.
+            const stored = meta.sha256
+                ? await blobStore.ensureLocal(meta.sha256).catch(() => null)
+                : null;
+            if (!stored) {
+                await rm(dir, { recursive: true, force: true });
+                throw new NotFoundError('This upload was lost on the server. Send the file again.');
+            }
+            await copyFile(stored, `${path}.part`);
+            await rename(`${path}.part`, path);
+        }
         const { size } = await stat(path);
         if (size !== meta.size)
             throw new BadRequestError('The file is not the size it was announced with.');
         return { path, size, name: meta.name, mime: meta.mime, categoryId: meta.categoryId };
+    },
+
+    /** Notes the content's hash before the file is moved into the store. */
+    async remember(userId: string, id: string, sha256: string): Promise<void> {
+        const { dir, meta } = await sessionOf(userId, id);
+        await writeFile(join(dir, 'meta.tmp'), JSON.stringify({ ...meta, sha256 }));
+        await rename(join(dir, 'meta.tmp'), join(dir, 'meta.json'));
     },
 
     async discard(id: string): Promise<void> {
@@ -246,12 +289,14 @@ export const chunkedUpload = {
 
     /** Drops uploads nobody finished (closed tab, lost connection), so they cannot fill the disk. */
     async sweep(): Promise<void> {
-        for (const entry of await readdir(root)) {
-            if (!SESSION_ID.test(entry)) continue;
-            const dir = join(root, entry);
-            const info = await stat(dir).catch(() => null);
-            if (info && Date.now() - info.mtimeMs > STALE_MS)
-                await rm(dir, { recursive: true, force: true });
+        for (const folder of [root, join(config.storage.dir, 'tmp', 'jobs')]) {
+            for (const entry of await readdir(folder).catch(() => [])) {
+                if (!SESSION_ID.test(entry)) continue;
+                const dir = join(folder, entry);
+                const info = await stat(dir).catch(() => null);
+                if (info && Date.now() - info.mtimeMs > STALE_MS)
+                    await rm(dir, { recursive: true, force: true });
+            }
         }
     },
 };

@@ -39,6 +39,7 @@ fileRouter.post('/uploads/:id/complete', uploads.finish);
 fileRouter.get('/files', validateQuery(fileListQuerySchema), file.list);
 fileRouter.post('/files', uploadRateLimiter, ...uploadFile, file.upload);
 fileRouter.get('/files/types', file.typeCounts);
+fileRouter.get('/jobs/:id', validateIdParam(), file.job);
 fileRouter.post('/files/unzip', validateBody(unzipSchema), file.unzip);
 fileRouter.post('/files/move', validateBody(fileMoveManySchema), file.moveMany);
 fileRouter.get('/files/:id', validateIdParam(), file.get);
