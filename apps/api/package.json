@@ -1,6 +1,6 @@
 {
   "name": "@burrow/api",
-  "version": "1.29.0",
+  "version": "1.29.1",
   "private": true,
   "type": "module",
   "description": "Main application server: auth, profiles, the category tree, file metadata and the scheduler that calls apps/vision for bulk sorting.",
