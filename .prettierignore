@@ -10,6 +10,6 @@ node_modules/
 apps/frontend/public/appearance.*
 
 # Generated static design stages, not hand-formatted.
-wireframes/
-mockups/
-prototypes/dist/
+organizational/wireframes/
+organizational/mockups/
+prototype/dist/

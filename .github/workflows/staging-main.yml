@@ -55,7 +55,7 @@ jobs:
       created: ${{ needs.decide.outputs.built }}
       tag: ${{ needs.decide.outputs.web_tag }}
       context: .
-      file: apps/api/Dockerfile
+      file: infrastructure/Dockerfile
       cache-scope: web
       build-args: |
         APP_VERSION=${{ needs.decide.outputs.version }}

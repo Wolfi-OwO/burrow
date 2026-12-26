@@ -2,9 +2,9 @@ name: Release
 
 # Publishing a GitHub Release ships it. Each component is its own job and is only rebuilt when its inputs changed:
 #
-#   web     apps/api + apps/frontend (one image). Tagged web-<hash of its sources>; if that tag already exists in the
+#   web     application + application/client (one image). Tagged web-<hash of its sources>; if that tag already exists in the
 #           registry, nothing is built and the existing image is deployed.
-#   vision  apps/vision, the AI detector. Heavy, so it is replaced only when asked for: put [vision] in the release
+#   vision  vision, the AI detector. Heavy, so it is replaced only when asked for: put [vision] in the release
 #           notes, or run this workflow by hand with "vision" ticked. Otherwise the vision image on the server stays.
 #
 # Order: notes (generated when the description is empty) -> plan -> images -> staging -> production. The `staging` job sits behind
@@ -67,7 +67,7 @@ jobs:
       - name: Write the version into every file that records it
         env:
           TAG: ${{ github.event.release.tag_name }}
-        run: node scripts/set-version.mjs "${TAG#v}"
+        run: node organizational/scripts/set-version.mjs "${TAG#v}"
       - name: Land the bump on main and move the tag onto it
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
@@ -110,7 +110,7 @@ jobs:
         run: |
           git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
           git checkout --force "$TAG"
-          node scripts/check-version-sync.mjs
+          node organizational/scripts/check-version-sync.mjs
 
   notes:
     name: Release notes
@@ -181,8 +181,8 @@ jobs:
           exists() { docker manifest inspect "$REGISTRY/$1:$2" >/dev/null 2>&1; }
 
           # A tag is the hash of the files an image is built from: same files, same tag, same image.
-          WEB_HASH="$(git rev-parse HEAD:apps/api HEAD:apps/frontend HEAD:package.json HEAD:package-lock.json HEAD:.nvmrc | sha256sum | cut -c1-12)"
-          VISION_HASH="$(git rev-parse HEAD:apps/vision | cut -c1-12)"
+          WEB_HASH="$(git rev-parse HEAD:application HEAD:infrastructure/Dockerfile HEAD:package.json HEAD:package-lock.json HEAD:.nvmrc | sha256sum | cut -c1-12)"
+          VISION_HASH="$(git rev-parse HEAD:vision | cut -c1-12)"
           WEB_TAG="web-$WEB_HASH"
           VISION_TAG="vision-$VISION_HASH"
 
@@ -238,7 +238,7 @@ jobs:
       created: ${{ needs.plan.outputs.built }}
       tag: ${{ needs.plan.outputs.web_tag }}
       context: .
-      file: apps/api/Dockerfile
+      file: infrastructure/Dockerfile
       cache-scope: web
       build-args: |
         APP_VERSION=${{ needs.plan.outputs.tag }}
@@ -262,7 +262,7 @@ jobs:
       revision: ${{ needs.plan.outputs.sha }}
       created: ${{ needs.plan.outputs.built }}
       tag: ${{ needs.plan.outputs.vision_tag }}
-      context: apps/vision
+      context: vision
       cache-scope: vision
 
   staging:

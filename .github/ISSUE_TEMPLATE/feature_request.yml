@@ -7,9 +7,9 @@ body:
     attributes:
       label: Component
       options:
-        - "apps/api"
-        - "apps/vision"
-        - "apps/frontend"
+        - "application"
+        - "vision"
+        - "application/client"
         - "packages/shared"
         - "prototype"
         - "cross-cutting"
