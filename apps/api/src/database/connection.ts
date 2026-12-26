@@ -68,6 +68,13 @@ export class DatabaseConnectionPool implements Queryable {
         this.#pool.on('error', (error: Error) => {
             logger.error({ err: error }, 'idle database client errored');
         });
+        // The pool only listens on idle clients. One held for a lock or LISTEN would otherwise end the process when
+        // the database restarts; its owner notices on the next query and takes a new one.
+        this.#pool.on('connect', (client: pg.PoolClient) => {
+            client.on('error', (error: Error) => {
+                logger.warn({ err: error }, 'database connection lost');
+            });
+        });
     }
 
     /**
