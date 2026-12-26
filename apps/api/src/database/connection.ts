@@ -107,7 +107,10 @@ export class DatabaseConnectionPool implements Queryable {
         try {
             await client.query('BEGIN');
             const result = await work({
-                query: async <Row extends DatabaseRow>(sql: string, values: readonly unknown[] = []) => {
+                query: async <Row extends DatabaseRow>(
+                    sql: string,
+                    values: readonly unknown[] = [],
+                ) => {
                     const done = await client.query(statement(sql, values));
                     return { rows: done.rows as Row[], rowCount: done.rowCount };
                 },
