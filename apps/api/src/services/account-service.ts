@@ -9,6 +9,7 @@ import type { DatabaseRow } from '../database/connection.ts';
 import { getPool } from '../database/connection.ts';
 import { blobStore } from '../lib/blob-store.ts';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../lib/errors.ts';
+import { sessionRepository } from '../repository/session.repository.ts';
 import { fileRepository } from '../repository/file.repository.ts';
 import type { User } from '../models/user.model.ts';
 import { userRepository } from '../repository/user.repository.ts';
@@ -225,6 +226,7 @@ async function purgeUser(user: User): Promise<void> {
             if ((rowCount ?? 0) === 0) break;
         }
         await userRepository.remove(userId, tx);
+        await sessionRepository.forgetEverywhere(tx);
         return [...found];
     });
 

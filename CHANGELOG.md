@@ -10,6 +10,7 @@ first release is cut.
 
 ### Fixed
 
+- Pages ask the database far less: the sign-in check is remembered for a few seconds, and signing out or disabling an account still takes effect at once on every server.
 - Pages stay quick with hundreds of people at once: queries are planned once per database connection instead of on every request.
 - A zip sent in pieces now unpacks. Its folder was removed while it was being read, so large zips produced no files and no error.
 - An upload can always be finished: if a server stops during the last step, asking again completes it, and the page asks again by itself.
