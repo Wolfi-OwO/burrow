@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build context is the repository root (npm workspaces share one lockfile).
-FROM public.ecr.aws/docker/library/node:24-slim AS build
+FROM mirror.gcr.io/library/node:24-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json tsconfig.base.json IMPRESSUM.md PRIVACY.md TERMS_OF_USE.md ./
 COPY apps/api/package.json apps/api/
@@ -12,7 +12,7 @@ RUN npm run build --workspace apps/frontend && npm run build --workspace apps/ap
 RUN npm ci --ignore-scripts --omit=dev --workspace apps/api --include-workspace-root \
     && npm rebuild argon2 sharp
 
-FROM public.ecr.aws/docker/library/node:24-slim AS runtime
+FROM mirror.gcr.io/library/node:24-slim AS runtime
 # The base image's own npm carries unpatched dependencies and the container never runs it, so it is removed; OS packages are upgraded for the same reason.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
