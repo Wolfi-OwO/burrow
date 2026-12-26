@@ -33,10 +33,10 @@ jobs:
         include:
           - name: api
             context: .
-            file: apps/api/Dockerfile
+            file: infrastructure/Dockerfile
           - name: vision
-            context: apps/vision
-            file: apps/vision/Dockerfile
+            context: vision
+            file: vision/Dockerfile
     steps:
       - uses: actions/checkout@v7
 

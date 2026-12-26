@@ -1,6 +1,6 @@
 {
   "//": "Tooling config: used by the editor, ESLint's project service, and `typecheck`. Never emits — emitting is done by tsconfig.build.json.",
-  "extends": "../../tsconfig.base.json",
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "composite": false,
     "declaration": false,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it } from 'node:test';
 
-import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
+import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../common.ts';
 
 /** A small JPEG that carries a capture time the way a phone camera writes it (Exif sub-directory). */
 async function photoTakenAt(stamp: string, seed: number): Promise<Blob> {

@@ -5,7 +5,7 @@ import { KNOWN_ROUTES } from '../../src/lib/known-routes.ts';
 import { PAGES, SEO_ALIASES } from '../../src/seo/pages.ts';
 import { renderIndex } from '../../src/seo/render.ts';
 
-const SHELL = readFileSync(new URL('../../../frontend/index.html', import.meta.url), 'utf8');
+const SHELL = readFileSync(new URL('../../client/index.html', import.meta.url), 'utf8');
 
 describe('route heads', () => {
     it('states the product and publisher as structured data on the home page only', () => {
@@ -40,7 +40,7 @@ describe('route heads', () => {
 
     it('lists the same pages as the sitemap and only known routes', () => {
         const sitemap = readFileSync(
-            new URL('../../../frontend/public/sitemap.xml', import.meta.url),
+            new URL('../../client/public/sitemap.xml', import.meta.url),
             'utf8',
         );
         const listed = [...sitemap.matchAll(/<loc>https:\/\/[^/]+(\/[^<]*)<\/loc>/g)].map(

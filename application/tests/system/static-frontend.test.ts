@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 
-const apiDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+const apiDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** Boots src/server.ts in its own process (the frontend is mounted at import time) and resolves once it listens. */
 function boot(port: number): Promise<{ stop: () => void }> {

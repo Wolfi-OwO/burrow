@@ -10,7 +10,7 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { config } from '../../src/config/index.ts';
 import { checkTarget, downloadTo, isPublicAddress, LinkRefused } from '../../src/lib/safe-fetch.ts';
 import { importService } from '../../src/services/import-service.ts';
-import { api, closeServer, registerOwner, resetDatabase, zipOf } from '../helpers.ts';
+import { api, closeServer, registerOwner, resetDatabase, zipOf } from '../common.ts';
 
 after(closeServer);
 

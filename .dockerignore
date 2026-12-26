@@ -1,8 +1,11 @@
 **/node_modules
 **/dist
-apps/vision/models
+vision/models
 **/data
 **/data-test
 .git
 .env*
 organizational
+prototype
+e2e
+**/*.tsbuildinfo

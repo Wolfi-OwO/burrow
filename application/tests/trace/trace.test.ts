@@ -4,7 +4,7 @@ import { after, beforeEach, describe, it } from 'node:test';
 import { errorHandler } from '../../src/middlewares/error-handler.ts';
 import { ValidationError } from '../../src/lib/errors.ts';
 import { currentTraceId, newTraceId, traceIdFrom, withTrace } from '../../src/lib/trace.ts';
-import { api, closeServer, registerOwner, resetDatabase } from '../helpers.ts';
+import { api, closeServer, registerOwner, resetDatabase } from '../common.ts';
 
 after(closeServer);
 

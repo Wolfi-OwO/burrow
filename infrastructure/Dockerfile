@@ -3,13 +3,12 @@
 FROM mirror.gcr.io/library/node:24-slim AS build
 WORKDIR /repo
 COPY package.json package-lock.json tsconfig.base.json IMPRESSUM.md PRIVACY.md TERMS_OF_USE.md ./
-COPY apps/api/package.json apps/api/
-COPY apps/frontend/package.json apps/frontend/
-RUN npm ci --ignore-scripts --workspace apps/api --workspace apps/frontend --include-workspace-root
-COPY apps/api apps/api
-COPY apps/frontend apps/frontend
-RUN npm run build --workspace apps/frontend && npm run build --workspace apps/api
-RUN npm ci --ignore-scripts --omit=dev --workspace apps/api --include-workspace-root \
+COPY application/package.json application/
+COPY application/client/package.json application/client/
+RUN npm ci --ignore-scripts --workspace @burrow/api --workspace @burrow/frontend --include-workspace-root
+COPY application application
+RUN npm run build --workspace @burrow/frontend && npm run build --workspace @burrow/api
+RUN npm ci --ignore-scripts --omit=dev --workspace @burrow/api --include-workspace-root \
     && npm rebuild argon2 sharp
 
 FROM mirror.gcr.io/library/node:24-slim AS runtime
@@ -19,11 +18,11 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /repo/node_modules node_modules
-COPY --from=build /repo/apps/api/package.json package.json
-COPY --from=build /repo/apps/api/dist dist
-COPY --from=build /repo/apps/api/database database
-COPY --from=build /repo/apps/api/scripts scripts
-COPY --from=build /repo/apps/frontend/dist public
+COPY --from=build /repo/application/package.json package.json
+COPY --from=build /repo/application/dist dist
+COPY --from=build /repo/application/database database
+COPY --from=build /repo/application/scripts scripts
+COPY --from=build /repo/application/client/dist public
 ARG APP_VERSION=dev
 ARG APP_REVISION=
 ARG APP_BUILD_DATE=

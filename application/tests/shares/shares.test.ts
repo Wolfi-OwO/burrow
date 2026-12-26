@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it } from 'node:test';
 
-import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
+import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../common.ts';
 
 /** The owner, one stranger account, a category with one file inside, and a file left unfiled. */
 async function setup(): Promise<{
@@ -45,7 +45,7 @@ describe('shares', () => {
             [inside],
         );
         const bytes = await fetch(
-            `${(await import('../helpers.ts')).base}/api/s/${token}/files/${inside}/content`,
+            `${(await import('../common.ts')).base}/api/s/${token}/files/${inside}/content`,
         );
         assert.equal(bytes.status, 200);
         assert.equal(

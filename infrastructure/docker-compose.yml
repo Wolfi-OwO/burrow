@@ -1,3 +1,4 @@
+name: burrow
 # The full stack for local development: Postgres, apps/api (with the built frontend), apps/vision.
 #
 #   cp .env.example .env && docker compose up --build
@@ -29,7 +30,7 @@ services:
 
   vision:
     build:
-      context: apps/vision
+      context: ../vision
     # ADR-0004: both models together peak at ~1.07 GiB RSS, measured.
     mem_limit: 2304m
     read_only: true
@@ -48,8 +49,8 @@ services:
 
   api:
     build:
-      context: .
-      dockerfile: apps/api/Dockerfile
+      context: ..
+      dockerfile: infrastructure/Dockerfile
     ports:
       - '8080:8080'
     environment:

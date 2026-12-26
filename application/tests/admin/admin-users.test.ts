@@ -3,7 +3,7 @@ import { after, beforeEach, describe, it } from 'node:test';
 
 import { config } from '../../src/config/index.ts';
 import { getPool } from '../../src/database/connection.ts';
-import { api, closeServer, registerOwner, resetDatabase } from '../helpers.ts';
+import { api, closeServer, registerOwner, resetDatabase } from '../common.ts';
 
 after(closeServer);
 beforeEach(resetDatabase);

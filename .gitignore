@@ -14,8 +14,8 @@ build/
 # Env / secrets
 **/.env*
 !.env.example
-!apps/api/.env.example
-!apps/vision/.env.example
+!application/.env.example
+!vision/.env.example
 
 # User file storage — never belongs in git, this is a personal file drive
 blobs/
@@ -46,11 +46,11 @@ htmlcov/
 .pytest_cache/
 test-results/
 
-# apps/api local blob cache and test staging
-apps/api/data/
-apps/api/data-test/
-apps/api/data-local/
-apps/api/public/
+# application local blob cache and test staging
+application/data/
+application/data-test/
+application/data-local/
+application/public/
 coverage.xml
-apps/api/data-e2e/
+application/data-e2e/
 .caos/

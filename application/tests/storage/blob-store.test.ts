@@ -8,7 +8,7 @@ import { config } from '../../src/config/index.ts';
 import { getPool } from '../../src/database/connection.ts';
 import { blobStore, isCache, localBlobPath } from '../../src/lib/blob-store.ts';
 import { blobCacheRepository } from '../../src/repository/blob-cache.repository.ts';
-import { closeServer, resetDatabase } from '../helpers.ts';
+import { closeServer, resetDatabase } from '../common.ts';
 import { FakeS3 } from './fake-s3.ts';
 
 after(closeServer);

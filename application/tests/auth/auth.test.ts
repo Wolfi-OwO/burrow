@@ -8,7 +8,7 @@ import {
     refreshCookieOf,
     registerOwner,
     resetDatabase,
-} from '../helpers.ts';
+} from '../common.ts';
 
 after(closeServer);
 

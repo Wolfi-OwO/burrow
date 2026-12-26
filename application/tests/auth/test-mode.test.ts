@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, beforeEach, describe, it } from 'node:test';
 
 import { config, validateConfig } from '../../src/config/index.ts';
-import { api, closeServer, CSRF, resetDatabase } from '../helpers.ts';
+import { api, closeServer, CSRF, resetDatabase } from '../common.ts';
 
 after(closeServer);
 

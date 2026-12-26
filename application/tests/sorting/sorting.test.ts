@@ -8,7 +8,7 @@ import { config } from '../../src/config/index.ts';
 import { getPool } from '../../src/database/connection.ts';
 import { schedulerRepository } from '../../src/repository/scheduler.repository.ts';
 import { schedulerService } from '../../src/services/scheduler-service.ts';
-import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
+import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../common.ts';
 
 /** A stand-in for apps/vision, so these tests exercise the API's own logic without a model. */
 let vision: Server;

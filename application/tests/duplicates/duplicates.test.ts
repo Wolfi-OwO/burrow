@@ -4,7 +4,7 @@ import { after, beforeEach, describe, it } from 'node:test';
 import { getPool } from '../../src/database/connection.ts';
 import { duplicateRepository } from '../../src/repository/duplicate.repository.ts';
 import { duplicateService } from '../../src/services/duplicate-service.ts';
-import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
+import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../common.ts';
 
 const vector = (head: number, tail = 0): string =>
     `[${Array.from({ length: 512 }, (_, i) => (i === 0 ? head : i === 1 ? tail : 0)).join(',')}]`;

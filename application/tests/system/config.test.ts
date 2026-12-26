@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
-import { config, validateConfig } from '../src/config/index.ts';
+import { config, validateConfig } from '../../src/config/index.ts';
 
 describe('storage configuration', () => {
     const original = { ...config.storage.s3 };

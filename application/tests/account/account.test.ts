@@ -4,7 +4,7 @@ import { after, beforeEach, describe, it } from 'node:test';
 
 import { getPool } from '../../src/database/connection.ts';
 import { localBlobPath } from '../../src/lib/blob-store.ts';
-import { api, base, closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
+import { api, base, closeServer, png, registerOwner, resetDatabase, upload } from '../common.ts';
 
 after(closeServer);
 

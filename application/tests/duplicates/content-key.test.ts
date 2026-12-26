@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 
 import { contentKey, normalizeText } from '../../src/lib/content-key.ts';
-import { closeServer, zipOf } from '../helpers.ts';
+import { closeServer, zipOf } from '../common.ts';
 
 const dir = await mkdtemp(join(tmpdir(), 'burrow-key-'));
 after(async () => {

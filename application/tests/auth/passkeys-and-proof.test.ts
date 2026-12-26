@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it } from 'node:test';
 
-import { api, closeServer, registerOwner, resetDatabase } from '../helpers.ts';
+import { api, closeServer, registerOwner, resetDatabase } from '../common.ts';
 
 after(closeServer);
 

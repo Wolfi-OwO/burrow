@@ -6,7 +6,7 @@ import { after, afterEach, beforeEach, describe, it } from 'node:test';
 import { config } from '../../src/config/index.ts';
 import { getPool } from '../../src/database/connection.ts';
 import { fileService } from '../../src/services/file-service.ts';
-import { api, closeServer, png, registerOwner, resetDatabase, upload, zipOf } from '../helpers.ts';
+import { api, closeServer, png, registerOwner, resetDatabase, upload, zipOf } from '../common.ts';
 
 after(closeServer);
 

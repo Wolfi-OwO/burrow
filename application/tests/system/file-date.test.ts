@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { dateFromName, pickDate } from '../src/lib/file-date.ts';
+import { dateFromName, pickDate } from '../../src/lib/file-date.ts';
 
 const iso = (name: string): string | null => dateFromName(name)?.toISOString() ?? null;
 

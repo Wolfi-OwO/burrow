@@ -10,7 +10,7 @@ import {
     trySlot,
     whileLeader,
 } from '../../src/lib/cluster.ts';
-import { closeServer } from '../helpers.ts';
+import { closeServer } from '../common.ts';
 
 after(closeServer);
 

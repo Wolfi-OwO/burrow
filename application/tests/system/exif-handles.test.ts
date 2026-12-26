@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import sharp from 'sharp';
 
-import { readExif } from '../src/lib/exif.ts';
+import { readExif } from '../../src/lib/exif.ts';
 
 // Reads /proc, so it can only tell on Linux.
 test('reading a picture leaves no file open', { skip: process.platform !== 'linux' }, async () => {

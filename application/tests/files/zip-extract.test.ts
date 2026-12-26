@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 
 import { extractZip } from '../../src/lib/zip-extract.ts';
-import { closeServer, zipOf } from '../helpers.ts';
+import { closeServer, zipOf } from '../common.ts';
 
 const limits = { maxEntries: 100, maxEntryBytes: 1_000_000, maxTotalBytes: 10_000_000 };
 

@@ -8,7 +8,7 @@ import type {
     CategoryNode,
     FileItem,
     SortingStatus,
-} from '../apps/frontend/src/lib/types.ts';
+} from '../application/client/src/lib/types.ts';
 
 const owner: Account = {
     id: 'u1',

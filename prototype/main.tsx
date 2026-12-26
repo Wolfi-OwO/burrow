@@ -3,12 +3,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router';
 
-import { App } from '../apps/frontend/src/App.tsx';
-import { ToastProvider } from '../apps/frontend/src/components/ui.tsx';
-import { EventsProvider } from '../apps/frontend/src/lib/events.tsx';
-import { UploadsProvider } from '../apps/frontend/src/lib/uploads.tsx';
-import { AuthProvider } from '../apps/frontend/src/lib/auth.tsx';
-import '../apps/frontend/src/styles.css';
+import { App } from '../application/client/src/App.tsx';
+import { ToastProvider } from '../application/client/src/components/ui.tsx';
+import { EventsProvider } from '../application/client/src/lib/events.tsx';
+import { UploadsProvider } from '../application/client/src/lib/uploads.tsx';
+import { AuthProvider } from '../application/client/src/lib/auth.tsx';
+import '../application/client/src/styles.css';
 import { installMockApi } from './mock-api.ts';
 
 installMockApi();

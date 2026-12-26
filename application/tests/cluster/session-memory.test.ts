@@ -8,7 +8,7 @@ import {
     SESSION_CHANNEL,
     sessionRepository,
 } from '../../src/repository/session.repository.ts';
-import { closeServer } from '../helpers.ts';
+import { closeServer } from '../common.ts';
 
 after(closeServer);
 

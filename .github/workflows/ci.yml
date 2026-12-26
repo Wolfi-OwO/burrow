@@ -46,8 +46,8 @@ jobs:
             WEB=true; VISION=true
           else
             FILES="$(git diff --name-only "$BASE" HEAD)"
-            printf '%s\n' "$FILES" | grep -Eq '^(apps/api/|apps/frontend/|e2e/|package(-lock)?\.json$|\.nvmrc$|eslint\.config\.mjs$|docker-compose\.yml$|\.github/workflows/ci\.yml$)' && WEB=true || WEB=false
-            printf '%s\n' "$FILES" | grep -Eq '^(apps/vision/|\.github/workflows/ci\.yml$)' && VISION=true || VISION=false
+            printf '%s\n' "$FILES" | grep -Eq '^(application/|packages/|infrastructure/|e2e/|package(-lock)?\.json$|\.nvmrc$|eslint\.config\.mjs$|\.github/workflows/ci\.yml$)' && WEB=true || WEB=false
+            printf '%s\n' "$FILES" | grep -Eq '^(vision/|\.github/workflows/ci\.yml$)' && VISION=true || VISION=false
           fi
           if [ "$WEB" = true ] || [ "$VISION" = true ]; then RUNTIME=true; else RUNTIME=false; fi
           printf 'web=%s\nvision=%s\nruntime=%s\n' "$WEB" "$VISION" "$RUNTIME" | tee -a "$GITHUB_OUTPUT"
@@ -123,20 +123,20 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: node scripts/check-version-sync.mjs
+      - run: node organizational/scripts/check-version-sync.mjs
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run build -w apps/frontend
-      - run: npm run database:migrate -w apps/api
-      - run: npm run test:coverage -w apps/api
-      - run: npm test -w apps/frontend
+      - run: npm run build -w @burrow/frontend
+      - run: npm run database:migrate -w @burrow/api
+      - run: npm run test:coverage -w @burrow/api
+      - run: npm test -w @burrow/frontend
       # Codecov hosts the number and draws the README badge. fail_ci_if_error is false so a Codecov hiccup cannot fail
       # the required check; the upload needs the CODECOV_TOKEN repository secret.
       - name: Upload API coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: apps/api/coverage/lcov.info
+          files: application/coverage/lcov.info
           flags: api
           fail_ci_if_error: false
 
@@ -151,25 +151,25 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
-          cache-dependency-path: apps/vision/requirements*.txt
+          cache-dependency-path: vision/requirements*.txt
 
       # The export downloads and converts ~600 MB of weights; cache the result by the inputs that define it.
       - name: Cache exported models
         id: models
         uses: actions/cache@v6
         with:
-          path: apps/vision/models
-          key: vision-models-${{ hashFiles('apps/vision/scripts/export_models.py', 'apps/vision/requirements-export.txt') }}
+          path: vision/models
+          key: vision-models-${{ hashFiles('vision/scripts/export_models.py', 'vision/requirements-export.txt') }}
 
       - name: Export the models
         if: steps.models.outputs.cache-hit != 'true'
-        working-directory: apps/vision
+        working-directory: vision
         run: |
           pip install -r requirements-export.txt
           python scripts/export_models.py
 
       - name: Test
-        working-directory: apps/vision
+        working-directory: vision
         run: |
           pip install -r requirements-dev.txt
           python -m pytest -q --cov=app --cov-report=xml
@@ -177,7 +177,7 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: apps/vision/coverage.xml
+          files: vision/coverage.xml
           flags: vision
           fail_ci_if_error: false
 

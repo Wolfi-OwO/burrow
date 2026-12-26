@@ -6,7 +6,7 @@ import { signOAuthState, verifyOAuthState } from '../../src/lib/oauth-state.ts';
 import type { OAuthProfile } from '../../src/lib/oauth-providers.ts';
 import { buildAuthorizeUrl } from '../../src/lib/oauth-providers.ts';
 import { oauthService } from '../../src/services/oauth-service.ts';
-import { api, upload, closeServer, png, registerOwner, resetDatabase } from '../helpers.ts';
+import { api, upload, closeServer, png, registerOwner, resetDatabase } from '../common.ts';
 
 const profile = (over: Partial<OAuthProfile> = {}): OAuthProfile => ({
     providerUserId: 'gh-1',
@@ -165,7 +165,7 @@ describe('profile (FR-018, FR-019)', () => {
             [id],
         );
         assert.equal(row.rows[0]?.mime, 'image/webp');
-        const { base } = await import('../helpers.ts');
+        const { base } = await import('../common.ts');
         const served = await fetch(`${base}/api/users/${id}/avatar`, {
             headers: { authorization: `Bearer ${token}` },
         });
@@ -181,7 +181,7 @@ describe('profile (FR-018, FR-019)', () => {
         });
         assert.equal(reply.status, 200);
         assert.equal(reply.json.hasAvatar, true);
-        const { base } = await import('../helpers.ts');
+        const { base } = await import('../common.ts');
         const served = await fetch(`${base}/api/users/${id}/avatar`, {
             headers: { authorization: `Bearer ${token}` },
         });

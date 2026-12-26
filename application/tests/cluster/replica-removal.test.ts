@@ -12,7 +12,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { getPool } from '../../src/database/connection.ts';
-import { closeServer, resetDatabase, zipOf } from '../helpers.ts';
+import { closeServer, resetDatabase, zipOf } from '../common.ts';
 
 const entry = fileURLToPath(new URL('../../src/server.ts', import.meta.url));
 const running: ChildProcess[] = [];

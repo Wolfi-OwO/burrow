@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { dayVotes } from '../src/lib/same-day.ts';
+import { dayVotes } from '../../src/lib/same-day.ts';
 
 describe('what the day of a picture says', () => {
     it('gives a day whose filed pictures sit in one folder a few votes for it', () => {

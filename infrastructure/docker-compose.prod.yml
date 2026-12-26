@@ -1,3 +1,4 @@
+name: burrow
 # Production stack for the VPS. Joins the `edge-net` network the shared Caddy already uses. Run with:
 #   docker compose -f docker-compose.prod.yml --env-file .env up -d
 # Image tags come from API_TAG and VISION_TAG in .env, which deploy.sh rewrites on a release; a component whose
@@ -75,7 +76,7 @@ services:
     logging: *logging
 
   # The assistant chat's language model: llama.cpp serving a 4-bit Qwen2.5 3B. The model file is downloaded once to
-  # /opt/burrow/models (see organizational/deploy/README.md), never built into an image. It joins ONLY `llm-net`,
+  # /opt/burrow/models (see infrastructure/deploy), never built into an image. It joins ONLY `llm-net`,
   # which is internal: it holds no user data and has no route to the internet or to the database. `burrow` sends it
   # the chat and the folder names and gets text back. About 2.3 GiB resident, measured; three of the four cores.
   burrow-llm:

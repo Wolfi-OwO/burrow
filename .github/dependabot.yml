@@ -25,7 +25,7 @@ updates:
     patterns: ['*']
 
   - package-ecosystem: pip
-    directory: /apps/vision
+    directory: /vision
     multi-ecosystem-group: monthly
     patterns: ['*']
     ignore:
@@ -40,7 +40,7 @@ updates:
         versions: ['>=1.46']
 
   - package-ecosystem: docker
-    directory: /apps/vision
+    directory: /vision
     multi-ecosystem-group: monthly
     patterns: ['*']
     ignore:
@@ -52,7 +52,7 @@ updates:
         update-types: [version-update:semver-minor]
 
   - package-ecosystem: docker
-    directory: /apps/api
+    directory: /infrastructure
     multi-ecosystem-group: monthly
     patterns: ['*']
     ignore:

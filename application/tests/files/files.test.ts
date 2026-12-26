@@ -10,7 +10,7 @@ import {
     resetDatabase,
     upload,
     zipOf,
-} from '../helpers.ts';
+} from '../common.ts';
 
 describe('files', () => {
     beforeEach(resetDatabase);
@@ -284,7 +284,7 @@ describe('files', () => {
         const content = await png(5);
         const { file } = (await upload(token, 'wolf.png', content)).json;
         const response = await fetch(
-            `${(await import('../helpers.ts')).base}/api/files/${file.id as string}/content`,
+            `${(await import('../common.ts')).base}/api/files/${file.id as string}/content`,
             { headers: { authorization: `Bearer ${token}` } },
         );
         assert.equal(response.status, 200);
@@ -301,7 +301,7 @@ describe('files', () => {
         const img = (await upload(token, 'a.png', await png(6))).json.file;
         const txt = (await upload(token, 'a.txt', new Blob(['hello'], { type: 'text/plain' }))).json
             .file;
-        const { base } = await import('../helpers.ts');
+        const { base } = await import('../common.ts');
         const thumb = await fetch(`${base}/api/files/${img.id as string}/thumbnail`, {
             headers: { authorization: `Bearer ${token}` },
         });

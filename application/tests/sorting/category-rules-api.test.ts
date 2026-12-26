@@ -6,8 +6,8 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 
 import { config } from '../../src/config/index.ts';
 import { getPool } from '../../src/database/connection.ts';
-import type { Reply } from '../helpers.ts';
-import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../helpers.ts';
+import type { Reply } from '../common.ts';
+import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../common.ts';
 
 interface Timeline {
     buckets: { key: string; count: number }[];
