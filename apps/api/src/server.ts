@@ -27,7 +27,9 @@ import { exportDownloadRouter, profileRouter } from './routes/profile.routes.ts'
 import { publicShareRouter, shareRouter } from './routes/share.routes.ts';
 import { versionRouter } from './routes/version.routes.ts';
 import { startUploadSweep } from './lib/chunked-upload.ts';
+import { listen } from './lib/cluster.ts';
 import { closeStreams, startEventBus } from './lib/events.ts';
+import { forgetSessions, SESSION_CHANNEL } from './repository/session.repository.ts';
 import { handBackJobs, startJobs } from './lib/jobs.ts';
 import { isDraining, startDraining } from './lib/lifecycle.ts';
 import { schedulerService } from './services/scheduler-service.ts';
@@ -194,6 +196,8 @@ if (isMainModule) {
     // Node's default gives a request five minutes in total; a piece of a big upload on a slow line needs longer.
     server.requestTimeout = 30 * 60_000;
     const stopBus = startEventBus();
+    // Another replica ended a session: what this one remembers about sessions may be wrong now.
+    const stopForgetting = listen(SESSION_CHANNEL, forgetSessions);
     const stopScheduler = schedulerService.start();
     const stopSweep = startUploadSweep();
     const stopJobs = startJobs();
@@ -212,6 +216,7 @@ if (isMainModule) {
         stopSweep();
         const leave = (code: number): void => {
             stopBus();
+            stopForgetting();
             handBackJobs()
                 .catch(() => undefined)
                 .finally(() => process.exit(code));
