@@ -1,7 +1,7 @@
 name: burrow
 # The full stack for local development: Postgres, application (with the built frontend), vision.
 #
-#   cp .env.example .env && docker compose -f infrastructure/docker-compose.yml up --build
+#   cp .env.example .env && docker compose --env-file .env -f infrastructure/docker-compose.yml up --build
 #   open http://localhost:8080
 #
 # The first `vision` build exports the ONNX models (needs a few minutes and ~2 GB of downloads, once);

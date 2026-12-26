@@ -146,7 +146,7 @@ Upload pictures, documents, spreadsheets, archives or whole folders; burrow sort
 
 ```bash
 cp .env.example .env      # set JWT_SECRET (openssl rand -base64 48)
-docker compose -f infrastructure/docker-compose.yml up --build
+docker compose --env-file .env -f infrastructure/docker-compose.yml up --build
 ```
 
 Then open <http://localhost:8080> and create an account. Registration is open to everyone and every account is equal.

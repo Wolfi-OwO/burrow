@@ -31,4 +31,4 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
-      - run: npx prettier --check apps e2e eslint.config.mjs
+      - run: npx prettier --check application e2e eslint.config.mjs

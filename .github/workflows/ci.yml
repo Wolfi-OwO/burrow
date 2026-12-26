@@ -188,6 +188,9 @@ jobs:
     # Skipped jobs are fine; a failed one, or nothing that runs in the stack changed, is not a reason to start it.
     if: ${{ !cancelled() && !failure() && needs.changes.outputs.runtime == 'true' }}
     timeout-minutes: 40
+    env:
+      COMPOSE_FILE: infrastructure/docker-compose.yml
+      COMPOSE_ENV_FILES: .env
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
