@@ -1,7 +1,7 @@
 name: burrow
-# The full stack for local development: Postgres, apps/api (with the built frontend), apps/vision.
+# The full stack for local development: Postgres, application (with the built frontend), vision.
 #
-#   cp .env.example .env && docker compose up --build
+#   cp .env.example .env && docker compose -f infrastructure/docker-compose.yml up --build
 #   open http://localhost:8080
 #
 # The first `vision` build exports the ONNX models (needs a few minutes and ~2 GB of downloads, once);
@@ -41,7 +41,13 @@ services:
     expose:
       - '8000'
     healthcheck:
-      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)",
+        ]
       interval: 10s
       timeout: 3s
       start_period: 60s

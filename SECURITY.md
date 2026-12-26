@@ -4,8 +4,8 @@
 
 burrow is a private, single-tenant deployment — there is no public
 instance and no bug-bounty program. This policy covers the source code in
-this repository (`apps/api`, `apps/vision`, `apps/frontend`,
-`packages/shared`) and its deployment tooling under `organizational/deploy`.
+this repository (`application`, `vision`, `application/client`,
+`packages/shared`) and its deployment tooling under `infrastructure/deploy`.
 
 Out of scope: the operator's own live VPS, credentials, or any data of
 actual account holders — none of that lives in this repository (see
@@ -44,7 +44,7 @@ end-to-end smoke test against the built containers.
   enforced by `.gitignore` per CONTRIBUTING.md.
 - **User files and model weights** are excluded from git by design
   (`blobs/`, `*.onnx`, `*.pt`).
-- **The vision service (`apps/vision`) holds no user data** — no database,
+- **The vision service (`vision`) holds no user data** — no database,
   no persisted files, no logs containing file content, per CONTRIBUTING.md
   and README.md's architecture rationale.
 - **NSFW-category content**: see `WEB_APP_COMPLIANCE_CHECKLIST.md` for the

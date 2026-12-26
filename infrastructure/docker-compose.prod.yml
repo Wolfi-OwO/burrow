@@ -52,7 +52,13 @@ services:
         condition: service_healthy
     healthcheck:
       # livez, not readyz: a flaky database must not restart an otherwise healthy container.
-      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8080/livez').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8080/livez').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
       interval: 15s
       timeout: 3s
       start_period: 30s
@@ -82,7 +88,23 @@ services:
   burrow-llm:
     image: ghcr.io/ggml-org/llama.cpp:server
     restart: unless-stopped
-    command: ['-m', '/models/qwen2.5-3b-instruct-q4_k_m.gguf', '-t', '5', '-tb', '6', '-c', '3072', '--parallel', '1', '--host', '0.0.0.0', '--port', '8080']
+    command:
+      [
+        '-m',
+        '/models/qwen2.5-3b-instruct-q4_k_m.gguf',
+        '-t',
+        '5',
+        '-tb',
+        '6',
+        '-c',
+        '3072',
+        '--parallel',
+        '1',
+        '--host',
+        '0.0.0.0',
+        '--port',
+        '8080',
+      ]
     volumes:
       - /opt/burrow/models:/models:ro
     networks: [llm-net]

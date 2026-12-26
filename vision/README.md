@@ -1,4 +1,4 @@
-# apps/vision
+# vision
 
 The isolated AI service: Python 3.11, FastAPI, ONNX Runtime. It receives an image and returns numbers: a 512-dim
 OpenCLIP ViT-B/32 embedding (`POST /embed`), zero-shot probabilities against labels the caller sends

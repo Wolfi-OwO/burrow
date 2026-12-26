@@ -10,13 +10,13 @@ Setup instructions live per-component, since the repo is split into three
 independent pieces (API server, vision server, frontend) plus a shared
 package:
 
-- `apps/api/README.md` — main API server (Node.js/TypeScript)
-- `apps/vision/README.md` — AI-classification server (Python/FastAPI)
-- `apps/frontend/README.md` — frontend (React/Vite/TypeScript)
+- `application/README.md` — main API server (Node.js/TypeScript)
+- `vision/README.md` — AI-classification server (Python/FastAPI)
+- `application/client/README.md` — frontend (React/Vite/TypeScript)
 - `packages/shared/README.md` — types and schemas shared by API and frontend
 
 None of these exist yet beyond a placeholder README — check
-`organizational/requirements/` for what's currently in scope.
+`organizational/use-cases/` for what's currently in scope.
 
 ## Ground rules
 
@@ -27,8 +27,7 @@ None of these exist yet beyond a placeholder README — check
   `authSvc`.
 - **The vision service holds no user data.** It receives a file, returns a
   category prediction, keeps nothing. Do not add persistence to
-  `apps/vision` without an ADR justifying the exception — see
-  `organizational/adr/`.
+  `vision` without a reason in the pull request.
 - **Tests accompany behaviour.** New logic ships with a runnable check.
 
 ## Commit messages
