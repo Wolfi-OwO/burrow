@@ -1,6 +1,6 @@
 {
   "name": "burrow",
-  "version": "1.29.3",
+  "version": "1.29.4",
   "private": true,
   "type": "module",
   "description": "Private, self-hosted, single-tenant file drive with AI-driven bulk sorting into user-defined category trees.",
