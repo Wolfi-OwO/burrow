@@ -206,6 +206,7 @@ export async function enqueue(
 
 export interface JobStatus {
     id: string;
+    kind: string;
     name: string | null;
     status: 'queued' | 'running' | 'done' | 'failed';
     step: string | null;
@@ -215,7 +216,7 @@ export interface JobStatus {
     result: Record<string, unknown>;
 }
 
-const STATUS = `id, name, status, step, attempts, last_error AS error, finished_at IS NOT NULL AS done,
+const STATUS = `id, kind, name, status, step, attempts, last_error AS error, finished_at IS NOT NULL AS done,
     COALESCE(result, '{}') AS result`;
 
 /** Where a job of this account stands, or null when there is none. */

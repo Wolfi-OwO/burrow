@@ -90,7 +90,7 @@ console.log(`pieces sent in ${String(Math.round((Date.now() - began) / 1000))} s
 
 began = Date.now();
 const done = await fetch(`${base}/api/uploads/${id}/complete`, { method: 'POST', headers: auth });
-const reply = await done.json();
+await done.arrayBuffer();
 console.log(`complete answered ${String(done.status)} after ${String(Date.now() - began)} ms`);
 
 const s3 = new S3Client({

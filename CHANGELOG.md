@@ -16,6 +16,7 @@ first release is cut.
 ### Changed
 
 - A large upload needs about a third of the memory it did (630 MB to 229 MB for 1 GB): it is sent to the bucket in smaller parts, still encrypted by the server, and the request no longer waits for it.
+- On a phone a long file name no longer pushes the rows of the upload tray past its edge.
 - A server with its own compose file has to add the `burrow-worker` service and `JOBS_WORKER=external`; without them the web server does the work itself.
 
 ### Fixed

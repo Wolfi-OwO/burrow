@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { api, ApiError, CHUNKED_FROM_BYTES, uploadChunked, uploadWithProgress } from './api.ts';
+import { useAuth } from './auth.tsx';
 import { useServerEvents } from './events.tsx';
 import { formatBytes } from './format.ts';
 import type { Rate } from './transfer-rate.ts';
@@ -12,16 +13,73 @@ import type { FileItem } from './types.ts';
 export interface UploadState {
     id: number;
     name: string;
-    state: 'sending' | 'unpacking' | 'new' | 'duplicate' | 'failed';
+    /** `processing`: the server has the bytes and takes the file through its steps. */
+    state: 'sending' | 'unpacking' | 'processing' | 'new' | 'duplicate' | 'failed';
     message?: string;
     /** 0 to 1: how much of the upload has left, then how much of a zip has been unpacked. */
     progress?: number;
     /** Set for a zip the server is unpacking; its events carry the same id. */
     job?: string;
+    /** The step a `processing` row is at; from `preview` on the file is in the drive. */
+    step?: string;
     /** The server does the work (a link import), so closing the tab does not stop it. */
     server?: boolean;
     /** Speed and what is left, for the live remaining-time estimate (bytes while sending, entries while unpacking). */
     rate?: Rate;
+}
+
+/** The server's steps in order, with what each is called while it waits and while it runs. */
+const STEPS = [
+    { id: 'store', waiting: 'waiting to be stored', running: 'storing' },
+    { id: 'preview', waiting: 'waiting for a preview', running: 'making a preview' },
+    { id: 'sort', waiting: 'waiting to be sorted', running: 'sorting' },
+    { id: 'rating', waiting: 'waiting for the last check', running: 'checking' },
+];
+
+export interface Job {
+    id: string;
+    kind: string;
+    name: string | null;
+    status: 'queued' | 'running' | 'done' | 'failed';
+    step: string | null;
+    attempts: number;
+    error: string | null;
+    done: boolean;
+    result: { failed?: boolean; duplicate?: boolean; extracted?: number; skipped?: number };
+}
+
+/** What a queued file's row shows for where its job stands. */
+function processing(
+    job: Pick<Job, 'status' | 'step' | 'attempts' | 'error' | 'result'>,
+): Partial<UploadState> {
+    const index = Math.max(
+        0,
+        STEPS.findIndex((s) => s.id === job.step),
+    );
+    const step = STEPS[index] ?? { id: '', waiting: 'in line', running: 'working' };
+    if (job.status === 'done')
+        return {
+            state: job.result.duplicate === true ? 'duplicate' : 'new',
+            progress: 1,
+            message: 'stored',
+        };
+    if (job.status === 'failed')
+        // Only a file that never got stored is lost; after that it is in the drive and merely not sorted.
+        return index === 0
+            ? { state: 'failed', message: job.error ?? 'could not be stored, send it again' }
+            : { state: 'new', progress: 1, message: 'stored, not sorted yet' };
+    const message =
+        job.status === 'running'
+            ? step.running
+            : job.attempts > 0
+              ? `${step.running} failed, trying again shortly`
+              : step.waiting;
+    return {
+        state: 'processing',
+        step: step.id,
+        progress: (index + (job.status === 'running' ? 0.5 : 0)) / STEPS.length,
+        message,
+    };
 }
 
 const unpacked = (files: unknown, left: unknown): string =>
@@ -53,6 +111,8 @@ export const useUploads = (): UploadsApi => useContext(UploadsContext);
  */
 export function UploadsProvider({ children }: { children: ReactNode }): ReactNode {
     const client = useQueryClient();
+    const { user } = useAuth();
+    const account = user?.id;
     const [uploads, setUploads] = useState<UploadState[]>([]);
     /** One file (or one zip) with a patient retry when the server says "slow down". */
     const sendOne = async (
@@ -86,48 +146,99 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
             }
         }
     };
-    // The events can be missed (the stream drops when a replica is replaced), so unfinished zips are asked about too.
-    const unpacking = uploads
-        .filter((x) => x.state === 'unpacking' && x.job)
+    /** Asks where a job stands and shows it on its row. */
+    const ask = (job: string): void => {
+        void api<Job>('GET', `/api/jobs/${job}`)
+            .then((found) => {
+                setUploads((u) =>
+                    u.map((x) => {
+                        if (x.job !== job) return x;
+                        if (x.state === 'processing') return { ...x, ...processing(found) };
+                        if (x.state !== 'unpacking' || !found.done) return x;
+                        return found.result.failed
+                            ? { ...x, state: 'failed', message: 'could not be unpacked' }
+                            : {
+                                  ...x,
+                                  state: 'new',
+                                  progress: 1,
+                                  message: unpacked(found.result.extracted, found.result.skipped),
+                              };
+                    }),
+                );
+                // A step ended: the file may have appeared, got its preview or moved to a folder.
+                if (found.done || found.status === 'queued')
+                    for (const key of ['files', 'tree', 'sorting', 'types'])
+                        void client.invalidateQueries({ queryKey: [key] });
+            })
+            .catch((error: unknown) => {
+                // No job under this id: nothing is queued for this file (a link import has none either).
+                if (!(error instanceof ApiError && error.status === 404)) return;
+                setUploads((u) =>
+                    u.map((x) =>
+                        x.job === job && x.state === 'processing'
+                            ? { ...x, state: 'new', progress: 1, message: 'stored' }
+                            : x,
+                    ),
+                );
+            });
+    };
+    // The events can be missed (the stream drops when a replica is replaced), so open jobs are asked about too.
+    const open = uploads
+        .filter((x) => (x.state === 'unpacking' || x.state === 'processing') && x.job)
         .map((x) => x.job)
         .join(',');
     useEffect(() => {
-        if (!unpacking) return;
+        if (!open) return;
         const timer = setInterval(() => {
-            for (const job of unpacking.split(','))
-                void api<{
-                    done: boolean;
-                    result: { failed?: boolean; extracted?: number; skipped?: number };
-                }>('GET', `/api/jobs/${job}`)
-                    .then(({ done, result }) => {
-                        if (!done) return;
-                        // The event that would have refreshed the lists was missed.
-                        for (const key of ['files', 'tree', 'sorting'])
-                            void client.invalidateQueries({ queryKey: [key] });
-                        setUploads((u) =>
-                            u.map((x) =>
-                                x.job !== job || x.state !== 'unpacking'
-                                    ? x
-                                    : result.failed
-                                      ? { ...x, state: 'failed', message: 'could not be unpacked' }
-                                      : {
-                                            ...x,
-                                            state: 'new',
-                                            progress: 1,
-                                            message: unpacked(result.extracted, result.skipped),
-                                        },
-                            ),
-                        );
-                    })
-                    // An import has no job under this id, and a blip is asked again in a moment.
-                    .catch(() => undefined);
+            for (const job of open.split(',')) ask(job);
         }, 5000);
         return () => clearInterval(timer);
-    }, [unpacking, client]);
+    }, [open]);
+    // After a reload the queue still works on earlier uploads; list them again.
+    useEffect(() => {
+        if (account === undefined) return;
+        void api<{ jobs: Job[] }>('GET', '/api/jobs')
+            .then(({ jobs }) => {
+                const rows = jobs
+                    .filter((j) => !j.done || j.status === 'failed')
+                    .map((j): UploadState => ({
+                        id: Math.random(),
+                        name: j.name ?? 'file',
+                        job: j.id,
+                        server: true,
+                        ...(j.kind === 'file'
+                            ? { state: 'processing', ...processing(j) }
+                            : j.done
+                              ? { state: 'failed', message: 'could not be unpacked' }
+                              : { state: 'unpacking', message: 'starting', progress: 0 }),
+                    }));
+                setUploads((u) => [...u, ...rows.filter((r) => !u.some((x) => x.job === r.job))]);
+            })
+            .catch(() => undefined);
+    }, [account]);
     // The server unpacks a zip in the background and reports as it goes.
     useServerEvents((event) => {
         const job = event.data.job;
         if (typeof job !== 'string') return;
+        if (event.type === 'job.progress') {
+            const status = String(event.data.status) as Job['status'];
+            // The end of a job carries a result and an error that only the job itself knows.
+            if (status === 'done' || status === 'failed') return ask(job);
+            const step = typeof event.data.step === 'string' ? event.data.step : null;
+            setUploads((u) =>
+                u.map((x) =>
+                    x.job === job && x.state === 'processing'
+                        ? {
+                              ...x,
+                              ...processing({ status, step, attempts: 0, error: null, result: {} }),
+                          }
+                        : x,
+                ),
+            );
+            // Asked for the rest: a retry says why, and a finished step may have changed the lists.
+            if (status === 'queued') ask(job);
+            return;
+        }
         setUploads((u) =>
             u.map((x) => {
                 if (x.job !== job) return x;
@@ -220,7 +331,7 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
                         }),
                     );
                     forgetRate(rateKey(row.id, 'up'));
-                    if (result.job) {
+                    if (result.job && /\.zip$/i.test(row.file.name)) {
                         mark(row.id, {
                             state: 'unpacking',
                             job: result.job,
@@ -231,11 +342,41 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
                         });
                         continue;
                     }
+                    // A large file is stored by the queue; the folder went along with its pieces.
+                    if (result.job) {
+                        mark(row.id, {
+                            job: result.job,
+                            ...processing({
+                                status: 'queued',
+                                step: 'store',
+                                attempts: 0,
+                                error: null,
+                                result: {},
+                            }),
+                        });
+                        ask(result.job);
+                        continue;
+                    }
                     // Filed into the category being viewed, so "upload here" does what it says.
                     if (folder !== undefined && result.file)
                         await api('PATCH', `/api/files/${result.file.id}`, {
                             categoryId: folder,
                         });
+                    if (!result.duplicate && result.file) {
+                        // Stored already; the preview and sorting follow under the file's id.
+                        mark(row.id, {
+                            job: result.file.id,
+                            ...processing({
+                                status: 'queued',
+                                step: 'preview',
+                                attempts: 0,
+                                error: null,
+                                result: {},
+                            }),
+                        });
+                        ask(result.file.id);
+                        continue;
+                    }
                     mark(row.id, { state: result.duplicate ? 'duplicate' : 'new', progress: 1 });
                 } catch (error) {
                     forgetRate(rateKey(row.id, 'up'));
@@ -253,6 +394,7 @@ export function UploadsProvider({ children }: { children: ReactNode }): ReactNod
         void client.invalidateQueries({ queryKey: ['files'] });
         void client.invalidateQueries({ queryKey: ['tree'] });
         void client.invalidateQueries({ queryKey: ['sorting'] });
+        void client.invalidateQueries({ queryKey: ['types'] });
     };
 
     const importLink = async (url: string, folder?: string): Promise<void> => {

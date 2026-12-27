@@ -23,7 +23,7 @@ const shutdown = (signal: string): void => {
     startDraining();
     stopJobs();
     clearInterval(alive);
-    handBackJobs()
+    void handBackJobs()
         .catch(() => undefined)
         .then(() => getPool().shutdown())
         .finally(() => process.exit(0));

@@ -22,6 +22,8 @@
 }
 .upload-tray .uploads {
     margin-top: 0;
+    /* Without this one long file name widens every row past the tray on a phone. */
+    grid-template-columns: minmax(0, 1fr);
 }
 .upload-tray .upload-row {
     background: var(--surface-2);

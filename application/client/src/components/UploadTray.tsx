@@ -9,6 +9,7 @@ import { useUploads } from '../lib/uploads.tsx';
 import { Spinner } from './ui.tsx';
 
 const isRunning = (u: UploadState): boolean => u.state === 'sending' || u.state === 'unpacking';
+const isOpen = (u: UploadState): boolean => isRunning(u) || u.state === 'processing';
 
 /** Re-renders every second while something runs, so the remaining time counts down live between progress reports. */
 function useNow(active: boolean): number {
@@ -36,6 +37,7 @@ function pace(u: UploadState, now: number): string {
 export function UploadTray(): ReactNode {
     const { uploads, clearFinished } = useUploads();
     const active = uploads.filter(isRunning);
+    const queued = uploads.filter((u) => u.state === 'processing').length;
     const now = useNow(active.length > 0);
     if (uploads.length === 0) return null;
     const total = remainingTogether(
@@ -48,7 +50,9 @@ export function UploadTray(): ReactNode {
                 <strong>
                     {active.length > 0
                         ? `${active.every((u) => u.server === true) ? 'Importing' : 'Uploading'} ${String(active.length)} file${active.length === 1 ? '' : 's'}${total.kind === 'eta' ? ` · ${formatRemaining(total.seconds)} left` : ''}`
-                        : 'Uploads finished'}
+                        : queued > 0
+                          ? `Processing ${String(queued)} file${queued === 1 ? '' : 's'}`
+                          : 'Uploads finished'}
                 </strong>
                 {active.length === 0 ? (
                     <button
@@ -64,7 +68,7 @@ export function UploadTray(): ReactNode {
             <div className="uploads" aria-live="off">
                 {uploads.slice(0, 8).map((u) => (
                     <div className="upload-row" key={u.id}>
-                        {isRunning(u) ? (
+                        {isOpen(u) ? (
                             <Spinner />
                         ) : u.state === 'failed' ? (
                             <X size={18} color="var(--danger)" />
@@ -92,11 +96,11 @@ export function UploadTray(): ReactNode {
                                       ? (u.message ?? 'failed')
                                       : (u.message ?? 'stored')}
                         </span>
-                        {isRunning(u) ? (
+                        {isOpen(u) ? (
                             <div
                                 className="bar"
                                 role="progressbar"
-                                aria-label={`${u.name} ${u.state === 'sending' ? 'upload' : 'unpacking'}`}
+                                aria-label={`${u.name} ${u.state === 'sending' ? 'upload' : u.state}`}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
                                 aria-valuenow={Math.round((u.progress ?? 0) * 100)}

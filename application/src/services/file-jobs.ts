@@ -91,7 +91,7 @@ async function run(job: Job): Promise<Record<string, unknown>> {
             return { next: 'rating' };
         default:
             await duplicateService.ratingFix(job.userId);
-            return { fileId, duplicate: (job.payload.duplicate as boolean | undefined) ?? false };
+            return { fileId, duplicate: job.payload.duplicate === true };
     }
 }
 
@@ -139,6 +139,7 @@ export async function processStored(
         userId,
         'file',
         { fileId: file.id },
-        { step: 'preview', ...(fromMany ? { priority: 2 } : { name: file.name }) },
+        // Under the file's id, so the page that sent it can follow it.
+        { id: file.id, step: 'preview', ...(fromMany ? { priority: 2 } : { name: file.name }) },
     );
 }

@@ -94,6 +94,11 @@ describe('the upload queue', () => {
             status: string;
             name: string;
         }[];
+        // Under the file's own id, which is how the page that sent it follows it.
+        assert.equal(
+            (await job(owner.token, (sent.json.file as { id: string }).id)).status,
+            'done',
+        );
         assert.deepEqual(
             listed.map((j) => [j.name, j.status]),
             [['small.png', 'done']],
