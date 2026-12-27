@@ -42,6 +42,7 @@ first release is cut.
 
 ### Fixed
 
+- Burrow now gives way to the other applications on its server when the processor is busy.
 - A web copy that is removed now finishes running uploads and downloads instead of cutting them off after 10 seconds (up to 2 hours on scale-down, 4 minutes on a deploy).
 - A picture's small preview is made before the original is stored, so it is there as soon as the file shows up.
 - Saving a file no longer waits behind other files being previewed and sorted, several files are worked on at once, and very big pictures wait in a line of their own.
