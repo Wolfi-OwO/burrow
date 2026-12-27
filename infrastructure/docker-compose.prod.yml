@@ -29,7 +29,11 @@ services:
     image: ${REGISTRY:?REGISTRY must be set}/burrow-api:${API_TAG:?API_TAG must be set}
     restart: unless-stopped
     env_file: .env
+    # A copy that is removed (scale-down, deploy) finishes the uploads and downloads it is serving before it leaves.
+    # Docker's default of ten seconds cut them off.
+    stop_grace_period: 4m
     environment: &app-environment
+      SHUTDOWN_TIMEOUT_MS: '230000'
       NODE_ENV: production
       PORT: '8080'
       DATABASE_URL: postgresql://burrow:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@burrow-db:5432/burrow
