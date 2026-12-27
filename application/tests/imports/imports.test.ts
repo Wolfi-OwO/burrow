@@ -10,7 +10,7 @@ import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { config } from '../../src/config/index.ts';
 import { checkTarget, downloadTo, isPublicAddress, LinkRefused } from '../../src/lib/safe-fetch.ts';
 import { importService } from '../../src/services/import-service.ts';
-import { api, closeServer, registerOwner, resetDatabase, zipOf } from '../common.ts';
+import { api, closeServer, registerOwner, resetDatabase, zipOf, idle } from '../common.ts';
 
 after(closeServer);
 
@@ -241,11 +241,8 @@ describe('importing a link into the drive', () => {
             ]).arrayBuffer(),
         );
         handler = (_req, res) => void res.end(zip);
-        const { done } = await importService.start(owner.id, {
-            url: `${base}/bundle.zip`,
-            categoryId: null,
-        });
-        await done;
+        await importService.start(owner.id, { url: `${base}/bundle.zip`, categoryId: null });
+        await idle();
         const names = (
             (await api('GET', '/api/files', { token: owner.token })).json.files as {
                 name: string;
@@ -305,7 +302,7 @@ describe('importing a link into the drive', () => {
         const owner = await registerOwner();
         config.importUrl.maxPerUser = 1;
         handler = () => undefined; // never answers: the first import stays busy
-        const first = await importService.start(owner.id, {
+        await importService.start(owner.id, {
             url: `${base}/slow`,
             categoryId: null,
         });
@@ -315,7 +312,7 @@ describe('importing a link into the drive', () => {
         });
         assert.equal(second.status, 429);
         web.closeAllConnections();
-        await first.done; // the dropped connection ends it, and frees the slot
+        await idle(); // the dropped connection ends it, and frees the place
         handler = (_req, res) => void res.end('ok');
         assert.equal(
             (

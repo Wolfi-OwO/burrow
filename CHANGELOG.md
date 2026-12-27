@@ -8,6 +8,16 @@ first release is cut.
 
 ## [Unreleased]
 
+### Added
+
+- Uploads go through a queue that survives restarts: each file is stored, previewed, tagged and sorted one step at a time, a failed step is tried again after a growing pause, and the upload tray shows where every file stands.
+- A separate worker process (`burrow-worker`) can do that work outside the web server.
+
+### Changed
+
+- A large upload needs about a third of the memory it did (630 MB to 229 MB for 1 GB): it is sent to the bucket in smaller parts, still encrypted by the server, and the request no longer waits for it.
+- A server with its own compose file has to add the `burrow-worker` service and `JOBS_WORKER=external`; without them the web server does the work itself.
+
 ### Fixed
 
 - Burrow stays up when the database restarts instead of crashing and starting again.

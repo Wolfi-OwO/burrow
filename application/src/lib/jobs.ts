@@ -1,139 +1,251 @@
 import { randomUUID } from 'node:crypto';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 import { getPool } from '../database/connection.ts';
 import { tryLock } from './cluster.ts';
+import { AppError } from './errors.ts';
+import { publish } from './events.ts';
 import { isDraining } from './lifecycle.ts';
 import { logger } from './logger.ts';
 
 /**
- * Background work that survives the replica doing it. A job is a row; whoever holds its database lock runs it. A
- * replica that dies loses the lock with its connection, and the next one to look picks the job up and runs it again,
- * so every handler has to be safe to run twice.
+ * A queue in PostgreSQL. A job is a row; a worker takes the oldest due one of a lane, holds its database lock while it
+ * runs one step, and then writes down where it stands. A worker that dies loses the lock with its connection and the
+ * job is due again, so every step has to be safe to run twice. A step that fails is tried again later, each time after
+ * a longer pause.
  */
 export interface Job {
     id: string;
     userId: string;
+    step: string | null;
     payload: Record<string, unknown>;
 }
 
+/** What a step leaves behind: the name of the next step, or the finished job's result. */
+export type Outcome = { next: string } | Record<string, unknown> | void;
+
+/** `files` is what a person waits for after an upload; `bulk` is zips and link imports, which can take an hour. */
+export type Lane = 'files' | 'bulk';
+
 interface Handler {
-    /** What it returns is kept as the job's result. */
-    run(job: Job): Promise<Record<string, unknown> | void>;
-    /** Tells the person it did not work. Also called when the job has taken a replica down too often. */
-    failed(job: Job): void;
-    /** Removes what a successful run needed, once the job is marked finished and will not run again. */
+    lane: Lane;
+    run(job: Job): Promise<Outcome>;
+    /** Tells the person it did not work, after the last try. */
+    failed(job: Job, message: string | null): void;
+    /** Removes what a successful job needed, once it is marked done and will not run again. */
     cleanup?(job: Job): Promise<void>;
 }
 
-/** A job that was cut off this often is probably what keeps cutting it off. */
-const MAX_ATTEMPTS = 3;
-/** Each running job holds a database connection for its lock, so they must not use up the pool. */
-const MAX_AT_ONCE = 3;
-const POLL_MS = Number(process.env.JOB_POLL_MS) || 15_000;
+/** Thrown when trying again could not help. */
+export class PermanentError extends Error {}
+
+const MAX_ATTEMPTS = 5;
+const POLL_MS = Number(process.env.JOB_POLL_MS) || 2_000;
+const BACKOFF_MS = Number(process.env.JOB_BACKOFF_MS) || 5_000;
+const LANES: Lane[] = ['files', 'bulk'];
 
 const handlers = new Map<string, Handler>();
-/** Jobs this process is looking after, waiting or running; `running` are the ones it holds the lock of. */
-const claimed = new Set<string>();
+const busy = new Set<Lane>();
+const wanted = new Set<Lane>();
 const running = new Set<string>();
-let busy = 0;
 
 export const registerJob = (kind: string, handler: Handler): void => {
     handlers.set(kind, handler);
 };
 
-async function runJob(id: string): Promise<void> {
-    if (claimed.has(id)) return;
-    claimed.add(id);
-    while (busy >= MAX_AT_ONCE && !isDraining()) await sleep(200);
-    if (isDraining()) {
-        claimed.delete(id);
-        return;
-    }
-    busy++;
-    let release: (() => Promise<void>) | null = null;
+/** Whether this process works on jobs itself; `external` leaves them to the worker process. */
+const isWorker = (): boolean => process.env.JOBS_WORKER !== 'external';
+
+/** Only the person's own words about their own problem are passed on; anything else stays in the log. */
+const messageFor = (error: unknown): string | null =>
+    error instanceof PermanentError ||
+    (error instanceof AppError && (error.statusCode < 500 || error.statusCode === 507))
+        ? error.message
+        : null;
+
+const tell = (job: Job, name: string | null, status: string, step: string | null): void =>
+    publish(job.userId, { type: 'job.progress', data: { job: job.id, name, status, step } });
+
+async function runStep(id: string): Promise<boolean> {
+    const release = await tryLock(`job:${id}`);
+    if (!release) return false;
     try {
-        release = await tryLock(`job:${id}`);
-        if (!release) return;
         const { rows } = await getPool().query(
-            `UPDATE background_jobs SET attempts = attempts + 1 WHERE id = $1 AND finished_at IS NULL
-             RETURNING user_id, kind, payload, attempts`,
+            `UPDATE background_jobs SET status = 'running', attempts = attempts + 1
+             WHERE id = $1 AND finished_at IS NULL AND run_after <= now()
+             RETURNING user_id, kind, payload, attempts, step, name`,
             [id],
         );
         const row = rows[0] as
-            | { user_id: string; kind: string; payload: Job['payload']; attempts: number }
+            | {
+                  user_id: string;
+                  kind: string;
+                  payload: Job['payload'];
+                  attempts: number;
+                  step: string | null;
+                  name: string | null;
+              }
             | undefined;
         const handler = row && handlers.get(row.kind);
-        if (!row || !handler) return;
+        if (!row || !handler) return false;
         running.add(id);
-        const job: Job = { id, userId: row.user_id, payload: row.payload };
-        const about = { job: id, kind: row.kind, attempt: row.attempts };
-        let result: Record<string, unknown> = { failed: true };
+        const job: Job = { id, userId: row.user_id, step: row.step, payload: row.payload };
+        const about = { job: id, kind: row.kind, step: row.step, attempt: row.attempts };
         try {
-            if (row.attempts > MAX_ATTEMPTS) {
-                logger.error(about, 'background job given up: it kept being cut off');
-                handler.failed(job);
-            } else {
-                logger.info(about, 'background job started');
-                result = (await handler.run(job)) ?? {};
-                logger.info({ ...about, result }, 'background job finished');
+            if (row.attempts > MAX_ATTEMPTS)
+                throw new PermanentError('It kept being cut off and was given up.');
+            logger.info(about, 'job step started');
+            tell(job, row.name, 'running', row.step);
+            const outcome = (await handler.run(job)) ?? {};
+            if ('next' in outcome && typeof outcome.next === 'string') {
+                // Back into the line, behind files that still wait to be stored.
+                await getPool().query(
+                    `UPDATE background_jobs SET status = 'queued', step = $2, attempts = 0, priority = 1,
+                            last_error = NULL WHERE id = $1`,
+                    [id, outcome.next],
+                );
+                tell(job, row.name, 'queued', outcome.next);
+                return true;
             }
+            await getPool().query(
+                `UPDATE background_jobs SET status = 'done', finished_at = now(), payload = '{}', result = $2,
+                        last_error = NULL WHERE id = $1`,
+                [id, JSON.stringify(outcome)],
+            );
+            logger.info({ ...about, result: outcome }, 'job finished');
+            tell(job, row.name, 'done', row.step);
+            await handler.cleanup?.(job);
         } catch (error) {
-            // On the way out an error says nothing about the job: leave it for the next replica.
-            if (isDraining()) return;
-            logger.error({ ...about, err: error }, 'background job failed');
-            handler.failed(job);
+            // On the way out an error says nothing about the job: leave it for the next worker.
+            if (isDraining()) return false;
+            const message = messageFor(error);
+            const over = message !== null || row.attempts >= MAX_ATTEMPTS;
+            logger[over ? 'error' : 'warn']({ ...about, err: error }, 'job step failed');
+            const pause = Math.min(BACKOFF_MS * 4 ** (row.attempts - 1), 600_000);
+            await getPool().query(
+                over
+                    ? `UPDATE background_jobs SET status = 'failed', finished_at = now(), payload = '{}',
+                              result = '{"failed": true}', last_error = $2 WHERE id = $1`
+                    : `UPDATE background_jobs SET status = 'queued', last_error = $2,
+                              run_after = now() + make_interval(secs => $3) WHERE id = $1`,
+                over ? [id, message] : [id, message, pause / 1000],
+            );
+            tell(job, row.name, over ? 'failed' : 'queued', row.step);
+            if (over) handler.failed(job, message);
+            else setTimeout(() => wake(handler.lane), pause + 50).unref();
         }
-        await getPool().query(
-            `UPDATE background_jobs SET finished_at = now(), payload = '{}', result = $2 WHERE id = $1`,
-            [id, JSON.stringify(result)],
-        );
-        if (!result.failed) await handler.cleanup?.(job);
-    } catch (error) {
-        logger.warn({ err: error }, 'could not run a background job');
+        return true;
     } finally {
-        busy--;
         running.delete(id);
-        claimed.delete(id);
-        await release?.();
+        await release();
     }
 }
 
-/** Writes the job down, then starts it here. Answer the request only after this has returned. */
+/** Works through a lane, one step at a time, until nothing is due. */
+async function work(lane: Lane): Promise<void> {
+    if (busy.has(lane)) {
+        wanted.add(lane);
+        return;
+    }
+    busy.add(lane);
+    try {
+        do {
+            wanted.delete(lane);
+            let worked = true;
+            while (worked && !isDraining()) {
+                const { rows } = await getPool().query(
+                    `SELECT id FROM background_jobs
+                     WHERE finished_at IS NULL AND lane = $1 AND run_after <= now()
+                     ORDER BY priority, created_at LIMIT 10`,
+                    [lane],
+                );
+                worked = false;
+                // The first one nobody else holds.
+                for (const { id } of rows as { id: string }[]) {
+                    worked = await runStep(id);
+                    if (worked) break;
+                }
+            }
+        } while (wanted.has(lane) && !isDraining());
+    } finally {
+        busy.delete(lane);
+    }
+}
+
+function wake(lane: Lane): void {
+    if (!isWorker() || isDraining()) return;
+    work(lane).catch((error: unknown) => logger.warn({ err: error }, 'could not work on jobs'));
+}
+
+/** Writes the job down. Answer the request only after this has returned. */
 export async function enqueue(
     userId: string,
     kind: string,
     payload: Job['payload'],
-    id: string = randomUUID(),
-): Promise<{ id: string; done: Promise<void> }> {
+    options: { id?: string; step?: string; name?: string; priority?: number } = {},
+): Promise<string> {
+    const handler = handlers.get(kind);
+    if (!handler) throw new Error(`No handler for ${kind} jobs.`);
+    const id = options.id ?? randomUUID();
     await getPool().query(
-        `INSERT INTO background_jobs (id, user_id, kind, payload) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (id) DO NOTHING`,
-        [id, userId, kind, JSON.stringify(payload)],
+        `INSERT INTO background_jobs (id, user_id, kind, payload, lane, step, name, priority)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (id) DO NOTHING`,
+        [
+            id,
+            userId,
+            kind,
+            JSON.stringify(payload),
+            handler.lane,
+            options.step ?? null,
+            options.name ?? null,
+            options.priority ?? 1,
+        ],
     );
-    return { id, done: runJob(id) };
+    wake(handler.lane);
+    return id;
 }
 
-export async function findJob(userId: string, id: string): Promise<boolean> {
-    const { rowCount } = await getPool().query(
-        'SELECT 1 FROM background_jobs WHERE id = $1 AND user_id = $2',
-        [id, userId],
-    );
-    return (rowCount ?? 0) > 0;
+export interface JobStatus {
+    id: string;
+    name: string | null;
+    status: 'queued' | 'running' | 'done' | 'failed';
+    step: string | null;
+    attempts: number;
+    error: string | null;
+    done: boolean;
+    result: Record<string, unknown>;
 }
+
+const STATUS = `id, name, status, step, attempts, last_error AS error, finished_at IS NOT NULL AS done,
+    COALESCE(result, '{}') AS result`;
 
 /** Where a job of this account stands, or null when there is none. */
-export async function jobStatus(
-    userId: string,
-    id: string,
-): Promise<{ done: boolean; result: Record<string, unknown> } | null> {
+export async function jobStatus(userId: string, id: string): Promise<JobStatus | null> {
     const { rows } = await getPool().query(
-        'SELECT finished_at, result FROM background_jobs WHERE id = $1 AND user_id = $2',
+        `SELECT ${STATUS} FROM background_jobs WHERE id = $1 AND user_id = $2`,
         [id, userId],
     );
-    const row = rows[0] as
-        { finished_at: Date | null; result: Record<string, unknown> | null } | undefined;
-    return row ? { done: row.finished_at !== null, result: row.result ?? {} } : null;
+    return (rows[0] as JobStatus | undefined) ?? null;
+}
+
+/** The account's named jobs: everything still open and what ended in the last ten minutes. */
+export async function listJobs(userId: string): Promise<JobStatus[]> {
+    const { rows } = await getPool().query(
+        `SELECT ${STATUS} FROM background_jobs
+         WHERE user_id = $1 AND name IS NOT NULL
+           AND (finished_at IS NULL OR finished_at > now() - interval '10 minutes')
+         ORDER BY created_at DESC LIMIT 100`,
+        [userId],
+    );
+    return rows as unknown as JobStatus[];
+}
+
+export async function openJobs(userId: string, kind: string): Promise<number> {
+    const { rows } = await getPool().query(
+        `SELECT count(*)::int AS n FROM background_jobs
+         WHERE user_id = $1 AND kind = $2 AND finished_at IS NULL`,
+        [userId, kind],
+    );
+    return (rows[0] as { n: number }).n;
 }
 
 export async function savePayload(id: string, payload: Job['payload']): Promise<void> {
@@ -143,33 +255,38 @@ export async function savePayload(id: string, payload: Job['payload']): Promise<
     ]);
 }
 
-/** Picks up what another replica left behind. */
-async function recover(): Promise<void> {
-    await getPool().query(
-        `DELETE FROM background_jobs WHERE finished_at < now() - interval '1 day'`,
-    );
-    const { rows } = await getPool().query(
-        'SELECT id FROM background_jobs WHERE finished_at IS NULL ORDER BY created_at LIMIT 20',
-    );
-    for (const row of rows as { id: string }[]) void runJob(row.id);
-}
-
-/** Starts looking for abandoned jobs; returns a function that stops it. */
+/** Starts looking for due jobs, abandoned ones included; returns a function that stops it. */
 export function startJobs(): () => void {
+    if (!isWorker()) return () => undefined;
     const look = (): void => {
-        recover().catch((error: unknown) => logger.warn({ err: error }, 'could not look for jobs'));
+        for (const lane of LANES) wake(lane);
+    };
+    const tidy = (): void => {
+        getPool()
+            .query(
+                `DELETE FROM background_jobs WHERE finished_at < now() - interval '1 day'
+                   AND (status = 'done' OR finished_at < now() - interval '7 days')`,
+            )
+            .catch((error: unknown) => logger.warn({ err: error }, 'could not tidy the jobs'));
     };
     look();
+    tidy();
     const timer = setInterval(look, POLL_MS);
+    const daily = setInterval(tidy, 3_600_000);
     timer.unref();
-    return () => clearInterval(timer);
+    daily.unref();
+    return () => {
+        clearInterval(timer);
+        clearInterval(daily);
+    };
 }
 
 /** A planned removal is not the job's fault: it does not count towards giving up. */
 export async function handBackJobs(): Promise<void> {
     if (running.size === 0) return;
     await getPool().query(
-        'UPDATE background_jobs SET attempts = attempts - 1 WHERE id = ANY($1) AND finished_at IS NULL',
+        `UPDATE background_jobs SET attempts = attempts - 1, status = 'queued'
+         WHERE id = ANY($1) AND finished_at IS NULL`,
         [[...running]],
     );
 }

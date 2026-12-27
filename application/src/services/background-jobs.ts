@@ -1,25 +1,15 @@
 /** The three things that run after their request was answered: an uploaded zip, "unzip" in the drive, a link import. */
 import { link, mkdir, rm } from 'node:fs/promises';
-import { join, resolve, sep } from 'node:path';
+import { join } from 'node:path';
 
 import { config } from '../config/index.ts';
 import { publish } from '../lib/events.ts';
-import { enqueue, registerJob, savePayload, type Job } from '../lib/jobs.ts';
+import { enqueue, PermanentError, registerJob, savePayload, type Job } from '../lib/jobs.ts';
 import { fileRepository } from '../repository/file.repository.ts';
+import { processStored } from './file-jobs.ts';
 import { fileService } from './file-service.ts';
+import { inside, jobDir } from './job-files.ts';
 import { storageService } from './storage-service.ts';
-
-/** The path, or an error if it leads out of `root`: these names start as ids a caller sent. */
-function inside(root: string, path: string): string {
-    const full = resolve(path);
-    if (!full.startsWith(resolve(root) + sep)) throw new Error('Path is outside its folder.');
-    return full;
-}
-
-export const jobDir = (id: string): string => {
-    const root = join(config.storage.dir, 'tmp', 'jobs');
-    return inside(root, join(root, id));
-};
 
 interface ZipUpload {
     name: string;
@@ -29,6 +19,7 @@ interface ZipUpload {
 }
 
 registerJob('unpack-upload', {
+    lane: 'bulk',
     async run(job) {
         const payload = job.payload as unknown as ZipUpload;
         const { name, categoryId } = payload;
@@ -54,7 +45,8 @@ registerJob('unpack-upload', {
         );
         // Nothing came out of it: that is a failure to tell, not "0 files unpacked".
         if (archive.extracted === 0 && archive.skipped > 0)
-            throw new Error('nothing in the archive could be unpacked');
+            throw new PermanentError('Nothing in the archive could be unpacked.');
+        for (const file of archive.files) await processStored(job.userId, file, true);
         publish(job.userId, {
             type: 'upload.done',
             data: { job: job.id, name, extracted: archive.extracted, skipped: archive.skipped },
@@ -87,7 +79,7 @@ export async function unpackUpload(
     await link(source, join(jobDir(id), 'archive.zip')).catch((error: unknown) => {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     });
-    await enqueue(userId, 'unpack-upload', { ...input }, id);
+    await enqueue(userId, 'unpack-upload', { ...input }, { id, name: input.name });
     await rm(source, { force: true });
 }
 
@@ -95,6 +87,7 @@ const zipLabel = (names: string[]): string =>
     names.length === 1 ? (names[0] ?? 'archive') : `${String(names.length)} archives`;
 
 registerJob('unzip-stored', {
+    lane: 'bulk',
     async run(job: Job) {
         const { ids, name, total } = job.payload as {
             ids: string[];
@@ -117,7 +110,7 @@ registerJob('unzip-stored', {
             job.id,
         );
         if (result.extracted === 0 && result.failed > 0)
-            throw new Error('none of the archives could be unpacked');
+            throw new PermanentError('None of the archives could be unpacked.');
         publish(job.userId, {
             type: 'upload.done',
             data: { job: job.id, name, extracted: result.extracted, skipped: result.failed },
@@ -137,14 +130,11 @@ export async function unzipInDrive(
     zips: { id: string; name: string }[],
     id: string,
 ): Promise<void> {
+    const name = zipLabel(zips.map((z) => z.name));
     await enqueue(
         userId,
         'unzip-stored',
-        {
-            ids: zips.map((z) => z.id),
-            name: zipLabel(zips.map((z) => z.name)),
-            total: zips.length,
-        },
-        id,
+        { ids: zips.map((z) => z.id), name, total: zips.length },
+        { id, name },
     );
 }

@@ -10,6 +10,7 @@ import {
     resetDatabase,
     upload,
     zipOf,
+    complete,
 } from '../common.ts';
 
 describe('files', () => {
@@ -107,7 +108,7 @@ describe('files', () => {
             assert.ok(replies.every((r) => r.status === 204));
             const status = await api('GET', `/api/uploads/${id}`, { token });
             assert.equal(status.json.received.length, chunks);
-            const done = await api('POST', `/api/uploads/${id}/complete`, { token });
+            const done = await complete(token, id);
             assert.equal(done.status, 201);
             assert.equal(done.json.file.size, bytes.length);
             const served = await fetch(`${base}/api/files/${done.json.file.id as string}/content`, {

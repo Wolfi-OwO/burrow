@@ -19,6 +19,7 @@ import { pipeline } from 'node:stream/promises';
 import type { Readable } from 'node:stream';
 
 import { config } from '../config/index.ts';
+import { getPool } from '../database/connection.ts';
 import { blobStore } from './blob-store.ts';
 import { BadRequestError, NotFoundError, ForbiddenError } from './errors.ts';
 
@@ -166,7 +167,12 @@ async function pendingBytes(
             continue;
         total += meta.size;
     }
-    return total;
+    const { rows } = await getPool().query(
+        `SELECT COALESCE(sum((payload->>'size')::bigint), 0)::float8 AS n FROM background_jobs
+         WHERE user_id = $1 AND step = 'store' AND finished_at IS NULL`,
+        [userId],
+    );
+    return total + (rows[0] as { n: number }).n;
 }
 
 export const chunkedUpload = {
@@ -293,6 +299,8 @@ export const chunkedUpload = {
             for (const entry of await readdir(folder).catch(() => [])) {
                 if (!SESSION_ID.test(entry)) continue;
                 const dir = join(folder, entry);
+                // A job still in the queue needs its file, however long the line is.
+                if (folder !== root && (await isOpen(entry))) continue;
                 const info = await stat(dir).catch(() => null);
                 if (info && Date.now() - info.mtimeMs > STALE_MS)
                     await rm(dir, { recursive: true, force: true });
@@ -302,6 +310,14 @@ export const chunkedUpload = {
 };
 
 /** Starts the hourly sweep; returns a function that stops it. */
+const isOpen = async (id: string): Promise<boolean> =>
+    ((
+        await getPool().query(
+            'SELECT 1 FROM background_jobs WHERE id = $1 AND finished_at IS NULL',
+            [id],
+        )
+    ).rowCount ?? 0) > 0;
+
 export function startUploadSweep(): () => void {
     void chunkedUpload.sweep();
     const timer = setInterval(() => void chunkedUpload.sweep(), 3_600_000);

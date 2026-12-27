@@ -5,7 +5,7 @@ import { storageService } from '../services/storage-service.ts';
 import { chunkedUpload, isUploadId } from '../lib/chunked-upload.ts';
 import { tryLock } from '../lib/cluster.ts';
 import { semaphore } from '../lib/semaphore.ts';
-import { findJob } from '../lib/jobs.ts';
+import { jobStatus } from '../lib/jobs.ts';
 import { fileRepository } from '../repository/file.repository.ts';
 import { AppError, asyncHandler, NotFoundError, ServiceUnavailableError } from '../lib/errors.ts';
 import { userRepository } from '../repository/user.repository.ts';
@@ -61,9 +61,10 @@ export const piece = asyncHandler(async (req, res) => {
 
 /**
  * Finishing holds a database connection for its lock and needs more for the work, so only a few run at once: with the
- * whole pool waiting on itself the replica would hang.
+ * whole pool waiting on itself the replica would hang. The rest of the pool also has to cover the two event listeners,
+ * the leader's lock and the worker's two lanes.
  */
-const finishing = semaphore(4);
+const finishing = semaphore(Math.max(1, Math.min(4, Math.floor(config.databasePoolMax / 4))));
 
 /**
  * The last step: once every piece is in, the file is taken into the drive like any other upload. It can be asked again
@@ -88,7 +89,9 @@ export const finish = asyncHandler(async (req, res) => {
             res.status(201).json({ file: there, deduplicated: false });
             return;
         }
-        if (await findJob(user, id)) {
+        const queued = await jobStatus(user, id);
+        // A job that failed for good no longer has the bytes; anything else is on its way.
+        if (queued) {
             await chunkedUpload.discard(id);
             res.status(202).json({ job: id });
             return;
@@ -100,10 +103,10 @@ export const finish = asyncHandler(async (req, res) => {
                 user,
                 { path: done.path, size: done.size, name: done.name, mime: done.mime },
                 done.categoryId ?? folderOf(undefined),
-                { id, onHashed: (sha256) => chunkedUpload.remember(user, id, sha256) },
+                id,
             );
         } catch (error) {
-            // Refused for good (no room, folder gone): nothing to try again. Anything else keeps the pieces.
+            // Refused for good (folder gone): nothing to try again. Anything else keeps the pieces.
             if (error instanceof AppError && error.statusCode < 500)
                 await chunkedUpload.discard(id);
             throw error;

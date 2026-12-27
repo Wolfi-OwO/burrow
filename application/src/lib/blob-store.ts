@@ -113,7 +113,7 @@ async function uploadRemote(sha256: string, path: string, mime: string): Promise
             ContentType: key ? 'application/octet-stream' : mime,
         },
         partSize: Math.max(config.storage.s3.partBytes, Math.ceil(size / 9_000)),
-        queueSize: 4,
+        queueSize: config.storage.s3.parallelParts,
         leavePartsOnError: false,
     }).done();
 }

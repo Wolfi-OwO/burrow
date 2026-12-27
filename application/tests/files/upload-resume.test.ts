@@ -3,7 +3,7 @@ import { after, afterEach, beforeEach, describe, it } from 'node:test';
 
 import { config, validateConfig } from '../../src/config/index.ts';
 import { getPool } from '../../src/database/connection.ts';
-import { api, base, closeServer, registerOwner, resetDatabase } from '../common.ts';
+import { api, base, closeServer, registerOwner, resetDatabase, complete } from '../common.ts';
 
 after(closeServer);
 
@@ -48,9 +48,7 @@ describe('resuming an interrupted upload', () => {
 
         assert.equal((await piece(owner.token, first.json.id, 1, PIECE)).status, 204);
         assert.equal((await piece(owner.token, first.json.id, 3, 500)).status, 204);
-        const done = await api('POST', `/api/uploads/${String(first.json.id)}/complete`, {
-            token: owner.token,
-        });
+        const done = await complete(owner.token, String(first.json.id));
         assert.equal(done.status, 201);
         assert.equal(done.json.file.size, 3500);
     });
