@@ -100,7 +100,6 @@ services:
     logging: *logging
 
   burrow-vision:
-    cpu_shares: 512
     image: ${REGISTRY}/burrow-vision:${VISION_TAG:?VISION_TAG must be set}
     restart: unless-stopped
     environment:
@@ -121,7 +120,6 @@ services:
   # which is internal: it holds no user data and has no route to the internet or to the database. `burrow` sends it
   # the chat and the folder names and gets text back. About 2.3 GiB resident, measured; three of the four cores.
   burrow-llm:
-    cpu_shares: 512
     image: ghcr.io/ggml-org/llama.cpp:server
     restart: unless-stopped
     command:
