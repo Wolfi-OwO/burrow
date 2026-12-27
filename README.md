@@ -1,6 +1,8 @@
+<p align="center"><img src=".github/brand/cover.png" alt="burrow" width="100%"></p>
+
 <div align="center">
 
-# burrow — Private File Drive with Automatic Sorting
+# <img src=".github/brand/icon.svg" width="32" height="32" alt=""> burrow — Private File Drive with Automatic Sorting
 
 **Store any file, find it again, and let a self-hosted AI file it for you.**
 Upload pictures, documents, spreadsheets, archives or whole folders; burrow sorts them into a category tree you define, previews almost everything in the browser, and shares what you choose by link.
