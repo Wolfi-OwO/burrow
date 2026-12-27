@@ -135,7 +135,7 @@ services:
       - /opt/burrow/models:/models:ro
     networks: [llm-net]
     mem_limit: 3g
-    cpus: 5
+    cpus: 6
     # 512: 256 starved the assistant when the host was busy. 5 threads generate, 6 read the prompt; measured prompt
     # reading 4 times faster than with 3 threads (about 40 tokens/s), generation stays near 10 tokens/s.
     cpu_shares: 512
