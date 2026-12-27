@@ -29,13 +29,15 @@ services:
     image: ${REGISTRY:?REGISTRY must be set}/burrow-api:${API_TAG:?API_TAG must be set}
     restart: unless-stopped
     env_file: .env
-    environment:
+    environment: &app-environment
       NODE_ENV: production
       PORT: '8080'
       DATABASE_URL: postgresql://burrow:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@burrow-db:5432/burrow
       VISION_SERVICE_URL: http://burrow-vision:8000
       LLM_SERVICE_URL: http://burrow-llm:8080
       BLOB_DIR: /data
+      # The queue is worked by burrow-worker; take this line out on a server that runs no worker.
+      JOBS_WORKER: external
     volumes:
       - /opt/burrow/data:/data
     networks: [edge-net, vision-net, db-net, llm-net]
@@ -63,6 +65,30 @@ services:
       timeout: 3s
       start_period: 30s
       retries: 3
+    logging: *logging
+
+  # Stores uploads in the bucket and takes them through preview, tags and sorting, apart from the web server.
+  burrow-worker:
+    image: ${REGISTRY:?REGISTRY must be set}/burrow-api:${API_TAG:?API_TAG must be set}
+    command: ['node', 'dist/worker.js']
+    restart: unless-stopped
+    env_file: .env
+    environment: *app-environment
+    volumes:
+      - /opt/burrow/data:/data
+    networks: [edge-net, vision-net, db-net]
+    mem_limit: 768m
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt: ['no-new-privileges:true']
+    cap_drop: [ALL]
+    # The app runs the migrations, so it has to be up first.
+    depends_on:
+      burrow:
+        condition: service_healthy
+    healthcheck:
+      disable: true
     logging: *logging
 
   burrow-vision:

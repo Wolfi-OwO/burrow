@@ -164,7 +164,12 @@ export function Tour(): ReactNode {
 
     const now: Context = useMemo(
         () => ({
-            uploaded: uploads.filter((u) => u.state === 'new' || u.state === 'duplicate').length,
+            uploaded: uploads.filter(
+                (u) =>
+                    u.state === 'new' ||
+                    u.state === 'duplicate' ||
+                    (u.state === 'processing' && u.step !== 'store'),
+            ).length,
             folders: tree.data?.categories.length ?? 0,
             naming,
         }),

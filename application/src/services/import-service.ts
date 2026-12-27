@@ -1,7 +1,7 @@
-import { enqueue, registerJob } from '../lib/jobs.ts';
+import { enqueue, openJobs, registerJob } from '../lib/jobs.ts';
 import { isDraining } from '../lib/lifecycle.ts';
-import { jobDir } from './background-jobs.ts';
-import { trySlot } from '../lib/cluster.ts';
+import { processStored } from './file-jobs.ts';
+import { jobDir } from './job-files.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
@@ -22,7 +22,6 @@ const staging = join(config.storage.dir, 'tmp', 'imports');
 mkdirSync(staging, { recursive: true });
 
 /** A place per link an account has downloading right now, counted over every replica (a database lock each). */
-const slotName = (userId: string): string => `import:${userId}`;
 
 /** What to call the row on the page until the server has said what the file is really called. */
 function provisionalName(link: string): string {
@@ -108,6 +107,7 @@ async function run(
             null,
             { id: own },
         );
+        await processStored(userId, result.file, true);
         publish(userId, {
             type: 'import.done',
             data: { job, name, duplicate: result.deduplicated },
@@ -134,6 +134,7 @@ async function run(
 }
 
 registerJob('import', {
+    lane: 'bulk',
     async run({ id, userId, payload }) {
         const { url, categoryId, job } = payload as {
             url: string;
@@ -166,7 +167,7 @@ export const importService = {
     async start(
         userId: string,
         input: { url: string; categoryId: string | null; job?: string },
-    ): Promise<{ job: string; done: Promise<void> }> {
+    ): Promise<{ job: string }> {
         if (!config.importUrl.enabled)
             throw new ForbiddenError('Importing from a link is switched off on this server.');
         if (
@@ -180,23 +181,17 @@ export const importService = {
             if (error instanceof LinkRefused) throw new BadRequestError(error.message);
             throw error;
         }
-        const slot = await trySlot(slotName(userId), config.importUrl.maxPerUser);
-        if (!slot)
+        if ((await openJobs(userId, 'import')) >= config.importUrl.maxPerUser)
             throw new AppError(
                 429,
                 `Only ${String(config.importUrl.maxPerUser)} links can be imported at a time; wait for one to finish.`,
             );
         const job = input.job ?? randomUUID();
-        // The place is taken above and given back when the download ends, however it ends.
-        const queued = await enqueue(userId, 'import', {
+        await enqueue(userId, 'import', {
             url: input.url,
             categoryId: input.categoryId,
             job,
-        }).catch(async (error: unknown) => {
-            await slot();
-            throw error;
         });
-        const done = queued.done.finally(() => void slot());
-        return { job, done };
+        return { job };
     },
 };

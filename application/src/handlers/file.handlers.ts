@@ -1,5 +1,6 @@
-import { jobStatus } from '../lib/jobs.ts';
+import { jobStatus, listJobs } from '../lib/jobs.ts';
 import { unpackUpload, unzipInDrive } from '../services/background-jobs.ts';
+import { processStored, storeUpload } from '../services/file-jobs.ts';
 import { randomUUID } from 'node:crypto';
 import { rm, stat } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
@@ -45,7 +46,8 @@ export async function ingest(
     userId: string,
     staged: { path: string; size: number; name: string; mime: string; modifiedAt?: Date | null },
     categoryId: string | null,
-    options: { id?: string; onHashed?: (sha256: string) => Promise<void> } = {},
+    /** Set for a chunked upload: it is stored by the worker, under this id. */
+    queued?: string,
 ): Promise<void> {
     if (categoryId !== null && !(await categoryRepository.findById(userId, categoryId))) {
         const safe = resolve(staged.path);
@@ -55,9 +57,19 @@ export async function ingest(
         throw new NotFoundError('Category not found.');
     }
     if (/\.zip$/i.test(staged.name)) {
-        const job = options.id ?? randomUUID();
+        const job = queued ?? randomUUID();
         await unpackUpload(userId, staged.path, { name: staged.name, categoryId }, job);
         res.status(202).json({ job });
+        return;
+    }
+    if (queued) {
+        await storeUpload(userId, queued, staged.path, {
+            name: staged.name,
+            mime: staged.mime,
+            size: staged.size,
+            categoryId,
+        });
+        res.status(202).json({ job: queued });
         return;
     }
     const result = await fileService.upload(
@@ -68,9 +80,8 @@ export async function ingest(
         staged.mime,
         categoryId,
         staged.modifiedAt ?? null,
-        // An upload sent in pieces keeps its file when this fails, so "complete" can be asked again.
-        options.id ? { ...options, keepOnError: true } : {},
     );
+    await processStored(userId, result.file);
     res.status(201).json({ file: result.file, deduplicated: result.deduplicated });
 }
 
@@ -177,6 +188,11 @@ export const typeCounts = asyncHandler(async (req, res) => {
               ? raw
               : undefined;
     res.json({ counts: await fileRepository.typeCounts(uid(req), category) });
+});
+
+/** What is being worked on for this account, so a page that was reloaded shows it again. */
+export const jobs = asyncHandler(async (req, res) => {
+    res.json({ jobs: await listJobs(uid(req)) });
 });
 
 /** Where a background job stands, for a page that missed its events. */

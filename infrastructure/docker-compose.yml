@@ -59,11 +59,12 @@ services:
       dockerfile: infrastructure/Dockerfile
     ports:
       - '8080:8080'
-    environment:
+    environment: &api-environment
       DATABASE_URL: postgresql://burrow:burrow@postgres:5432/burrow
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
       PORT: '8080'
+      JOBS_WORKER: external
       NODE_ENV: development
       VISION_SERVICE_URL: http://vision:8000
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-200}
@@ -84,6 +85,20 @@ services:
       postgres:
         condition: service_healthy
       vision:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile
+    command: ['node', 'dist/worker.js']
+    environment: *api-environment
+    volumes:
+      - burrow-data:/data
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
         condition: service_healthy
 
 volumes:

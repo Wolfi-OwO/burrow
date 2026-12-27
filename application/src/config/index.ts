@@ -91,6 +91,11 @@ export const config = {
     /** FR-017: an upload larger than this is rejected before any byte is stored. */
     maxUploadBytes: (Number(process.env.MAX_UPLOAD_MB) || 200) * MEBIBYTE,
     maxAvatarBytes: 2 * MEBIBYTE,
+    jobs: {
+        /** Preview, tags, sorting and rating are queued for each new file; tests leave them off and ask on purpose. */
+        processUploads:
+            (process.env.PROCESS_UPLOADS ?? String(process.env.NODE_ENV !== 'test')) === 'true',
+    },
     /**
      * The largest file the chunked upload accepts, and the largest single entry of a zip. Big files arrive in small
      * pieces (so no proxy limit or dropped connection can sink them), written straight into place.
@@ -119,7 +124,9 @@ export const config = {
             accessKeyId: process.env.S3_ACCESS_KEY_ID,
             secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
             /** Files at least this big go up in parts (a single request tops out at 5 GB, and a part can be retried). */
-            partBytes: (Number(process.env.S3_PART_MB) || 64) * MEBIBYTE,
+            partBytes: (Number(process.env.S3_PART_MB) || 16) * MEBIBYTE,
+            /** Parts sent at once. Each one is held in memory, so this times the part size is what an upload costs. */
+            parallelParts: Number(process.env.S3_PARALLEL_PARTS) || 2,
         },
         /**
          * How much of the local disk the blobs may use when an S3 store is configured; 0 = no limit (the local copy

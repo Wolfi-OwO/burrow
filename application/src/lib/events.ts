@@ -11,6 +11,7 @@ export interface UserEvent {
         | 'upload.progress'
         | 'upload.done'
         | 'upload.failed'
+        | 'job.progress'
         | 'import.progress'
         | 'import.done'
         | 'import.failed'

@@ -153,3 +153,24 @@ export function zipOf(entries: { name: string; data: Buffer }[]): Blob {
         { type: 'application/zip' },
     );
 }
+
+/** Waits until no job of anyone is left in the queue. */
+export async function idle(): Promise<void> {
+    const end = Date.now() + 30_000;
+    for (;;) {
+        const { rows } = await getPool().query(
+            'SELECT 1 FROM background_jobs WHERE finished_at IS NULL LIMIT 1',
+        );
+        if (rows.length === 0) return;
+        if (Date.now() > end) throw new Error('the queue did not empty');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+}
+
+/** Finishes a chunked upload and waits for the worker to store it; `status` is 201 once the file is there. */
+export async function complete(token: string, id: string): Promise<Reply> {
+    const reply = await api('POST', `/api/uploads/${id}/complete`, { token });
+    if (reply.status !== 202) return reply;
+    await idle();
+    return api('POST', `/api/uploads/${id}/complete`, { token });
+}

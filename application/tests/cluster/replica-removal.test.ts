@@ -129,7 +129,7 @@ describe('a replica that is removed', () => {
             const lock = await getPool().connect();
             await lock.query('BEGIN');
             await lock.query('LOCK TABLE files IN EXCLUSIVE MODE');
-            const cut = complete(first.url, owner.token, id).catch(() => null);
+            assert.equal((await complete(first.url, owner.token, id)).status, 202);
             const blocked = async (): Promise<number[]> =>
                 (
                     await getPool().query(
@@ -138,7 +138,6 @@ describe('a replica that is removed', () => {
                 ).rows.map((row) => (row as { pid: number }).pid);
             await until('the insert to wait', async () => (await blocked()).length > 0);
             await kill(first);
-            await cut;
             if (!orphanCommits)
                 for (const pid of await blocked())
                     await getPool().query('SELECT pg_terminate_backend($1)', [pid]);
@@ -146,7 +145,8 @@ describe('a replica that is removed', () => {
             lock.release();
             await sleep(300);
 
-            const second = await replica();
+            const second = await replica({ JOB_POLL_MS: '200' });
+            await until('the file', async () => (await fileNames(owner.id)).length > 0);
             const retry = await complete(second.url, owner.token, id);
             assert.equal(retry.status, 201, await retry.text());
             assert.deepEqual(await fileNames(owner.id), ['big.bin']);
@@ -181,10 +181,11 @@ describe('a replica that is removed', () => {
         const status = await fetch(`${second.url}/api/jobs/${id}`, {
             headers: { authorization: `Bearer ${owner.token}` },
         });
-        assert.deepEqual(await status.json(), {
-            done: true,
-            result: { extracted: entries.length, skipped: 0 },
-        });
+        const ended = (await status.json()) as { done: boolean; result: unknown };
+        assert.deepEqual(
+            [ended.done, ended.result],
+            [true, { extracted: entries.length, skipped: 0 }],
+        );
     });
 
     it('drains on SIGTERM: the piece in flight lands, new requests are still answered, and it exits cleanly', async () => {
@@ -250,7 +251,8 @@ describe('a replica that is removed', () => {
                 }).then((r) => r.status),
             ),
         );
-        assert.deepEqual(answers, Array(24).fill(201));
+        assert.deepEqual(answers, Array(24).fill(202));
+        await until('all of them', async () => (await fileNames(owner.id)).length === 24);
     });
 
     it('says so when a zip does not fit, instead of unpacking nothing in silence', async () => {
