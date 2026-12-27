@@ -150,6 +150,8 @@ export const config = {
         /** Sent as X-Internal-Service-Token; apps/vision refuses every request without it once it has one set. */
         serviceToken: process.env.INTERNAL_SERVICE_TOKEN,
         timeoutMs: Number(process.env.VISION_TIMEOUT_MS) || 30_000,
+        /** The largest picture the service takes (its own MAX_IMAGE_BYTES); bigger ones are sent as a small copy. */
+        maxBytes: Number(process.env.VISION_MAX_BYTES) || 25 * MEBIBYTE,
     },
 
     llm: {

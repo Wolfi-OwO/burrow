@@ -42,6 +42,9 @@ first release is cut.
 
 ### Fixed
 
+- A picture's small preview is made before the original is stored, so it is there as soon as the file shows up.
+- Saving a file no longer waits behind other files being previewed and sorted, several files are worked on at once, and very big pictures wait in a line of their own.
+- Pictures over 25 MB are sorted now: the vision service refused them and the queue retried until it gave up.
 - Many accounts starting large uploads at once can no longer fill the disk: space promised to unfinished uploads is counted for everyone, not only for the account that asks.
 - Burrow stays up when the database restarts instead of crashing and starting again.
 - Pages ask the database far less: the sign-in check is remembered for a few seconds, and signing out or disabling an account still takes effect at once on every server.

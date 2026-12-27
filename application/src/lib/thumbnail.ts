@@ -13,9 +13,10 @@ const THUMB_SIZE = 320;
  * only in the local cache, are never uploaded to B2, and can be deleted at any time.
  *
  * @param sha256 - The blob hash.
+ * @param from - Where the bytes are, when the blob is not in the store yet.
  * @returns The path of a WebP thumbnail, or null when the blob is not an image sharp can read.
  */
-export async function thumbnailPath(sha256: string): Promise<string | null> {
+export async function thumbnailPath(sha256: string, from?: string): Promise<string | null> {
     const target = join(config.storage.dir, 'thumbs', sha256.slice(0, 2), `${sha256}.webp`);
     try {
         await stat(target);
@@ -24,7 +25,7 @@ export async function thumbnailPath(sha256: string): Promise<string | null> {
         // not rendered yet
     }
     try {
-        const source = await blobStore.ensureLocal(sha256);
+        const source = from ?? (await blobStore.ensureLocal(sha256));
         await mkdir(dirname(target), { recursive: true });
         await sharp(source, { failOn: 'none', limitInputPixels: 268_402_689 })
             .rotate()

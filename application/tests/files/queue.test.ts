@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdir, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { after, afterEach, beforeEach, describe, it } from 'node:test';
 
@@ -118,7 +120,10 @@ describe('the upload queue', () => {
         const owner = await registerOwner();
         await breakFiles();
         const id = await send(owner.token, 'later.txt', Buffer.from('worth another try'));
-        await soon(async () => (await job(owner.token, id)).attempts === 1);
+        await soon(async () => {
+            const now = await job(owner.token, id);
+            return now.attempts === 1 && now.status === 'queued';
+        });
         const waiting = await job(owner.token, id);
         assert.equal(waiting.status, 'queued');
         const due = await getPool().query(
@@ -136,7 +141,10 @@ describe('the upload queue', () => {
         const owner = await registerOwner();
         await breakFiles();
         const id = await send(owner.token, 'gone.txt', Buffer.from('soon gone'));
-        await soon(async () => (await job(owner.token, id)).attempts === 1);
+        await soon(async () => {
+            const now = await job(owner.token, id);
+            return now.attempts === 1 && now.status === 'queued';
+        });
         await rm(join(jobDir(id), 'file'), { force: true });
         await rm(join(config.storage.dir, 'blobs'), { recursive: true, force: true });
         await mendFiles();
@@ -144,5 +152,48 @@ describe('the upload queue', () => {
         const ended = await job(owner.token, id);
         assert.equal(ended.status, 'failed');
         assert.match(String(ended.error), /Send the file again/);
+    });
+
+    it('stores new files while earlier ones are still being sorted, and sends a big picture as a small copy', async () => {
+        // A vision service that receives and then says nothing, until the test lets it go.
+        const sizes: number[] = [];
+        const held: (() => void)[] = [];
+        const vision = createServer((req, res) => {
+            let bytes = 0;
+            req.on('data', (chunk: Buffer) => (bytes += chunk.length));
+            req.on('end', () => {
+                sizes.push(bytes);
+                held.push(() => res.writeHead(500).end());
+            });
+        });
+        await new Promise<void>((resolve) => vision.listen(0, '127.0.0.1', resolve));
+        const before = { ...config.vision };
+        const picture = Buffer.concat([
+            Buffer.from(await (await png(7)).arrayBuffer()),
+            Buffer.alloc(200_000),
+        ]);
+        config.vision.url = `http://127.0.0.1:${String((vision.address() as AddressInfo).port)}`;
+        config.vision.maxBytes = 100_000;
+        config.jobs.processUploads = true;
+        try {
+            const owner = await registerOwner();
+            const big = await send(owner.token, 'big.png', picture);
+            await soon(() => Promise.resolve(sizes.length > 0));
+            assert.ok((sizes[0] ?? 0) < 100_000, `the service got ${String(sizes[0])} bytes`);
+
+            const next = await send(owner.token, 'note.txt', Buffer.from('a note'));
+            await soon(async () => (await job(owner.token, next)).status === 'done');
+            assert.equal(
+                (await job(owner.token, big)).step,
+                'sort',
+                'the picture is still waiting',
+            );
+        } finally {
+            Object.assign(config.vision, before);
+            for (const let_go of held.splice(0)) let_go();
+            vision.closeAllConnections();
+            vision.close();
+            await getPool().query('DELETE FROM background_jobs');
+        }
     });
 });

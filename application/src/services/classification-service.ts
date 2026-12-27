@@ -4,6 +4,7 @@ import { sniffMime } from '../lib/sniff.ts';
 import { acceptsPictures, folderForFile } from '../lib/type-folders.ts';
 import { config } from '../config/index.ts';
 import { blobStore } from '../lib/blob-store.ts';
+import { thumbnailPath } from '../lib/thumbnail.ts';
 import { logger } from '../lib/logger.ts';
 import { PLACE_MIN_SCORE, PLACES } from '../lib/places.ts';
 import { blend, learnedShare, rejectionFactors, type Learned } from '../lib/learned-sorting.ts';
@@ -346,7 +347,13 @@ export const classificationService = {
         }
 
         try {
-            const path = await blobStore.ensureLocal(file.blobSha256);
+            const original = await blobStore.ensureLocal(file.blobSha256);
+            // The vision service refuses very big pictures. The models look at a few hundred pixels anyway, so the
+            // thumbnail stands in; without this such a file failed every time and was never sorted.
+            const path =
+                file.size > config.vision.maxBytes
+                    ? ((await thumbnailPath(file.blobSha256)) ?? original)
+                    : original;
             // The NSFW pass can be special-category data (Art 9 DSGVO), so it only runs for accounts that opted in.
             const optedIn = (await userRepository.findById(file.userId))?.nsfwOptIn ?? false;
             const [embedding, nsfw] = await Promise.all([

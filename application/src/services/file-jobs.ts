@@ -8,7 +8,14 @@ import { dirname, join } from 'node:path';
 import { config } from '../config/index.ts';
 import { publish } from '../lib/events.ts';
 import { blobStore } from '../lib/blob-store.ts';
-import { enqueue, PermanentError, registerJob, savePayload, type Job } from '../lib/jobs.ts';
+import {
+    enqueue,
+    PermanentError,
+    registerJob,
+    savePayload,
+    type Job,
+    type Lane,
+} from '../lib/jobs.ts';
 import { thumbnailPath } from '../lib/thumbnail.ts';
 import { fileRepository } from '../repository/file.repository.ts';
 import { classificationService } from './classification-service.ts';
@@ -60,11 +67,18 @@ async function store(job: Job, data: StagedFile): Promise<boolean> {
             onHashed: async (sha256) => {
                 data.sha256 = sha256;
                 await savePayload(job.id, { ...data });
+                // The small preview first, from the file still at hand: it is there when the card appears, while the
+                // original is still on its way to the bucket.
+                if (data.mime.startsWith('image/')) await thumbnailPath(sha256, staged);
             },
         },
     );
     return result.deduplicated;
 }
+
+/** A very big picture takes its time: it waits in its own lane instead of in front of everyone else's. */
+const processingLane = (file: { size: number }): Lane =>
+    file.size > config.vision.maxBytes ? 'large' : 'process';
 
 async function run(job: Job): Promise<Record<string, unknown>> {
     const data = job.payload as unknown as StagedFile;
@@ -72,7 +86,7 @@ async function run(job: Job): Promise<Record<string, unknown>> {
     if (job.step === 'store') {
         const duplicate = await store(job, data);
         await savePayload(job.id, { ...data, fileId: job.id, duplicate });
-        return { next: 'preview' };
+        return { next: 'preview', lane: processingLane(data) };
     }
     const file = await fileRepository.findById(job.userId, fileId);
     // Deleted while it waited: nothing left to do.
@@ -131,7 +145,7 @@ export async function storeUpload(
  */
 export async function processStored(
     userId: string,
-    file: { id: string; name: string },
+    file: { id: string; name: string; size: number },
     fromMany = false,
 ): Promise<void> {
     if (!config.jobs.processUploads) return;
@@ -140,6 +154,11 @@ export async function processStored(
         'file',
         { fileId: file.id },
         // Under the file's id, so the page that sent it can follow it.
-        { id: file.id, step: 'preview', ...(fromMany ? { priority: 2 } : { name: file.name }) },
+        {
+            id: file.id,
+            step: 'preview',
+            lane: processingLane(file),
+            ...(fromMany ? { priority: 2 } : { name: file.name }),
+        },
     );
 }
