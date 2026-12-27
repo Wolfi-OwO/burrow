@@ -29,11 +29,12 @@ services:
     image: ${REGISTRY:?REGISTRY must be set}/burrow-api:${API_TAG:?API_TAG must be set}
     restart: unless-stopped
     env_file: .env
-    # A copy that is removed (scale-down, deploy) finishes the uploads and downloads it is serving before it leaves.
+    # A removed copy finishes its uploads and downloads first: up to 2 hours on scale-down, where the autoscaler only
+    # sends SIGTERM, and up to this long on a deploy.
     # Docker's default of ten seconds cut them off.
     stop_grace_period: 4m
     environment: &app-environment
-      SHUTDOWN_TIMEOUT_MS: '230000'
+      SHUTDOWN_TIMEOUT_MS: '7200000'
       NODE_ENV: production
       PORT: '8080'
       DATABASE_URL: postgresql://burrow:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@burrow-db:5432/burrow

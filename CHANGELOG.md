@@ -42,7 +42,7 @@ first release is cut.
 
 ### Fixed
 
-- A web copy that is removed now finishes running uploads and downloads (up to 4 minutes) instead of cutting them off after 10 seconds.
+- A web copy that is removed now finishes running uploads and downloads instead of cutting them off after 10 seconds (up to 2 hours on scale-down, 4 minutes on a deploy).
 - A picture's small preview is made before the original is stored, so it is there as soon as the file shows up.
 - Saving a file no longer waits behind other files being previewed and sorted, several files are worked on at once, and very big pictures wait in a line of their own.
 - Pictures over 25 MB are sorted now: the vision service refused them and the queue retried until it gave up.
