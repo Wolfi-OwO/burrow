@@ -12,12 +12,33 @@ first release is cut.
 
 - Uploads go through a queue that survives restarts: each file is stored, previewed, tagged and sorted one step at a time, a failed step is tried again after a growing pause, and the upload tray shows where every file stands.
 - A separate worker process (`burrow-worker`) can do that work outside the web server.
+- A guided tour for new accounts: it lights the part of the page it talks about, shows how far along it is, has Back and Next, and moves on by itself when the person adds a file or makes a folder. It offers itself once on the first visit and can be started again from the account menu ("Take the tour").
+- The sorter takes the day a picture was taken into account: when nearly all of the pictures you filed from one day sit in one folder (at least three, 80 %), a new picture of that day gets a few extra votes for it, so an outing ends up in one folder even when a mountain top and a lunch table look nothing alike. A day spread over several folders says nothing.
+- Every folder can have its own filters (`GET/PUT/DELETE /api/categories/:id/rule`): file endings and kinds that may enter (strict by default, pictures only when pictures are among them), words in the file name, a description with "look for" and "do not take" phrases for the picture model, a confidence bar of its own, and one "everything else" folder per account. A folder named after an office program or a kind of file (`Word`, `Excel`, `PowerPoint`, `PDF`, `Video`, `Audio`, and their German names) is limited to its own file endings without any setup.
+- "Let the AI look at this folder" (`POST /api/categories/:id/analyse`) proposes a rule from the folder, its neighbours and the names of its files, and "Find more like these" (`GET/POST /api/categories/:id/similar`) lists unsorted pictures that resemble the ones filed there and files the chosen ones as examples.
+- A folder can be shown by day, month or year (`GET /api/categories/:id/timeline`), newest first, with sticky date headings and a date line at the edge, dated by when the photo was taken and else when it was uploaded.
+- A Getting started checklist on the drive page that ticks itself from what is in the drive, and skeleton placeholders shaped like the files, search results, review list and shares while they load.
+- An Export all button on the drive page downloads every file as one zip, filed in your folders, with the file list. The browser downloads it itself through a one-minute link, so a large drive streams to disk instead of filling the page's memory; the profile page's data download uses the same link.
+- The assistant's answers are drawn, not run together: folder trees as a connected tree with counts, step chains (`A -> B -> C`) as linked boxes, and bulleted lists as nested lists. "Which categories do I have?" (and the German "welche Ordner habe ich") is answered from the database as a tree. Replies may be up to 900 characters.
+- Duplicate detection looks at content, not names: a text saved with other line endings, a BOM or trailing blanks, and a Word, Excel, PowerPoint, OpenDocument, EPUB or zip file saved again (only timestamps and `docProps` differ) now count as exact copies. Files stored earlier get their content key in the background.
+- The assistant keeps answering when you leave its page, and a notice in the bottom-right corner tells you when the answer is ready. A page opened mid-answer shows it as thinking.
+- The sorter never files a picture into a video, audio, media, archive or route folder (or one named after such an extension), whatever the picture model makes of the folder name.
+- `GET /api/info` answers name, version, revision, build date and repository URL, the same shape every app of the stack answers (`/api/version` stays and returns the same). The build date is now stamped into the image, where it was empty before.
+- The live dot in the bottom bar pulses with the same slow animation as in the other apps.
+- Passkeys (WebAuthn): an account can add passkeys on the profile page and sign in with one from the sign-in page, without a username or a password. Up to ten per account; password sign-in stays.
+- The page no longer sends the password. It sends a PBKDF2 proof derived from it, and the server stores an Argon2id hash of that proof. An account created before moves to the new scheme on its next password sign-in (the page sends the typed password once for it, then never again). Rolling back to an older release after that would not accept the account's password; sign in with a passkey or an OIDC provider, or reset it.
 
 ### Changed
 
 - A large upload needs about a third of the memory it did (630 MB to 229 MB for 1 GB): it is sent to the bucket in smaller parts, still encrypted by the server, and the request no longer waits for it.
 - On a phone a long file name no longer pushes the rows of the upload tray past its edge.
 - A server with its own compose file has to add the `burrow-worker` service and `JOBS_WORKER=external`; without them the web server does the work itself.
+- A new sign-in page: one column with the logo in the corner and, on wide screens, the burrow's rooms on both sides, with tunnels that light up once the form can be sent. Passkey, GitHub, Microsoft and Google share one row, and phones show everything on one screen.
+- Dialogs, menus, the details panel and the picture viewer now open and close with a short movement, and the demo shows each picture travelling into its folder. Reduced-motion settings turn this off.
+- Removed the small labels above page titles; dates in file details are shorter.
+- The phone layout is new: categories open as a sheet from the bottom that drills level by level, the folder name in the heading opens it, subfolders sit on the page, and "More" is a sheet with one row per action.
+- Short entrances for thumbnails, toasts and the selection bar, switched off by reduced motion.
+- Folder ids, chat message ids, folder hints and login identities are UUIDs now, like files, shares and accounts. A counting id (31, 32, ...) told a stranger how many folders exist. Migration `0025_category_uuid_ids.sql` moves every reference over in one transaction and rebuilds the folder tree paths; chat cards that named a folder follow it. Addresses with the old number (`?c=31`) open the drive without a folder instead of an error. The folder list keeps its order by creation time, and a tie between two folders that both claim a file goes to the first name alphabetically instead of the lower id.
 
 ### Fixed
 
@@ -60,33 +81,6 @@ first release is cut.
 - No picture ever got a date or a position: the upload read the metadata after the store had already moved the file away. It is read first now, and a picture without metadata takes the date from its file name (`20260828_222841.jpg`, `Screenshot_20260827_105434_App.png`). `node scripts/backfill-photo-dates.mjs` gives the pictures uploaded earlier theirs; the date line then shows when a picture was taken, not when it was uploaded.
 - Saving the filters of a folder that already had filters answered "Validation failed." The editor sent the folder's id back with the rest and the route refused the extra field. The editor no longer sends it, and the route accepts it.
 - Pictures in a grid loaded in a long single file: at most 6 were requested at once, a limit set for a rate limit that does not apply to thumbnails. Now 24 at once (measured on the live site: 234 thumbnails took 11 s, never more than 6 open).
-
-### Changed
-
-- A new sign-in page: one column with the logo in the corner and, on wide screens, the burrow's rooms on both sides, with tunnels that light up once the form can be sent. Passkey, GitHub, Microsoft and Google share one row, and phones show everything on one screen.
-- Dialogs, menus, the details panel and the picture viewer now open and close with a short movement, and the demo shows each picture travelling into its folder. Reduced-motion settings turn this off.
-- Removed the small labels above page titles; dates in file details are shorter.
-- The phone layout is new: categories open as a sheet from the bottom that drills level by level, the folder name in the heading opens it, subfolders sit on the page, and "More" is a sheet with one row per action.
-- Short entrances for thumbnails, toasts and the selection bar, switched off by reduced motion.
-- Folder ids, chat message ids, folder hints and login identities are UUIDs now, like files, shares and accounts. A counting id (31, 32, ...) told a stranger how many folders exist. Migration `0025_category_uuid_ids.sql` moves every reference over in one transaction and rebuilds the folder tree paths; chat cards that named a folder follow it. Addresses with the old number (`?c=31`) open the drive without a folder instead of an error. The folder list keeps its order by creation time, and a tie between two folders that both claim a file goes to the first name alphabetically instead of the lower id.
-
-### Added
-
-- A guided tour for new accounts: it lights the part of the page it talks about, shows how far along it is, has Back and Next, and moves on by itself when the person adds a file or makes a folder. It offers itself once on the first visit and can be started again from the account menu ("Take the tour").
-- The sorter takes the day a picture was taken into account: when nearly all of the pictures you filed from one day sit in one folder (at least three, 80 %), a new picture of that day gets a few extra votes for it, so an outing ends up in one folder even when a mountain top and a lunch table look nothing alike. A day spread over several folders says nothing.
-- Every folder can have its own filters (`GET/PUT/DELETE /api/categories/:id/rule`): file endings and kinds that may enter (strict by default, pictures only when pictures are among them), words in the file name, a description with "look for" and "do not take" phrases for the picture model, a confidence bar of its own, and one "everything else" folder per account. A folder named after an office program or a kind of file (`Word`, `Excel`, `PowerPoint`, `PDF`, `Video`, `Audio`, and their German names) is limited to its own file endings without any setup.
-- "Let the AI look at this folder" (`POST /api/categories/:id/analyse`) proposes a rule from the folder, its neighbours and the names of its files, and "Find more like these" (`GET/POST /api/categories/:id/similar`) lists unsorted pictures that resemble the ones filed there and files the chosen ones as examples.
-- A folder can be shown by day, month or year (`GET /api/categories/:id/timeline`), newest first, with sticky date headings and a date line at the edge, dated by when the photo was taken and else when it was uploaded.
-- A Getting started checklist on the drive page that ticks itself from what is in the drive, and skeleton placeholders shaped like the files, search results, review list and shares while they load.
-- An Export all button on the drive page downloads every file as one zip, filed in your folders, with the file list. The browser downloads it itself through a one-minute link, so a large drive streams to disk instead of filling the page's memory; the profile page's data download uses the same link.
-- The assistant's answers are drawn, not run together: folder trees as a connected tree with counts, step chains (`A -> B -> C`) as linked boxes, and bulleted lists as nested lists. "Which categories do I have?" (and the German "welche Ordner habe ich") is answered from the database as a tree. Replies may be up to 900 characters.
-- Duplicate detection looks at content, not names: a text saved with other line endings, a BOM or trailing blanks, and a Word, Excel, PowerPoint, OpenDocument, EPUB or zip file saved again (only timestamps and `docProps` differ) now count as exact copies. Files stored earlier get their content key in the background.
-- The assistant keeps answering when you leave its page, and a notice in the bottom-right corner tells you when the answer is ready. A page opened mid-answer shows it as thinking.
-- The sorter never files a picture into a video, audio, media, archive or route folder (or one named after such an extension), whatever the picture model makes of the folder name.
-- `GET /api/info` answers name, version, revision, build date and repository URL, the same shape every app of the stack answers (`/api/version` stays and returns the same). The build date is now stamped into the image, where it was empty before.
-- The live dot in the bottom bar pulses with the same slow animation as in the other apps.
-- Passkeys (WebAuthn): an account can add passkeys on the profile page and sign in with one from the sign-in page, without a username or a password. Up to ten per account; password sign-in stays.
-- The page no longer sends the password. It sends a PBKDF2 proof derived from it, and the server stores an Argon2id hash of that proof. An account created before moves to the new scheme on its next password sign-in (the page sends the typed password once for it, then never again). Rolling back to an older release after that would not accept the account's password; sign in with a passkey or an OIDC provider, or reset it.
 
 ## [1.6.1] - 2026-11-24
 
