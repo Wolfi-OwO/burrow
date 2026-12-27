@@ -52,22 +52,24 @@ export const storageService = {
      * the reserve. Called before any byte is accepted, so nothing half-stored needs cleaning up.
      *
      * @param bytes - How much is about to be written.
+     * @param promised - Disk space already promised to unfinished uploads, of any account.
      * @throws {QuotaExceededError} With a message fit for the person.
      */
-    async assertRoom(userId: string, bytes: number): Promise<void> {
+    async assertRoom(userId: string, bytes: number, promised = 0): Promise<void> {
         const size = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
         const { used, quota } = await storageService.usage(userId);
         if (quota !== null && used + size > quota)
             throw new QuotaExceededError(
                 `Your storage is full: ${gb(used)} of ${gb(quota)} used. Delete files you no longer need to make room.`,
             );
+        const needed = size + promised;
         let free = await storageService.diskFree();
-        if (free - size < config.quota.diskReserveBytes && isCache()) {
+        if (free - needed < config.quota.diskReserveBytes && isCache()) {
             // The disk is a cache in front of the object store: make room by dropping what is cold, then look again.
-            await blobStore.sweep(free, config.quota.diskReserveBytes + size).catch(() => 0);
+            await blobStore.sweep(free, config.quota.diskReserveBytes + needed).catch(() => 0);
             free = await storageService.diskFree();
         }
-        if (free - size < config.quota.diskReserveBytes)
+        if (free - needed < config.quota.diskReserveBytes)
             throw new QuotaExceededError(
                 'The server is out of storage right now, so nothing can be added. Please try again later.',
             );

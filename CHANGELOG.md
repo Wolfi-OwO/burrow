@@ -8,6 +8,10 @@ first release is cut.
 
 ## [Unreleased]
 
+### Fixed
+
+- Many accounts starting large uploads at once can no longer fill the disk: space promised to unfinished uploads is counted for everyone, not only for the account that asks.
+
 ### Added
 
 - Uploads go through a queue that survives restarts: each file is stored, previewed, tagged and sorted one step at a time, a failed step is tried again after a growing pause, and the upload tray shows where every file stands.

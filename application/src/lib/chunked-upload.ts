@@ -175,8 +175,28 @@ async function pendingBytes(
     return total + (rows[0] as { n: number }).n;
 }
 
+/**
+ * Disk space that unfinished uploads of every account still need. The file of a session is sparse, so a piece that
+ * has not arrived takes no room yet and the free space of the disk does not show what has already been promised.
+ */
+async function promisedBytes(): Promise<number> {
+    let total = 0;
+    for (const entry of await readdir(root)) {
+        if (!SESSION_ID.test(entry)) continue;
+        try {
+            const { size } = await readMeta(join(root, entry));
+            const { blocks } = await stat(join(root, entry, 'data'));
+            total += Math.max(0, size - blocks * 512);
+        } catch {
+            continue; // finished or removed while being read
+        }
+    }
+    return total;
+}
+
 export const chunkedUpload = {
     pendingBytes,
+    promisedBytes,
     async start(
         userId: string,
         input: {

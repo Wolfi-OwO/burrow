@@ -19,6 +19,8 @@ const maxBytesFor = async (req: Request): Promise<number> =>
         ? config.adminMaxFileBytes
         : config.maxFileBytes;
 
+const startSlot = semaphore(1);
+
 /** Announces a big file: the answer says how large each piece is and how many there will be. */
 export const start = asyncHandler(async (req, res) => {
     const { name, size, mime, categoryId, fingerprint } = req.body as {
@@ -30,13 +32,17 @@ export const start = asyncHandler(async (req, res) => {
     };
     if (categoryId !== undefined && !(await categoryRepository.findById(uid(req), categoryId)))
         throw new NotFoundError('Category not found.');
-    // Refused now, before a single piece is sent, rather than after hours of upload.
-    await storageService.assertRoom(
-        uid(req),
-        size + (await chunkedUpload.pendingBytes(uid(req), { name, size, fingerprint })),
-    );
-    res.status(201).json(
-        await chunkedUpload.start(
+    const limit = await maxBytesFor(req);
+    // Checking and creating happen one at a time: started together, every upload would see the same free disk.
+    const release = await startSlot();
+    try {
+        // Refused now, before a single piece is sent, rather than after hours of upload.
+        await storageService.assertRoom(
+            uid(req),
+            size + (await chunkedUpload.pendingBytes(uid(req), { name, size, fingerprint })),
+            await chunkedUpload.promisedBytes(),
+        );
+        const session = await chunkedUpload.start(
             uid(req),
             {
                 name,
@@ -45,9 +51,12 @@ export const start = asyncHandler(async (req, res) => {
                 categoryId: categoryId ?? null,
                 ...(fingerprint ? { fingerprint } : {}),
             },
-            await maxBytesFor(req),
-        ),
-    );
+            limit,
+        );
+        res.status(201).json(session);
+    } finally {
+        release();
+    }
 });
 
 export const status = asyncHandler(async (req, res) => {
