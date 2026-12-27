@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { config } from '../config/index.ts';
 import { getPool } from '../database/connection.ts';
 import { tryLock } from './cluster.ts';
 import { AppError } from './errors.ts';
@@ -20,11 +21,14 @@ export interface Job {
     payload: Record<string, unknown>;
 }
 
-/** What a step leaves behind: the name of the next step, or the finished job's result. */
-export type Outcome = { next: string } | Record<string, unknown> | void;
+/** What a step leaves behind: the name of the next step (and the lane it moves to), or the finished job's result. */
+export type Outcome = { next: string; lane?: Lane } | Record<string, unknown> | void;
 
-/** `files` is what a person waits for after an upload; `bulk` is zips and link imports, which can take an hour. */
-export type Lane = 'files' | 'bulk';
+/**
+ * `files` stores what a person just uploaded, `process` makes previews and sorts, `large` does that for very big
+ * pictures so they hold up nobody, and `bulk` is zips and link imports, which can take an hour.
+ */
+export type Lane = 'files' | 'process' | 'large' | 'bulk';
 
 interface Handler {
     lane: Lane;
@@ -41,10 +45,23 @@ export class PermanentError extends Error {}
 const MAX_ATTEMPTS = 5;
 const POLL_MS = Number(process.env.JOB_POLL_MS) || 2_000;
 const BACKOFF_MS = Number(process.env.JOB_BACKOFF_MS) || 5_000;
-const LANES: Lane[] = ['files', 'bulk'];
+/** Jobs of one lane that may run at the same time. */
+const SLOTS: Record<Lane, number> = { files: 4, process: 3, large: 1, bulk: 1 };
+const LANES = Object.keys(SLOTS) as Lane[];
+/**
+ * A running job holds a database connection for its lock and needs more for its work, so the pool limits how many run.
+ * What is left after the listeners, the leader and finishing uploads is shared. Storing and zips may always run one
+ * (the budget the server has always had), so a full queue of pictures never stops an upload from being saved.
+ */
+const atOnce = (): number => Math.max(1, Math.floor((config.databasePoolMax - 5) / 3));
+const mayStart = (lane: Lane): boolean => {
+    const mine = busy.get(lane) ?? 0;
+    if (mine === 0 && (lane === 'files' || lane === 'bulk')) return true;
+    return mine < SLOTS[lane] && [...busy.values()].reduce((a, b) => a + b, 0) < atOnce();
+};
 
 const handlers = new Map<string, Handler>();
-const busy = new Set<Lane>();
+const busy = new Map<Lane, number>();
 const wanted = new Set<Lane>();
 const running = new Set<string>();
 
@@ -97,13 +114,14 @@ async function runStep(id: string): Promise<boolean> {
             tell(job, row.name, 'running', row.step);
             const outcome = (await handler.run(job)) ?? {};
             if ('next' in outcome && typeof outcome.next === 'string') {
-                // Back into the line, behind files that still wait to be stored.
+                const lane = (outcome as { lane?: Lane }).lane ?? null;
                 await getPool().query(
-                    `UPDATE background_jobs SET status = 'queued', step = $2, attempts = 0, priority = 1,
-                            last_error = NULL WHERE id = $1`,
-                    [id, outcome.next],
+                    `UPDATE background_jobs SET status = 'queued', step = $2, lane = COALESCE($3, lane), attempts = 0,
+                            priority = 1, last_error = NULL WHERE id = $1`,
+                    [id, outcome.next, lane],
                 );
                 tell(job, row.name, 'queued', outcome.next);
+                if (lane) wake(lane);
                 return true;
             }
             await getPool().query(
@@ -131,7 +149,7 @@ async function runStep(id: string): Promise<boolean> {
             );
             tell(job, row.name, over ? 'failed' : 'queued', row.step);
             if (over) handler.failed(job, message);
-            else setTimeout(() => wake(handler.lane), pause + 50).unref();
+            else setTimeout(() => LANES.forEach(wake), pause + 50).unref();
         }
         return true;
     } finally {
@@ -140,40 +158,37 @@ async function runStep(id: string): Promise<boolean> {
     }
 }
 
-/** Works through a lane, one step at a time, until nothing is due. */
+/** Takes one due job of a lane after the other until there is none; several of these run side by side. */
 async function work(lane: Lane): Promise<void> {
-    if (busy.has(lane)) {
-        wanted.add(lane);
-        return;
-    }
-    busy.add(lane);
+    busy.set(lane, (busy.get(lane) ?? 0) + 1);
     try {
-        do {
-            wanted.delete(lane);
-            let worked = true;
-            while (worked && !isDraining()) {
-                const { rows } = await getPool().query(
-                    `SELECT id FROM background_jobs
-                     WHERE finished_at IS NULL AND lane = $1 AND run_after <= now()
-                     ORDER BY priority, created_at LIMIT 10`,
-                    [lane],
-                );
-                worked = false;
-                // The first one nobody else holds.
-                for (const { id } of rows as { id: string }[]) {
-                    worked = await runStep(id);
-                    if (worked) break;
-                }
+        let worked = true;
+        while (!isDraining() && (worked || wanted.delete(lane))) {
+            const { rows } = await getPool().query(
+                `SELECT id FROM background_jobs
+                 WHERE finished_at IS NULL AND lane = $1 AND run_after <= now()
+                 ORDER BY priority, created_at LIMIT 20`,
+                [lane],
+            );
+            worked = false;
+            // The first one nobody else holds.
+            for (const { id } of rows as { id: string }[]) {
+                if (running.has(id)) continue;
+                worked = await runStep(id);
+                if (worked) break;
             }
-        } while (wanted.has(lane) && !isDraining());
+        }
     } finally {
-        busy.delete(lane);
+        busy.set(lane, (busy.get(lane) ?? 1) - 1);
     }
 }
 
 function wake(lane: Lane): void {
     if (!isWorker() || isDraining()) return;
-    work(lane).catch((error: unknown) => logger.warn({ err: error }, 'could not work on jobs'));
+    // A job written down while every slot was about to stop is still seen.
+    wanted.add(lane);
+    for (let n = 0; n < SLOTS[lane] && mayStart(lane); n++)
+        work(lane).catch((error: unknown) => logger.warn({ err: error }, 'could not work on jobs'));
 }
 
 /** Writes the job down. Answer the request only after this has returned. */
@@ -181,7 +196,7 @@ export async function enqueue(
     userId: string,
     kind: string,
     payload: Job['payload'],
-    options: { id?: string; step?: string; name?: string; priority?: number } = {},
+    options: { id?: string; step?: string; lane?: Lane; name?: string; priority?: number } = {},
 ): Promise<string> {
     const handler = handlers.get(kind);
     if (!handler) throw new Error(`No handler for ${kind} jobs.`);
@@ -194,13 +209,13 @@ export async function enqueue(
             userId,
             kind,
             JSON.stringify(payload),
-            handler.lane,
+            options.lane ?? handler.lane,
             options.step ?? null,
             options.name ?? null,
             options.priority ?? 1,
         ],
     );
-    wake(handler.lane);
+    wake(options.lane ?? handler.lane);
     return id;
 }
 
