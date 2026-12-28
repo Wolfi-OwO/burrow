@@ -15,6 +15,7 @@ export interface DriveFolder {
     id: string;
     name: string;
     parentId: string | null;
+    depth: number;
     fileCount: number;
 }
 
@@ -62,10 +63,12 @@ export const sharedDriveService = {
             owner: scope.ownerName,
             rights: scope.rights,
             root: scope.root,
-            folders: (await folders(scope)).map((c) => ({
+            // The shared folder comes first and is depth 0, like a top-level folder of a shared drive.
+            folders: (await folders(scope)).map((c, _i, list) => ({
                 id: c.id,
                 name: c.name,
                 parentId: c.id === scope.root ? null : c.parentId,
+                depth: scope.root === null ? c.depth : c.depth - (list[0]?.depth ?? c.depth),
                 fileCount: c.fileCount,
             })),
         };
@@ -145,7 +148,8 @@ export const sharedDriveService = {
         if (patch.name !== undefined) {
             const before = await fileName(scope, id);
             const renamed = await fileService.rename(scope.ownerId, id, patch.name);
-            await record(scope, 'renamed', `${before} to ${renamed.name}`);
+            if (renamed.name !== before)
+                await record(scope, 'renamed', `${before} to ${renamed.name}`);
         }
     },
 

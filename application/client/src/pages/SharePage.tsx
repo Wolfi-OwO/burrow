@@ -7,6 +7,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { previewable } from '../components/FilePreview.tsx';
 import { Lightbox } from '../components/Lightbox.tsx';
 import { Mark } from '../components/Masthead.tsx';
+import { useSharedDrive } from '../components/SharedTools.tsx';
 import { ProtectedImage, Spinner } from '../components/ui.tsx';
 import { api, ApiError, fetchBlob } from '../lib/api.ts';
 import { isId } from '../lib/ids.ts';
@@ -52,6 +53,12 @@ export function SharePage(): ReactNode {
               }
             : undefined,
     };
+    // A link to one file has no drive to work in, and rights exist only for named, signed-in people.
+    const drive = useSharedDrive(
+        token,
+        Boolean(user) && page.data !== undefined && page.data.share.kind !== 'file',
+        folder,
+    );
     const failure = page.error instanceof ApiError ? page.error : null;
     const images = (page.data?.files ?? []).filter((f) => previewable(f.name, f.mime));
     const at = open ? images.findIndex((f) => f.id === open.id) : -1;
@@ -79,7 +86,18 @@ export function SharePage(): ReactNode {
                     </span>
                 ) : null}
             </header>
-            <main id="main" className="share-main">
+            <main
+                id="main"
+                className="share-main"
+                onDragOver={(event) => {
+                    if (drive.canAdd) event.preventDefault();
+                }}
+                onDrop={(event) => {
+                    if (!drive.canAdd) return;
+                    event.preventDefault();
+                    drive.drop(event.dataTransfer.files);
+                }}
+            >
                 {page.isLoading ? (
                     <p className="muted">
                         <Spinner /> Opening the link
@@ -133,49 +151,51 @@ export function SharePage(): ReactNode {
                                 : ''}
                             {page.data.files.length} file{page.data.files.length === 1 ? '' : 's'}
                         </p>
+                        {drive.bar}
                         {page.data.folders.length > 0 ? (
                             <div className="grid" style={{ marginBottom: 20 }}>
                                 {page.data.folders.map((f) => (
-                                    <button
-                                        key={f.id}
-                                        className="card"
-                                        onClick={() => setParams({ f: String(f.id) })}
-                                    >
-                                        <span className="thumb">
-                                            <Folder size={34} aria-hidden="true" />
-                                        </span>
-                                        <span className="fname" title={f.name}>
-                                            {f.name}
-                                        </span>
-                                        <span className="meta">
-                                            {f.fileCount} file{f.fileCount === 1 ? '' : 's'}
-                                        </span>
-                                    </button>
+                                    <div className="card-slot" key={f.id}>
+                                        <button
+                                            className="card"
+                                            onClick={() => setParams({ f: String(f.id) })}
+                                        >
+                                            <span className="thumb">
+                                                <Folder size={34} aria-hidden="true" />
+                                            </span>
+                                            <span className="fname" title={f.name}>
+                                                {f.name}
+                                            </span>
+                                            <span className="meta">
+                                                {f.fileCount} file{f.fileCount === 1 ? '' : 's'}
+                                            </span>
+                                        </button>
+                                        {drive.menu({ kind: 'folder', id: f.id, name: f.name })}
+                                    </div>
                                 ))}
                             </div>
                         ) : null}
                         <div className="grid">
                             {page.data.files.map((file) => (
-                                <button
-                                    key={file.id}
-                                    className="card"
-                                    onClick={() => setOpen(file)}
-                                >
-                                    <span className="thumb">
-                                        {file.mime.startsWith('image/') ? (
-                                            <ProtectedImage
-                                                path={`/api/s/${token}/files/${file.id}/thumbnail`}
-                                                alt=""
-                                            />
-                                        ) : (
-                                            <FileText size={34} aria-hidden="true" />
-                                        )}
-                                    </span>
-                                    <span className="fname" title={file.name}>
-                                        {file.name}
-                                    </span>
-                                    <span className="meta">{formatBytes(file.size)}</span>
-                                </button>
+                                <div className="card-slot" key={file.id}>
+                                    <button className="card" onClick={() => setOpen(file)}>
+                                        <span className="thumb">
+                                            {file.mime.startsWith('image/') ? (
+                                                <ProtectedImage
+                                                    path={`/api/s/${token}/files/${file.id}/thumbnail`}
+                                                    alt=""
+                                                />
+                                            ) : (
+                                                <FileText size={34} aria-hidden="true" />
+                                            )}
+                                        </span>
+                                        <span className="fname" title={file.name}>
+                                            {file.name}
+                                        </span>
+                                        <span className="meta">{formatBytes(file.size)}</span>
+                                    </button>
+                                    {drive.menu({ kind: 'file', id: file.id, name: file.name })}
+                                </div>
                             ))}
                         </div>
                         {pages.hasNextPage ? (

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { api } from '../lib/api.ts';
-import type { Share, ShareAccess, ShareUser } from '../lib/types.ts';
+import type { Share, ShareAccess, ShareRights, ShareUser } from '../lib/types.ts';
 import { shareUrl } from '../lib/types.ts';
 import { Dialog, useToast } from './ui.tsx';
 
@@ -128,12 +128,69 @@ function PeoplePicker({
 }
 
 /** Access and expiry controls, shared by "new link" and "edit link". */
+type Rights = Record<string, ShareRights>;
+
+const VIEW_ONLY: ShareRights = { add: false, organise: false, delete: false };
+
+const RIGHT_CHOICES: { right: keyof ShareRights; label: string }[] = [
+    { right: 'add', label: 'Add files' },
+    { right: 'organise', label: 'Rename and move' },
+    { right: 'delete', label: 'Delete' },
+];
+
+/** Everyone named can look; each tick gives that person one thing more. */
+function RightsList({
+    people,
+    rights,
+    onChange,
+}: {
+    people: ShareUser[];
+    rights: Rights;
+    onChange: (next: Rights) => void;
+}): ReactNode {
+    return (
+        <ul className="rights-list">
+            {people.map((person) => {
+                const given = rights[person.id] ?? VIEW_ONLY;
+                return (
+                    <li key={person.id}>
+                        <fieldset>
+                            <legend>{person.displayName} may also</legend>
+                            {RIGHT_CHOICES.map(({ right, label }) => (
+                                <label key={right}>
+                                    <input
+                                        type="checkbox"
+                                        checked={given[right]}
+                                        onChange={(event) =>
+                                            onChange({
+                                                ...rights,
+                                                [person.id]: {
+                                                    ...given,
+                                                    [right]: event.target.checked,
+                                                },
+                                            })
+                                        }
+                                    />
+                                    {label}
+                                </label>
+                            ))}
+                        </fieldset>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
 function ShareForm({
+    kind,
     initial,
     submitLabel,
     busy,
     onSubmit,
 }: {
+    /** A single file can only be looked at. */
+    kind: Share['kind'];
     initial?: Share;
     submitLabel: string;
     busy: boolean;
@@ -141,11 +198,15 @@ function ShareForm({
         access: ShareAccess;
         expiresInHours: number | null | undefined;
         users: ShareUser[];
+        rights: Rights;
     }) => void;
 }): ReactNode {
     const [access, setAccess] = useState<ShareAccess>(initial?.access ?? 'link');
     const [hours, setHours] = useState<string>('never');
     const [users, setUsers] = useState<ShareUser[]>(initial?.users ?? []);
+    const [rights, setRights] = useState<Rights>(() =>
+        Object.fromEntries((initial?.users ?? []).map((u) => [u.id, u.rights])),
+    );
     return (
         <form
             className="share-form"
@@ -157,6 +218,12 @@ function ShareForm({
                     expiresInHours:
                         hours === 'keep' ? undefined : hours === 'never' ? null : Number(hours),
                     users,
+                    rights:
+                        kind === 'file'
+                            ? {}
+                            : Object.fromEntries(
+                                  users.map((u) => [u.id, rights[u.id] ?? VIEW_ONLY]),
+                              ),
                 });
             }}
         >
@@ -186,6 +253,9 @@ function ShareForm({
                     : 'Only the people you add can open it, and they have to sign in first.'}
             </p>
             {access === 'users' ? <PeoplePicker chosen={users} onChange={setUsers} /> : null}
+            {access === 'users' && kind !== 'file' && users.length > 0 ? (
+                <RightsList people={users} rights={rights} onChange={setRights} />
+            ) : null}
             <div className="field">
                 <label htmlFor="share-expiry">Link lifetime</label>
                 <select
@@ -240,10 +310,12 @@ export function EditShareDialog({
             access: ShareAccess;
             expiresInHours: number | null | undefined;
             users: ShareUser[];
+            rights: Rights;
         }) =>
             api('PATCH', `/api/shares/${share.id}`, {
                 access: v.access,
                 userIds: v.users.map((u) => u.id),
+                rights: v.rights,
                 ...(v.expiresInHours === undefined ? {} : { expiresInHours: v.expiresInHours }),
             }),
         onSuccess: () => {
@@ -256,6 +328,7 @@ export function EditShareDialog({
     return (
         <Dialog title={`Edit link to ${share.name}`} onClose={onClose}>
             <ShareForm
+                kind={share.kind}
                 initial={share}
                 submitLabel="Save"
                 busy={save.isPending}
@@ -345,6 +418,7 @@ export function ShareDialog({
             access: ShareAccess;
             expiresInHours: number | null | undefined;
             users: ShareUser[];
+            rights: Rights;
         }) =>
             api<{ share: Share }>('POST', '/api/shares', {
                 ...(target.kind === 'file'
@@ -355,6 +429,7 @@ export function ShareDialog({
                 access: v.access,
                 expiresInHours: v.expiresInHours ?? null,
                 userIds: v.users.map((u) => u.id),
+                rights: v.rights,
             }),
         onSuccess: (r) => {
             refresh();
@@ -391,6 +466,7 @@ export function ShareDialog({
                 </div>
             ) : (
                 <ShareForm
+                    kind={target.kind}
                     submitLabel="Create link"
                     busy={create.isPending}
                     onSubmit={(v) => create.mutate(v)}

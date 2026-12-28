@@ -458,6 +458,83 @@
     gap: 8px;
     margin-bottom: 8px;
 }
+/* What each named person may do, under the people picker. */
+.rights-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.rights-list fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-s);
+}
+.rights-list legend {
+    padding: 0 4px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+.rights-list label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 2rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+.rights-list input {
+    accent-color: var(--accent);
+}
+
+/* A shared drive the visitor may change: what they can do, and the two ways to add. */
+.drive-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--surface);
+}
+.drive-bar p {
+    margin: 0;
+}
+.drive-bar label.btn {
+    cursor: pointer;
+}
+.drive-bar label.btn:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.drive-bar input[type='file'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+.row-menu .tool.danger {
+    color: var(--danger);
+}
+.card-slot {
+    display: grid;
+    position: relative;
+}
+.card-slot > .tool {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: var(--surface);
+}
+
 .share-page {
     min-height: calc(100dvh - var(--footer-h));
 }
