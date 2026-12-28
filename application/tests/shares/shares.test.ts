@@ -116,7 +116,7 @@ describe('shares', () => {
         );
     });
 
-    it("shares the whole drive: every file in every folder, and only the owner's", async () => {
+    it("shares the whole drive as its folders first, and only the owner's", async () => {
         const { owner, guest, inside, outside } = await setup();
         // a stranger's own file must never appear in the owner's drive link
         await upload(guest.token, 'theirs.png', await png(9));
@@ -129,11 +129,20 @@ describe('shares', () => {
         assert.equal(made.json.share.name, 'Everything');
         const token = made.json.share.token as string;
         const page = await api('GET', `/api/s/${token}`);
+        // At the top: the folders, and only the files that lie in none.
         assert.deepEqual(
-            page.json.files.map((f: { id: string }) => f.id).sort(),
-            [inside, outside].sort(),
+            page.json.files.map((f: { id: string }) => f.id),
+            [outside],
         );
+        assert.equal(page.json.folders.length, 1);
         assert.equal(page.json.hasMore, false);
+        const folder = page.json.folders[0].id as string;
+        const opened = await api('GET', `/api/s/${token}?folder=${folder}`);
+        assert.deepEqual(
+            opened.json.files.map((f: { id: string }) => f.id),
+            [inside],
+        );
+        assert.equal(opened.json.trail[0].id, 'drive');
         const thumb = await api('GET', `/api/s/${token}/files/${outside}/thumbnail`);
         assert.equal(thumb.status, 200);
         const theirs = (await api('GET', '/api/files?limit=10', { token: guest.token })).json

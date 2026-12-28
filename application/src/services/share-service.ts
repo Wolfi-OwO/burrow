@@ -184,47 +184,45 @@ export const shareService = {
             const file = await fileRepository.findById(share.ownerId, share.fileId);
             return { share, files: file ? [file] : [], hasMore: false, folders: [], trail: [] };
         }
-        if (share.categoryId === null) {
-            const files = await fileRepository.list(share.ownerId, {
-                limit: SHARED_PAGE,
-                offset,
-            });
-            return { share, files, hasMore: files.length === SHARED_PAGE, folders: [], trail: [] };
-        }
-        // A shared folder opens like the drive does: its own files, and every folder below it as a card that opens in
-        // turn. Only folders inside the shared one can be asked for.
+        // A shared folder, and a shared drive, open like the drive does: the files lying directly there, and every
+        // folder below as a card that opens in turn. Only folders inside what is shared can be asked for.
         const nodes = await categoryRepository.listTree(share.ownerId);
-        const root = nodes.find((c) => c.id === share.categoryId);
-        if (!root) throw new NotFoundError('This link does not exist or has expired.');
+        const root =
+            share.categoryId === null ? null : nodes.find((c) => c.id === share.categoryId);
+        if (root === undefined) throw new NotFoundError('This link does not exist or has expired.');
+        const inside = (c: CategoryNode): boolean =>
+            root === null || c.id === root.id || c.path.startsWith(`${root.path}.`);
         const here =
-            folderId === undefined
-                ? root
-                : nodes.find(
-                      (c) =>
-                          c.id === folderId &&
-                          (c.id === root.id || c.path.startsWith(`${root.path}.`)),
-                  );
-        if (!here) throw new NotFoundError('That folder is not part of this link.');
+            folderId === undefined ? root : nodes.find((c) => c.id === folderId && inside(c));
+        if (here === undefined) throw new NotFoundError('That folder is not part of this link.');
         const pick = (c: CategoryNode): SharedFolder => ({
             id: c.id,
             name: c.name,
-            fileCount: c.fileCount,
+            // With the folders inside it: a folder that only holds folders is not an empty one.
+            fileCount: nodes
+                .filter((n) => n.id === c.id || n.path.startsWith(`${c.path}.`))
+                .reduce((sum, n) => sum + n.fileCount, 0),
         });
         const files = await fileRepository.list(share.ownerId, {
-            category: here.id,
+            category: here?.id ?? 'unsorted',
             subtree: false,
             limit: SHARED_PAGE,
             offset,
         });
+        const trail = nodes
+            .filter((c) => here && (here.path === c.path || here.path.startsWith(`${c.path}.`)))
+            .filter(inside)
+            .map(pick);
         return {
             share,
             files,
             hasMore: files.length === SHARED_PAGE,
-            folders: nodes.filter((c) => c.parentId === here.id).map(pick),
-            trail: nodes
-                .filter((c) => here.path === c.path || here.path.startsWith(`${c.path}.`))
-                .filter((c) => c.id === root.id || c.path.startsWith(`${root.path}.`))
-                .map(pick),
+            folders: nodes.filter((c) => c.parentId === (here?.id ?? null)).map(pick),
+            // The drive itself is the first step back.
+            trail:
+                root === null
+                    ? [{ id: 'drive', name: share.targetName, fileCount: 0 }, ...trail]
+                    : trail,
         };
     },
 
