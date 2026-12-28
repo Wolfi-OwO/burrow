@@ -975,14 +975,27 @@ select.input {
     vertical-align: top;
 }
 
-/* The files named in the delete question: one line each, a long name is cut, never wraps the dialog. */
-.delete-names {
-    margin: 0 0 10px;
+/* What a delete takes with it: a row of square tiles, the last one counting the rest. */
+.delete-tiles {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0 0 12px;
     padding: 0;
     list-style: none;
 }
-.delete-names li {
+.delete-tiles li {
+    display: grid;
+    place-items: center;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    aspect-ratio: 1;
+    border-radius: var(--r-s);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+.delete-tiles img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }

@@ -10,6 +10,7 @@ first release is cut.
 
 ### Added
 
+- A share link pasted into a chat shows its name and a picture from the shared file or folder. Only links anyone may open do this; whole-drive links keep the standard picture.
 - Several files can be deleted at once: a Select button in the drive (under More on a phone), a Delete button in the selection bar and the Delete key, with a question first (`POST /api/files/delete`).
 - The assistant can delete pictures by what they show ("delete the screenshots with chat messages"). It lists every match, you untick what should stay, and only the button deletes them; a typed "yes" does not. Before, it could answer such a request by removing the folder.
 - Uploads go through a queue that survives restarts: each file is stored, previewed, tagged and sorted one step at a time, a failed step is tried again after a growing pause, and the upload tray shows where every file stands.
@@ -32,6 +33,8 @@ first release is cut.
 
 ### Changed
 
+- The delete question shows the pictures that go instead of their file names. Folders are picked for deleting with a small tick in the sidebar, or Ctrl-click, instead of large checkboxes.
+- A release deploys production only. Staging gets each commit on main once its tests pass.
 - A large upload needs about a third of the memory it did (630 MB to 229 MB for 1 GB): it is sent to the bucket in smaller parts, still encrypted by the server, and the request no longer waits for it.
 - On a phone a long file name no longer pushes the rows of the upload tray past its edge.
 - A server with its own compose file has to add the `burrow-worker` service and `JOBS_WORKER=external`; without them the web server does the work itself.
@@ -44,6 +47,7 @@ first release is cut.
 
 ### Fixed
 
+- The Months timeline no longer jumps or marks the wrong month.
 - Burrow now gives way to the other applications on its server when the processor is busy.
 - A web copy that is removed now finishes running uploads and downloads instead of cutting them off after 10 seconds (up to 2 hours on scale-down, 4 minutes on a deploy).
 - A picture's small preview is made before the original is stored, so it is there as soon as the file shows up.

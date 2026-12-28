@@ -7,6 +7,7 @@ import {
     Folder,
     FolderOpen,
     Layers,
+    Check,
     CheckSquare,
     FolderInput,
     Inbox,
@@ -494,11 +495,11 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
             </div>
             {selecting ? (
                 <div className="tree-bulk" role="toolbar" aria-label="Selected categories">
-                    <span className="small">
+                    <span className={`small${picked.size === 0 ? ' hint' : ''}`}>
                         {picked.size === 0
                             ? drill
                                 ? 'Tick the folders.'
-                                : 'Tick folders; shift-click takes a range.'
+                                : 'Click folders; shift-click takes a range.'
                             : `${String(picked.size)} selected`}
                     </span>
                     <button
@@ -555,9 +556,13 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                                     event.dataTransfer.setData(DRAG_CATEGORY, String(node.id))
                                 }
                                 {...dropProps(node.id)}
-                                onClick={(event: MouseEvent) =>
-                                    selecting ? pick(node, event) : onSelect(node.id)
-                                }
+                                onClick={(event: MouseEvent) => {
+                                    // Ctrl/cmd-click starts selecting without the Select button.
+                                    if (selecting || event.ctrlKey || event.metaKey) {
+                                        setSelecting(true);
+                                        pick(node, event);
+                                    } else onSelect(node.id);
+                                }}
                                 onMouseDown={(event) => {
                                     // No text selection while shift-clicking a range.
                                     if (selecting && event.shiftKey) event.preventDefault();
@@ -572,22 +577,12 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                                     }
                                 }}
                                 aria-current={selected === node.id}
+                                aria-pressed={
+                                    selecting
+                                        ? picked.has(node.id) || impliedByPick(node)
+                                        : undefined
+                                }
                             >
-                                {selecting ? (
-                                    <input
-                                        type="checkbox"
-                                        className="pick-box"
-                                        checked={picked.has(node.id) || impliedByPick(node)}
-                                        disabled={impliedByPick(node)}
-                                        aria-label={`Select ${node.name}`}
-                                        title={`Select ${node.name}`}
-                                        onChange={() => undefined}
-                                        onClick={(event) => {
-                                            event.stopPropagation();
-                                            pick(node, event);
-                                        }}
-                                    />
-                                ) : null}
                                 {hasChildren.has(node.id) ? (
                                     <span
                                         role="button"
@@ -623,7 +618,14 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                                         </RowMenu>
                                     </span>
                                 )}
-                                <span className="n">{node.fileCount || ''}</span>
+                                {selecting ? (
+                                    // The tick takes the count's place, so no row moves or grows.
+                                    <span className="tree-tick" aria-hidden="true">
+                                        <Check size={11} strokeWidth={3.5} />
+                                    </span>
+                                ) : (
+                                    <span className="n">{node.fileCount || ''}</span>
+                                )}
                             </div>
                         </div>
                     ))}

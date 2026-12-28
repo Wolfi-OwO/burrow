@@ -23,5 +23,6 @@ shareRouter.get('/users/search', requireAuth, validateQuery(userSearchSchema), s
 /** Opening a link: open to anyone holding it, with the access rule enforced inside the service. */
 export const publicShareRouter = Router();
 publicShareRouter.get('/s/:token', optionalAuth, share.open);
+publicShareRouter.get('/s/:token/preview', share.preview);
 publicShareRouter.get('/s/:token/files/:fileId/content', optionalAuth, share.content);
 publicShareRouter.get('/s/:token/files/:fileId/thumbnail', optionalAuth, share.thumbnail);

@@ -881,7 +881,7 @@ export function DrivePage(): ReactNode {
             {confirmingDelete && picked.size > 0 ? (
                 <DeleteFilesDialog
                     count={picked.size}
-                    names={listed.filter((f) => picked.has(f.id)).map((f) => f.name)}
+                    files={listed.filter((f) => picked.has(f.id))}
                     busy={deleteSelection.isPending}
                     onCancel={() => setConfirmingDelete(false)}
                     onConfirm={() => deleteSelection.mutate([...picked])}

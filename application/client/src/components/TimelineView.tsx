@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -49,6 +49,8 @@ export function TimelineView({
             ),
         getNextPageParam: (last, pages) =>
             last.files.length < PAGE ? undefined : pages.length * PAGE,
+        // Days, months and years show the same files. Without this, switching emptied the pane and the page jumped.
+        placeholderData: keepPreviousData,
     });
     const files = useMemo(() => query.data?.pages.flatMap((p) => p.files) ?? [], [query.data]);
     const buckets = query.data?.pages[0]?.buckets ?? [];
@@ -68,23 +70,23 @@ export function TimelineView({
     const sectionEls = useRef(new Map<string, HTMLElement>());
     // The pictures scroll in their own pane, so the page around it stays where it is.
     const scroller = useRef<HTMLDivElement | null>(null);
-    useEffect(() => {
-        const seen = new Map<string, number>();
-        const observer = new IntersectionObserver(
-            (entries) => {
-                for (const e of entries)
-                    seen.set(
-                        (e.target as HTMLElement).dataset.key ?? '',
-                        e.boundingClientRect.top - (e.rootBounds?.top ?? 0),
-                    );
-                const top = [...seen].filter(([, y]) => y <= 160).sort((a, b) => b[1] - a[1])[0];
-                setActive(top?.[0] ?? sections[0]?.key ?? null);
-            },
-            { root: scroller.current, rootMargin: '-40px 0px -60% 0px', threshold: [0, 1] },
-        );
-        for (const el of sectionEls.current.values()) observer.observe(el);
-        return () => observer.disconnect();
+    // Read from where the headings are now, on each scroll. An observer only reports when a section crosses its
+    // threshold, so inside a month longer than the pane it kept an old answer.
+    const readActive = useCallback((): void => {
+        const pane = scroller.current;
+        if (!pane) return;
+        const line = pane.getBoundingClientRect().top + 48;
+        let current = sections[0]?.key ?? null;
+        for (const { key } of sections) {
+            const el = sectionEls.current.get(key);
+            if (!el || el.getBoundingClientRect().top > line) break;
+            current = key;
+        }
+        setActive(current);
     }, [sections]);
+    useEffect(readActive, [readActive]);
+    // A month can run over the end of a loaded page; its heading counts the whole period, not what is here so far.
+    const counts = useMemo(() => new Map(buckets.map((b) => [b.key, b.count])), [buckets]);
 
     const hasFiles = files.length > 0;
     // The pane takes the rest of the window below it. On first show the page is scrolled once so the pane starts just
@@ -142,10 +144,8 @@ export function TimelineView({
             let next = query.hasNextPage;
             setTravelling(tickKey);
             try {
-                // The period may be on a page that is not loaded yet. Load until it is, and keep the pane gliding
-                // down to the end of what is there, so the person sees the folder pass by instead of a frozen page.
+                // The period may be on a page that is not loaded yet: load until it is. The mark pulses meanwhile.
                 while (!found && next) {
-                    pane.scrollTo({ top: pane.scrollHeight, behavior: 'smooth' });
                     const result = await query.fetchNextPage();
                     next = result.hasNextPage;
                     found = sectionForTick(
@@ -160,26 +160,12 @@ export function TimelineView({
                 }
                 if (!found) return;
                 const key = found.key;
-                const el = (): HTMLElement | undefined => sectionEls.current.get(key);
-                const target = el();
-                if (target) pane.scrollTo({ top: topOf(target), behavior: 'smooth' });
-                // Pictures keep loading and shift the page while the glide runs; correct once it has settled, unless
-                // the person has taken over by scrolling.
-                let stop = false;
-                const cancel = (): void => {
-                    stop = true;
-                };
-                pane.addEventListener('wheel', cancel, { once: true, passive: true });
-                pane.addEventListener('touchstart', cancel, { once: true, passive: true });
-                for (const delay of [700, 1200, 2000])
-                    setTimeout(() => {
-                        const t = el();
-                        if (!stop && t) pane.scrollTo({ top: topOf(t), behavior: 'instant' });
-                    }, delay);
-                setTimeout(() => {
-                    pane.removeEventListener('wheel', cancel);
-                    pane.removeEventListener('touchstart', cancel);
-                }, 2100);
+                const target = sectionEls.current.get(key);
+                if (!target) return;
+                // Glide only to somewhere near. Over a whole year the pictures streamed past and the pane then
+                // snapped two more times to correct itself.
+                const near = Math.abs(topOf(target) - pane.scrollTop) < pane.clientHeight * 2;
+                pane.scrollTo({ top: topOf(target), behavior: near ? 'smooth' : 'instant' });
             } finally {
                 setTravelling(null);
             }
@@ -201,7 +187,7 @@ export function TimelineView({
     let before = 0;
     return (
         <div className="timeline" ref={frame} style={paneH ? { height: paneH } : undefined}>
-            <div className="tl-body" ref={scroller} tabIndex={-1}>
+            <div className="tl-body" ref={scroller} tabIndex={-1} onScroll={readActive}>
                 {sections.map((section) => (
                     <section
                         key={section.key}
@@ -215,7 +201,8 @@ export function TimelineView({
                         <h2 className="tl-heading">
                             <span>{section.label}</span>
                             <small>
-                                {section.items.length} file{section.items.length === 1 ? '' : 's'}
+                                {counts.get(section.key) ?? section.items.length} file
+                                {(counts.get(section.key) ?? section.items.length) === 1 ? '' : 's'}
                             </small>
                         </h2>
                         <div className="grid tl-grid">

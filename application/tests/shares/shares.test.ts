@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, it } from 'node:test';
 
-import { api, closeServer, png, registerOwner, resetDatabase, upload } from '../common.ts';
+import { api, base, closeServer, png, registerOwner, resetDatabase, upload } from '../common.ts';
 
 /** The owner, one stranger account, a category with one file inside, and a file left unfiled. */
 async function setup(): Promise<{
@@ -44,9 +44,7 @@ describe('shares', () => {
             page.json.files.map((f: { id: string }) => f.id),
             [inside],
         );
-        const bytes = await fetch(
-            `${(await import('../common.ts')).base}/api/s/${token}/files/${inside}/content`,
-        );
+        const bytes = await fetch(`${base}/api/s/${token}/files/${inside}/content`);
         assert.equal(bytes.status, 200);
         assert.equal(
             (await api('GET', `/api/s/${token}/files/${outside}/content`)).status,
@@ -233,5 +231,19 @@ describe('shares', () => {
             404,
         );
         assert.ok(owner);
+    });
+
+    it('gives chat apps a picture only for a link anyone may open, never for a whole drive', async () => {
+        const { owner, categoryId } = await setup();
+        const share = async (body: object): Promise<string> =>
+            (await api('POST', '/api/shares', { token: owner, body })).json.share.token as string;
+        const open = await share({ categoryId, access: 'link' });
+        const picture = await fetch(`${base}/api/s/${open}/preview`);
+        assert.equal(picture.status, 200);
+        assert.equal(picture.headers.get('content-type'), 'image/webp');
+        const restricted = await share({ categoryId, access: 'users' });
+        assert.equal((await fetch(`${base}/api/s/${restricted}/preview`)).status, 404);
+        const drive = await share({ drive: true, access: 'link' });
+        assert.equal((await fetch(`${base}/api/s/${drive}/preview`)).status, 404);
     });
 });
