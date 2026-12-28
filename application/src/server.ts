@@ -113,10 +113,11 @@ app.use(versionRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/categories', categoryRouter);
 app.use('/api', publicShareRouter);
+// Before the signed-in routers: an open link works without an account.
+app.use('/api', sharedDriveRouter);
 app.use('/api', exportDownloadRouter);
 app.use('/api', duplicateRouter);
 app.use('/api', chatRouter);
-app.use('/api', sharedDriveRouter);
 app.use('/api', shareRouter);
 app.use('/api', profileRouter);
 app.use('/api', adminRouter);

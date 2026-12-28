@@ -2,9 +2,9 @@ import { Router } from 'express';
 import type { RequestHandler } from 'express';
 
 import * as drive from '../handlers/shared-drive.handlers.ts';
-import { asyncHandler } from '../lib/errors.ts';
-import { requireAuth } from '../middlewares/auth.ts';
-import { uploadRateLimiter } from '../middlewares/rate-limit.ts';
+import { asyncHandler, BadRequestError, QuotaExceededError } from '../lib/errors.ts';
+import { optionalAuth } from '../middlewares/auth.ts';
+import { linkUploadRateLimiter, uploadRateLimiter } from '../middlewares/rate-limit.ts';
 import { uploadFileFor } from '../middlewares/upload.ts';
 import { validateBody, validateIdParam } from '../middlewares/validate.ts';
 import {
@@ -17,12 +17,24 @@ import {
     fileMoveManySchema,
     filePatchSchema,
 } from '../schemas/file.schemas.ts';
+import { shareRepository } from '../repository/share.repository.ts';
 import { need, sharedScope } from '../services/share-access.ts';
+
+/** Room for the form fields and boundaries around the file in a request body. */
+const FORM_OVERHEAD = 64 * 1024;
 
 /** Refuses before the upload is received, and measures the room of the owner, whose storage it will use. */
 const mayUpload: RequestHandler = asyncHandler(async (req, res, next) => {
-    const scope = await sharedScope(req.params.token as string, (req.user as { sub: string }).sub);
+    const user = req.user as { sub: string } | undefined;
+    const scope = await sharedScope(req.params.token as string, user?.sub ?? null);
     need(scope, 'add');
+    if (scope.viaLink) {
+        const length = Number(req.header('content-length'));
+        // Without a length nothing bounds what a stranger makes the server write to disk.
+        if (!Number.isFinite(length)) throw new BadRequestError('Send the size of the file.');
+        if (length > (await shareRepository.roomLeft(scope.shareId)) + FORM_OVERHEAD)
+            throw new QuotaExceededError('This link cannot take any more files.');
+    }
     res.locals.ownerId = scope.ownerId;
     next();
 });
@@ -34,59 +46,60 @@ const mayUpload: RequestHandler = asyncHandler(async (req, res, next) => {
 export const sharedDriveRouter = Router();
 const at = '/s/:token/drive';
 
-sharedDriveRouter.get(at, requireAuth, drive.overview);
-sharedDriveRouter.get(`${at}/files`, requireAuth, drive.files);
+sharedDriveRouter.get(at, optionalAuth, drive.overview);
+sharedDriveRouter.get(`${at}/files`, optionalAuth, drive.files);
 sharedDriveRouter.post(
     `${at}/files`,
-    requireAuth,
+    optionalAuth,
     uploadRateLimiter,
+    linkUploadRateLimiter,
     mayUpload,
     ...uploadFileFor((_req, res) => res.locals.ownerId as string),
     drive.upload,
 );
 sharedDriveRouter.post(
     `${at}/files/move`,
-    requireAuth,
+    optionalAuth,
     validateBody(fileMoveManySchema),
     drive.move,
 );
 sharedDriveRouter.post(
     `${at}/files/copy`,
-    requireAuth,
+    optionalAuth,
     validateBody(fileMoveManySchema),
     drive.copy,
 );
 sharedDriveRouter.post(
     `${at}/files/delete`,
-    requireAuth,
+    optionalAuth,
     validateBody(fileDeleteManySchema),
     drive.remove,
 );
 sharedDriveRouter.patch(
     `${at}/files/:id`,
-    requireAuth,
+    optionalAuth,
     validateIdParam(),
     validateBody(filePatchSchema),
     drive.patchFile,
 );
 sharedDriveRouter.post(
     `${at}/folders`,
-    requireAuth,
+    optionalAuth,
     validateBody(categoryCreateSchema),
     drive.createFolder,
 );
 sharedDriveRouter.patch(
     `${at}/folders/:id`,
-    requireAuth,
+    optionalAuth,
     validateIdParam(),
     validateBody(categoryPatchSchema),
     drive.renameFolder,
 );
 sharedDriveRouter.post(
     `${at}/folders/:id/move`,
-    requireAuth,
+    optionalAuth,
     validateIdParam(),
     validateBody(categoryMoveSchema),
     drive.moveFolder,
 );
-sharedDriveRouter.delete(`${at}/folders/:id`, requireAuth, validateIdParam(), drive.removeFolder);
+sharedDriveRouter.delete(`${at}/folders/:id`, optionalAuth, validateIdParam(), drive.removeFolder);

@@ -14,6 +14,19 @@ const rights = z.record(
     z.object({ add: z.boolean(), organise: z.boolean(), delete: z.boolean() }).strict(),
 );
 
+const link = z
+    .object({
+        add: z.boolean(),
+        organise: z.boolean(),
+        uploadLimit: z
+            .number()
+            .int()
+            .min(1)
+            .max(100 * 1024 ** 3)
+            .default(1024 ** 3),
+    })
+    .strict();
+
 export const shareCreateSchema = z
     .object({
         fileId: z.uuid().optional(),
@@ -23,6 +36,7 @@ export const shareCreateSchema = z
         expiresInHours: expiresInHours.default(null),
         userIds: z.array(z.uuid()).max(100).default([]),
         rights: rights.default({}),
+        link: link.optional(),
     })
     .strict()
     .refine(
@@ -39,6 +53,7 @@ export const sharePatchSchema = z
         expiresInHours: expiresInHours.optional(),
         userIds: z.array(z.uuid()).max(100).optional(),
         rights: rights.optional(),
+        link: link.optional(),
         revoked: z.boolean().optional(),
     })
     .strict();

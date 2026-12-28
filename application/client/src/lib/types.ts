@@ -70,11 +70,24 @@ export interface ShareUser {
 
 export type ShareAccess = 'link' | 'users';
 
+/** What a named person may do besides looking. */
+export interface ShareRights {
+    add: boolean;
+    organise: boolean;
+    delete: boolean;
+}
+
 /** A folder inside a shared folder, as a link's public page lists it. */
 export interface SharedFolder {
     id: string;
     name: string;
     fileCount: number;
+}
+
+export interface LinkRights {
+    add: boolean;
+    organise: boolean;
+    uploadLimit: number;
 }
 
 export interface Share {
@@ -89,7 +102,9 @@ export interface Share {
     revoked: boolean;
     expired: boolean;
     createdAt: string;
-    users: ShareUser[];
+    users: (ShareUser & { rights: ShareRights })[];
+    linkRights: LinkRights;
+    linkUploaded: number;
 }
 
 /** The absolute address of a share link, built from where the app is served. */

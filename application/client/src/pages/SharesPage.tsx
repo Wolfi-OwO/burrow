@@ -22,6 +22,14 @@ export function SharesPage(): ReactNode {
         queryKey: ['shared-with-me'],
         queryFn: () => api<{ shares: Share[] }>('GET', '/api/shared-with-me'),
     });
+    const activity = useQuery({
+        queryKey: ['share-activity'],
+        queryFn: () =>
+            api<{ activity: { actor: string; action: string; subject: string; at: string }[] }>(
+                'GET',
+                '/api/shares/activity',
+            ),
+    });
     const groups = new Map<string, Share[]>();
     for (const s of mine.data?.shares ?? []) {
         const key = `${s.kind}:${String(s.targetId)}`;
@@ -106,6 +114,27 @@ export function SharesPage(): ReactNode {
                     ))}
                 </ul>
             </section>
+            {activity.data && activity.data.activity.length > 0 ? (
+                <section aria-labelledby="changes" style={{ marginTop: 36 }}>
+                    <h2 id="changes" className="section-h">
+                        Changes by others
+                    </h2>
+                    <ul className="share-list">
+                        {activity.data.activity.map((a) => (
+                            <li key={`${a.at}${a.action}${a.subject}`} className="share-row">
+                                <span className="grow">
+                                    <strong>
+                                        {a.actor} {a.action} {a.subject}
+                                    </strong>
+                                    <span className="muted small">
+                                        {new Date(a.at).toLocaleString()}
+                                    </span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : null}
             {sharingDrive ? (
                 <ShareDialog
                     target={{ kind: 'drive', id: 'drive', name: 'your whole drive' }}
