@@ -355,6 +355,25 @@ export const fileService = {
         }
     },
 
+    /**
+     * Deletes several files at once. An id that is already gone (or is someone else's) is skipped rather than
+     * failing the batch: a selection made a minute ago may be partly stale.
+     */
+    async removeMany(userId: string, ids: string[]): Promise<number> {
+        const { deleted, orphans } = await getPool().transaction(async (tx) => {
+            const hashes = await fileRepository.removeMany(userId, ids, tx);
+            const unused: string[] = [];
+            for (const hash of new Set(hashes))
+                if ((await fileRepository.blobReferences(hash, tx)) === 0) unused.push(hash);
+            return { deleted: hashes.length, orphans: unused };
+        });
+        for (const sha256 of orphans) {
+            await getPool().query('DELETE FROM blobs WHERE sha256 = $1', [sha256]);
+            await blobStore.remove(sha256);
+        }
+        return deleted;
+    },
+
     search(userId: string, query: string, limit: number, category?: string): Promise<FileView[]> {
         return fileRepository.search(userId, query, limit, category);
     },

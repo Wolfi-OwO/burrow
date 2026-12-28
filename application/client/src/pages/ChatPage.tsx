@@ -51,6 +51,7 @@ const KIND = {
     create_category: { icon: FolderPlus, titles: ['Folder made', 'Folder exists', 'Not made'] },
     rename_category: { icon: FolderPlus, titles: ['Folder renamed', 'Same name', 'Not renamed'] },
     add_matching: { icon: ImagePlus, titles: ['Pictures filed', '', 'Nothing filed'] },
+    delete_matching: { icon: Trash2, titles: ['Pictures deleted', '', 'Nothing deleted'] },
     add_hint: { icon: BookOpenCheck, titles: ['Sorter taught', 'Already known', 'Not taught'] },
     unsort_category: { icon: Undo2, titles: ['Folder unsorted', '', 'Not unsorted'] },
     unsort_all: { icon: Undo2, titles: ['Everything unsorted', '', 'Not unsorted'] },
@@ -59,7 +60,12 @@ const KIND = {
     create_file: { icon: FileText, titles: ['File written', '', 'Not written'] },
 } as const;
 
-type Answer = (messageId: string, index: number, decision: 'confirm' | 'decline') => Promise<void>;
+type Answer = (
+    messageId: string,
+    index: number,
+    decision: 'confirm' | 'decline',
+    ids?: string[],
+) => Promise<void>;
 
 function ActionCard({
     action,
@@ -75,6 +81,10 @@ function ActionCard({
     onOpen?: (action: ChatAction) => void;
 }): ReactNode {
     const [busy, setBusy] = useState(false);
+    // Deleting: every match is shown and can be unticked, because a picture search also finds look-alikes.
+    const [kept, setKept] = useState<Set<string>>(new Set());
+    const choosing = action.type === 'delete_matching' && action.status === 'pending';
+    const ticked = choosing ? (action.fileIds ?? []).filter((id) => !kept.has(id)) : [];
     const Icon = ICON[action.status];
     const kind = KIND[action.type];
     const Kind = kind.icon;
@@ -91,7 +101,9 @@ function ActionCard({
     const answer = (decision: 'confirm' | 'decline'): void => {
         if (messageId === undefined || !onAnswer) return;
         setBusy(true);
-        void onAnswer(messageId, index, decision).finally(() => setBusy(false));
+        void onAnswer(messageId, index, decision, choosing ? ticked : undefined).finally(() =>
+            setBusy(false),
+        );
     };
     return (
         <li
@@ -115,15 +127,38 @@ function ActionCard({
                         ))}
                     </span>
                 ) : null}
+                {choosing ? (
+                    <span className="chat-card-thumbs choose">
+                        {(action.fileIds ?? []).map((id, i) => (
+                            <button
+                                key={id}
+                                type="button"
+                                role="checkbox"
+                                aria-checked={!kept.has(id)}
+                                aria-label={`Delete match ${String(i + 1)}`}
+                                onClick={() =>
+                                    setKept((previous) => {
+                                        const next = new Set(previous);
+                                        if (!next.delete(id)) next.add(id);
+                                        return next;
+                                    })
+                                }
+                            >
+                                <ProtectedImage path={`/api/files/${id}/thumbnail`} alt="" />
+                                <Check size={12} strokeWidth={3} aria-hidden="true" />
+                            </button>
+                        ))}
+                    </span>
+                ) : null}
                 {action.status === 'pending' && messageId !== undefined ? (
                     <span className="chat-card-buttons">
                         <button
                             className="btn sm danger"
-                            disabled={busy}
+                            disabled={busy || (choosing && ticked.length === 0)}
                             onClick={() => answer('confirm')}
                         >
                             {busy ? <Spinner /> : <Check size={14} />}
-                            Do it
+                            {choosing ? `Delete ${String(ticked.length)}` : 'Do it'}
                         </button>
                         <button
                             className="btn sm ghost"
@@ -322,10 +357,11 @@ export function ChatPage(): ReactNode {
         }
     };
 
-    const answer: Answer = async (messageId, index, decision) => {
+    const answer: Answer = async (messageId, index, decision, ids) => {
         try {
             await api('POST', `/api/chat/messages/${String(messageId)}/actions/${String(index)}`, {
                 decision,
+                ...(ids ? { ids } : {}),
             });
             await client.invalidateQueries({ queryKey: ['chat'] });
             if (decision === 'confirm')

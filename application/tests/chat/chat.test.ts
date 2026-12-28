@@ -674,6 +674,42 @@ describe('the assistant finding pictures and filing them', () => {
         return { near: ids[0] as string, also: ids[1] as string, far: ids[2] as string };
     }
 
+    it('offers matching pictures for deletion, never touches the folder, and deletes only what stays ticked', async () => {
+        const { token } = await registerOwner();
+        const { near, also, far } = await pictures(token);
+        const folder = (
+            await api('POST', '/api/categories', { token, body: { name: 'Shots', parentId: null } })
+        ).json.id as string;
+        await api('POST', '/api/files/move', {
+            token,
+            body: { ids: [near, also, far], categoryId: folder },
+        });
+        textEmbedding = 0;
+        next = turn('Looking.', [act('delete_matching', 'Shots', { phrase: 'a chat screenshot' })]);
+        const events = await talk(token, 'delete the chat screenshots in Shots');
+        const message = events.at(-1)?.data.message as {
+            id: string;
+            actions: { status: string; fileIds: string[] }[];
+        };
+        assert.equal(message.actions[0]?.status, 'pending');
+        assert.deepEqual([...(message.actions[0]?.fileIds ?? [])].sort(), [near, also].sort());
+
+        // A typed yes must not delete anything.
+        await talk(token, 'yes');
+        assert.equal((await api('GET', `/api/files/${near}`, { token })).status, 200);
+
+        const done = await api('POST', `/api/chat/messages/${message.id}/actions/0`, {
+            token,
+            body: { decision: 'confirm', ids: [near, far] },
+        });
+        assert.equal(done.json.action.status, 'done');
+        assert.equal((await api('GET', `/api/files/${near}`, { token })).status, 404);
+        assert.equal((await api('GET', `/api/files/${also}`, { token })).status, 200, 'unticked');
+        assert.equal((await api('GET', `/api/files/${far}`, { token })).status, 200, 'not offered');
+        const tree = (await api('GET', '/api/categories', { token })).json.categories as unknown[];
+        assert.equal(tree.length, 1);
+    });
+
     it('finds what looks like the description, waits for the yes, then files exactly those pictures', async () => {
         const { token } = await registerOwner();
         const { near, also, far } = await pictures(token);

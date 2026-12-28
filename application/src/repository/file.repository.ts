@@ -360,6 +360,7 @@ export const fileRepository = {
         vector: number[],
         exceptCategory: string | null,
         limit: number,
+        onlyUnder: string | null = null,
         db: Queryable = getPool(),
     ): Promise<{ id: string; name: string; categoryId: string | null; similarity: number }[]> {
         const { rows } = await db.query(
@@ -367,9 +368,12 @@ export const fileRepository = {
              FROM files f
              WHERE f.user_id = $1 AND f.embedding IS NOT NULL
                AND ($3::uuid IS NULL OR f.category_id IS NULL OR f.category_id <> $3::uuid)
+               AND ($5::uuid IS NULL OR f.category_id IN (
+                   SELECT id FROM categories WHERE user_id = $1
+                   AND path <@ (SELECT path FROM categories WHERE id = $5::uuid AND user_id = $1)))
              ORDER BY f.embedding <=> $2::vector
              LIMIT $4`,
-            [userId, `[${vector.join(',')}]`, exceptCategory, limit],
+            [userId, `[${vector.join(',')}]`, exceptCategory, limit, onlyUnder],
         );
         return rows.map((r: DatabaseRow) => ({
             id: r.id as string,
@@ -686,6 +690,15 @@ export const fileRepository = {
             [id, userId],
         );
         return (rows[0]?.blob_sha256 as string | undefined) ?? null;
+    },
+
+    /** Deletes those of the ids that belong to the user. @returns One blob hash per deleted row. */
+    async removeMany(userId: string, ids: string[], db: Queryable = getPool()): Promise<string[]> {
+        const { rows } = await db.query(
+            'DELETE FROM files WHERE id = ANY($1::uuid[]) AND user_id = $2 RETURNING blob_sha256',
+            [ids, userId],
+        );
+        return rows.map((row) => row.blob_sha256 as string);
     },
 
     /** Forgets every stored NSFW score of one account (it withdrew the opt-in); filing decisions stay as they are. */

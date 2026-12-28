@@ -67,6 +67,9 @@ export const CLAIM =
 export function finalReply(modelReply: string, results: ChatAction[]): string {
     if (results.length === 0 && CLAIM.test(modelReply))
         return 'I have not changed anything yet. Tell me what to do, for example "put the pictures of snowy mountains into Nature", and I will show you what I found to confirm.';
+    const deleting = results.find((r) => r.type === 'delete_matching' && r.status === 'pending');
+    if (deleting)
+        return `I found ${plural(deleting.fileIds?.length ?? 0, 'picture', 'pictures')}. Check them below, untick what should stay, then delete; nothing is deleted yet.`;
     const matching = results.filter((r) => r.type === 'add_matching');
     if (matching.length === 0) return modelReply.trim() === '' ? 'Done.' : modelReply.trim();
     const pending = matching.filter((r) => r.status === 'pending');

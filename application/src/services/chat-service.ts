@@ -36,6 +36,7 @@ export const chatService = {
         messageId: string,
         index: number,
         decision: 'confirm' | 'decline',
+        ids?: string[],
     ): Promise<ChatAction> {
         const message = await chatRepository.find(userId, messageId);
         const action = message?.actions[index];
@@ -44,7 +45,7 @@ export const chatService = {
             throw new BadRequestError('That action was already answered.');
         const result: ChatAction =
             decision === 'confirm'
-                ? await execute(userId, action)
+                ? await execute(userId, action, ids)
                 : { ...action, status: 'declined', detail: 'Left as it was.' };
         await chatRepository.setActions(
             userId,
@@ -79,7 +80,9 @@ export const chatService = {
             const last = [...recent].reverse().find((m) => m.role === 'assistant');
             const waiting = (last?.actions ?? [])
                 .map((a, index) => ({ a, index }))
-                .filter(({ a }) => a.status === 'pending');
+                .filter(({ a }) => a.status === 'pending')
+                // Deleting cannot be undone: a typed "yes" is not enough, it takes the button under the pictures.
+                .filter(({ a }) => decision === 'decline' || a.type !== 'delete_matching');
             await chatRepository.add(userId, 'user', text);
             const results: ChatAction[] = [];
             if (last)

@@ -170,9 +170,76 @@ export async function proposeMatching(
     });
 }
 
-/** Carries out a confirmed action, on the asking person's own data only. */
-export async function execute(userId: string, action: ChatAction): Promise<ChatAction> {
+/**
+ * The same search, but the matches are offered for deletion. It never touches a folder, and a folder that was named
+ * but does not exist stops the search: widening it to the whole drive would offer far more than was asked for.
+ */
+export async function proposeDeletion(
+    userId: string,
+    raw: RawAction,
+    name: string,
+    pool: Category[],
+    done: (action: ChatAction) => ChatAction,
+): Promise<ChatAction> {
+    const phrase = clean(raw.phrase, 120);
+    const target = name === '' ? undefined : find(pool, name);
+    const label = target?.name ?? (name === '' ? 'Whole drive' : name);
+    const skip = (detail: string): ChatAction =>
+        done({ type: 'delete_matching', status: 'skipped', label, detail });
+    if (phrase.length < 3) return skip('It was not clear what the pictures should show.');
+    if (name !== '' && !target) return skip(`There is no folder called ${name}.`);
+    let vector: number[];
+    try {
+        vector = await visionClient.embedText(phrase);
+    } catch (error) {
+        logger.warn({ err: error }, 'picture search is not available');
+        return skip('The picture search is not available right now.');
+    }
+    const found = await fileRepository.nearest(
+        userId,
+        vector,
+        null,
+        config.find.max,
+        target?.id ?? null,
+    );
+    const floor = Math.max(
+        config.find.minSimilarity,
+        (found[0]?.similarity ?? 0) - config.find.window,
+    );
+    const hits = found.filter((f) => f.similarity >= floor);
+    if (hits.length === 0) return skip(`No picture looks like "${phrase}".`);
+    return done({
+        type: 'delete_matching',
+        status: 'pending',
+        label,
+        detail: `${plural(hits.length, 'picture', 'pictures')} that look like "${phrase}". Deleting cannot be undone, so untick any you want to keep.`,
+        fileIds: hits.map((f) => f.id),
+    });
+}
+
+/**
+ * Carries out a confirmed action, on the asking person's own data only.
+ *
+ * @param chosen - For delete_matching: the pictures still ticked. Only ids the card offered count.
+ */
+export async function execute(
+    userId: string,
+    action: ChatAction,
+    chosen?: string[],
+): Promise<ChatAction> {
     switch (action.type) {
+        case 'delete_matching': {
+            const offered = action.fileIds ?? [];
+            const ticked = chosen === undefined ? undefined : new Set(chosen);
+            const ids = ticked === undefined ? offered : offered.filter((id) => ticked.has(id));
+            const n = await fileService.removeMany(userId, ids);
+            return {
+                ...action,
+                status: 'done',
+                detail: `${plural(n, 'picture', 'pictures')} deleted.`,
+                fileIds: [],
+            };
+        }
         case 'unsort_all': {
             const n = await fileRepository.unsortAll(userId);
             return {
@@ -337,7 +404,9 @@ export async function perform(
         emit(action);
         return action;
     };
-    const needsName = raw.type !== 'unsort_all' && raw.type !== 'remove_all_categories';
+    const needsName = !['unsort_all', 'remove_all_categories', 'delete_matching'].includes(
+        raw.type,
+    );
     if (name === '' && needsName)
         return done({
             type: raw.type,
@@ -431,6 +500,7 @@ export async function perform(
         }
     }
 
+    if (raw.type === 'delete_matching') return proposeDeletion(userId, raw, name, pool, done);
     if (raw.type === 'add_matching') return proposeMatching(userId, raw, name, pool, done);
     if (raw.type === 'create_file')
         return writeFileAction(userId, raw, clean(raw.name, 120), pool, done);

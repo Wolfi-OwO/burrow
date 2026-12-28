@@ -12,6 +12,7 @@ import { validateBody, validateIdParam, validateQuery } from '../middlewares/val
 import { importUrlSchema, uploadStartSchema } from '../schemas/upload.schemas.ts';
 import {
     fileListQuerySchema,
+    fileDeleteManySchema,
     fileMoveManySchema,
     filePatchSchema,
     reviewResolveSchema,
@@ -43,6 +44,7 @@ fileRouter.get('/jobs', file.jobs);
 fileRouter.get('/jobs/:id', validateIdParam(), file.job);
 fileRouter.post('/files/unzip', validateBody(unzipSchema), file.unzip);
 fileRouter.post('/files/move', validateBody(fileMoveManySchema), file.moveMany);
+fileRouter.post('/files/delete', validateBody(fileDeleteManySchema), file.removeMany);
 fileRouter.get('/files/:id', validateIdParam(), file.get);
 fileRouter.get('/files/:id/content', validateIdParam(), file.content);
 fileRouter.get('/files/:id/thumbnail', validateIdParam(), file.thumbnail);

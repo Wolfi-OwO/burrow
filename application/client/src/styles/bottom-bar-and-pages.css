@@ -907,6 +907,11 @@ select.input {
     border-color: color-mix(in srgb, var(--text) 30%, var(--line));
 }
 
+/* Two end actions (Select, Unzip) sit together: a second auto margin would split them apart. */
+.kinds .kinds-action ~ .kinds-action {
+    margin-left: 0;
+}
+
 /* ---- resizable sidebar ---- */
 .rail-resizer {
     position: absolute;
@@ -968,4 +973,16 @@ select.input {
     letter-spacing: 0.04em;
     text-transform: uppercase;
     vertical-align: top;
+}
+
+/* The files named in the delete question: one line each, a long name is cut, never wraps the dialog. */
+.delete-names {
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+}
+.delete-names li {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
