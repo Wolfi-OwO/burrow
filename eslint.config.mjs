@@ -11,6 +11,8 @@ export default tseslint.config(
         // globals configured, so it would flag spurious errors on their
         // files. Linted independently, not by this root config.
         ignores: [
+            // Other sessions' git worktrees: each is a full copy of the repo and is linted from its own root.
+            '.claude/**',
             '**/dist/**',
             'organizational/mockups/**',
             'organizational/wireframes/**',
