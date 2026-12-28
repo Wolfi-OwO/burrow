@@ -8,6 +8,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import {
     CalendarDays,
     CheckSquare,
+    Copy,
     Download,
     Ellipsis,
     FileText,
@@ -277,6 +278,10 @@ export function DrivePage(): ReactNode {
             setMoveTarget('');
         },
         onError: (e: Error) => toast.say(e.message),
+    });
+    const copySelection = useCopyFiles(() => {
+        setPicked(new Set());
+        setMoveTarget('');
     });
     const deleteSelection = useMutation({
         mutationFn: async (ids: string[]) => {
@@ -786,7 +791,7 @@ export function DrivePage(): ReactNode {
                         value={moveTarget}
                         onChange={setMoveTarget}
                         categories={tree.data?.categories ?? []}
-                        emptyLabel="Move to..."
+                        emptyLabel="Choose a folder..."
                         width="13.5rem"
                     />
                     <button
@@ -801,6 +806,16 @@ export function DrivePage(): ReactNode {
                     >
                         {moveSelection.isPending ? <Spinner /> : <FolderInput size={15} />}
                         Move
+                    </button>
+                    <button
+                        className="btn sm"
+                        disabled={moveTarget === '' || picked.size === 0 || copySelection.isPending}
+                        onClick={() =>
+                            copySelection.mutate({ ids: [...picked], categoryId: moveTarget })
+                        }
+                    >
+                        {copySelection.isPending ? <Spinner /> : <Copy size={15} />}
+                        Copy
                     </button>
                     <button
                         className="btn sm ghost"
@@ -940,6 +955,29 @@ export function DrivePage(): ReactNode {
 
 const WHEN: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
 
+/** Copies files into a folder and says how many arrived; the originals stay where they are. */
+function useCopyFiles(done?: () => void) {
+    const client = useQueryClient();
+    const toast = useToast();
+    return useMutation({
+        mutationFn: (v: { ids: string[]; categoryId: string }) =>
+            api<{ copied: number }>('POST', '/api/files/copy', v),
+        onSuccess: ({ copied }) => {
+            for (const key of ['tree', 'files', 'sorting', 'types'])
+                void client.invalidateQueries({ queryKey: [key] });
+            toast.say(
+                copied === 0
+                    ? 'Already in that folder.'
+                    : copied === 1
+                      ? 'Copied.'
+                      : `Copied ${String(copied)} files.`,
+            );
+            done?.();
+        },
+        onError: (e: Error) => toast.say(e.message),
+    });
+}
+
 function Details({
     file,
     onView,
@@ -987,6 +1025,8 @@ function Details({
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
     };
+
+    const copy = useCopyFiles();
 
     return (
         <aside ref={leaving} className="details" aria-label={`Details of ${file.name}`}>
@@ -1058,6 +1098,19 @@ function Details({
                     onChange={(value) => patch.mutate({ categoryId: value === '' ? null : value })}
                     categories={categories}
                     emptyLabel="Unsorted"
+                    width="100%"
+                />
+            </div>
+            <div className="field">
+                <label htmlFor="file-copy">Also put a copy in</label>
+                <CategorySelect
+                    id="file-copy"
+                    value=""
+                    onChange={(value) =>
+                        value !== '' && copy.mutate({ ids: [file.id], categoryId: value })
+                    }
+                    categories={categories}
+                    emptyLabel="Choose a folder..."
                     width="100%"
                 />
             </div>

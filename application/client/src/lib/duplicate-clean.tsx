@@ -17,7 +17,7 @@ interface CleanStatus {
 }
 
 export interface DuplicateClean {
-    start: (mode: Mode) => void;
+    start: (mode: Mode, across: boolean) => void;
     running: boolean;
     progress: { done: number; total: number } | null;
 }
@@ -93,11 +93,11 @@ export function DuplicateCleanProvider({ children }: { children: ReactNode }): R
         () => ({
             running,
             progress,
-            start: (mode) => {
+            start: (mode, across) => {
                 api<CleanStatus & { started: boolean; reason?: string }>(
                     'POST',
                     '/api/duplicates/clean',
-                    { mode },
+                    { mode, across },
                 )
                     .then((r) => {
                         if (r.started || r.reason === 'Already removing.') {

@@ -24,6 +24,8 @@ export interface ChatAction {
     label: string;
     detail?: string;
     categoryId?: string;
+    /** An add_matching card that leaves the originals where they are. */
+    copy?: boolean;
     /** The pictures an add_matching card would move, kept so a yes moves exactly those. */
     fileIds?: string[];
     /** A file the assistant wrote into the drive: what the page needs to open it. */

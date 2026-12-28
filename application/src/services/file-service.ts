@@ -336,6 +336,18 @@ export const fileService = {
         return fileRepository.setCategoryMany(userId, [...new Set(ids)], categoryId);
     },
 
+    /**
+     * Puts copies of files into another folder. They count towards the storage limit like any file, though the bytes
+     * are stored once, so a full disk does not stop a copy.
+     */
+    async copyMany(userId: string, ids: string[], categoryId: string | null): Promise<number> {
+        if (categoryId !== null && !(await categoryRepository.findById(userId, categoryId)))
+            throw new NotFoundError('Category not found.');
+        const unique = [...new Set(ids)];
+        await storageService.assertQuota(userId, await fileRepository.sizeOf(userId, unique));
+        return (await fileRepository.copyMany(userId, unique, categoryId)).length;
+    },
+
     async rename(userId: string, id: string, name: string): Promise<FileView> {
         if (!(await fileRepository.rename(userId, id, cleanFileName(name))))
             throw new NotFoundError('File not found.');

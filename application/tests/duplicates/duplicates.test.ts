@@ -68,6 +68,32 @@ describe('duplicates and ratings', () => {
         );
     });
 
+    it('leaves a copy kept in another folder alone, unless asked to compare across folders', async () => {
+        const { token } = await registerOwner();
+        const folder = async (name: string): Promise<string> =>
+            (await api('POST', '/api/categories', { token, body: { name } })).json.id as string;
+        const [trips, family] = [await folder('Trips'), await folder('Family')];
+        for (const categoryId of [trips, trips, family]) {
+            const added = await upload(
+                token,
+                'beach.txt',
+                new Blob(['sand\n'], { type: 'text/plain' }),
+            );
+            await api('PATCH', `/api/files/${added.json.file.id}`, { token, body: { categoryId } });
+        }
+
+        const within = await api('GET', '/api/duplicates?mode=exact', { token });
+        assert.equal(within.json.groups.length, 1);
+        assert.equal(within.json.groups[0].files.length, 2);
+        const across = await api('GET', '/api/duplicates?mode=exact&across=true', { token });
+        assert.equal(across.json.groups[0].files.length, 3);
+
+        await api('POST', '/api/duplicates/clean', { token, body: { mode: 'exact' } });
+        assert.equal((await finished(token)).removed, 1);
+        const left = await api('GET', `/api/files?category=${family}`, { token });
+        assert.equal(left.json.files.length, 1);
+    });
+
     it('finds byte-identical files, keeps the filed one and removes the rest', async () => {
         const { token } = await registerOwner();
         const cat = (

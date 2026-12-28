@@ -141,19 +141,22 @@ async function search(
         target = (await categoryRepository.listAll(userId)).find((c) => c.id === made.categoryId);
     }
     if (!target) return say('That folder could not be made.', 'Der Ordner ging nicht.');
-    return card(
-        german
-            ? `Bestätige unten, dann wandern sie nach ${target.name}.`
-            : `Confirm below and they move into ${target.name}.`,
-        {
-            type: 'add_matching',
-            status: 'pending',
-            label: target.name,
-            detail: `${found} (${about}) go into it.`,
-            categoryId: target.id,
-            fileIds: ids,
-        },
-    );
+    const [reply, into] = step.copy
+        ? german
+            ? [`Bestätige unten, dann liegen Kopien in ${target.name}.`, 'are copied into it']
+            : [`Confirm below and copies go into ${target.name}.`, 'are copied into it']
+        : german
+          ? [`Bestätige unten, dann wandern sie nach ${target.name}.`, 'go into it']
+          : [`Confirm below and they move into ${target.name}.`, 'go into it'];
+    return card(reply, {
+        type: 'add_matching',
+        status: 'pending',
+        label: target.name,
+        detail: `${found} (${about}) ${into}.`,
+        ...(step.copy ? { copy: true } : {}),
+        categoryId: target.id,
+        fileIds: ids,
+    });
 }
 
 async function fact(userId: string, kind: Request['kind'], german: boolean): Promise<string> {

@@ -82,6 +82,8 @@ export class ApiError extends Error {
     readonly traceId: string | undefined;
     /** Set on a refused sign-in: whether any account still has its password stored the old way. */
     readonly legacyLogin: boolean;
+    /** Seconds the server asked us to wait (a 429's Retry-After), if it said. */
+    retryAfter: number | undefined;
     constructor(
         status: number,
         message: string,
@@ -145,6 +147,8 @@ export async function request(path: string, init: RequestInit = {}): Promise<Res
     return response;
 }
 
+const seconds = (header: string | null): number | undefined => Number(header) || undefined;
+
 async function fail(response: Response): Promise<never> {
     let message = `Request failed (${String(response.status)})`;
     let issues: { path: string; message: string }[] = [];
@@ -164,7 +168,9 @@ async function fail(response: Response): Promise<never> {
     } catch {
         // not JSON (a proxy's own error page): the id the page made is still in the server's log if it got that far
     }
-    throw new ApiError(response.status, message, issues, traceId, legacyLogin);
+    const error = new ApiError(response.status, message, issues, traceId, legacyLogin);
+    error.retryAfter = seconds(response.headers.get('retry-after'));
+    throw error;
 }
 
 /** JSON in, JSON out; non-2xx becomes an ApiError carrying the server's own message. */
@@ -255,15 +261,16 @@ export function uploadWithProgress<T>(
                     // not JSON
                 }
                 if (xhr.status >= 200 && xhr.status < 300) resolve(body as T);
-                else
-                    reject(
-                        new ApiError(
-                            xhr.status,
-                            body.message ?? `Request failed (${String(xhr.status)})`,
-                            body.issues ?? [],
-                            xhr.getResponseHeader(TRACE_HEADER) ?? traceId,
-                        ),
+                else {
+                    const error = new ApiError(
+                        xhr.status,
+                        body.message ?? `Request failed (${String(xhr.status)})`,
+                        body.issues ?? [],
+                        xhr.getResponseHeader(TRACE_HEADER) ?? traceId,
                     );
+                    error.retryAfter = seconds(xhr.getResponseHeader('retry-after'));
+                    reject(error);
+                }
             };
             const form = new FormData();
             // Text fields go first so the server has them when the file arrives.

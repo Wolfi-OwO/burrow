@@ -254,6 +254,18 @@ export async function execute(
                 !(await categoryRepository.findById(userId, action.categoryId))
             )
                 return { ...action, status: 'skipped', detail: 'The folder is gone.' };
+            if (action.copy) {
+                const copied = await fileService.copyMany(
+                    userId,
+                    action.fileIds ?? [],
+                    action.categoryId,
+                );
+                return {
+                    ...action,
+                    status: 'done',
+                    detail: `${plural(copied, 'picture', 'pictures')} copied.`,
+                };
+            }
             const n = await fileRepository.setCategoryMany(
                 userId,
                 action.fileIds ?? [],

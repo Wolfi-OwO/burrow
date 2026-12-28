@@ -17,6 +17,40 @@ describe('files', () => {
     beforeEach(resetDatabase);
     after(closeServer);
 
+    it('copies files into another folder, sharing the content, and keeps the originals', async () => {
+        const { token } = await registerOwner();
+        const folder = async (name: string): Promise<string> =>
+            (await api('POST', '/api/categories', { token, body: { name } })).json.id as string;
+        const [trips, family] = [await folder('Trips'), await folder('Family')];
+        const { file } = (await upload(token, 'wolf.png', await png(1))).json;
+        await api('POST', '/api/files/move', {
+            token,
+            body: { ids: [file.id], categoryId: trips },
+        });
+        const inside = async (id: string): Promise<{ id: string; size: number }[]> =>
+            (await api('GET', `/api/files?category=${id}`, { token })).json.files as {
+                id: string;
+                size: number;
+            }[];
+
+        const copy = { ids: [file.id], categoryId: family };
+        assert.equal((await api('POST', '/api/files/copy', { token, body: copy })).json.copied, 1);
+        assert.equal((await inside(trips)).length, 1);
+        const [copied] = await inside(family);
+        assert.notEqual(copied?.id, file.id);
+        assert.equal(copied?.size, file.size);
+        // Into the folder it is in already: nothing to add.
+        const same = { ids: [file.id], categoryId: trips };
+        assert.equal((await api('POST', '/api/files/copy', { token, body: same })).json.copied, 0);
+
+        // Deleting one copy leaves the other readable: the content stays while anything points at it.
+        await api('DELETE', `/api/files/${file.id}`, { token });
+        const content = await fetch(`${base}/api/files/${copied?.id ?? ''}/content`, {
+            headers: { authorization: `Bearer ${token}` },
+        });
+        assert.equal(content.status, 200);
+    });
+
     it('uploads a file and reports the content as new (FR-016)', async () => {
         const { token } = await registerOwner();
         const reply = await upload(token, 'wolf.png', await png(1));

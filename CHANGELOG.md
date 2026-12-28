@@ -10,6 +10,7 @@ first release is cut.
 
 ### Added
 
+- Files can be copied into another folder, not only moved (`POST /api/files/copy`); the content is stored once. The assistant copies too ("copy the beach photos into Trips").
 - The assistant answers questions about what pictures show ("how many pictures include chats?"), lists them, and moves or deletes them after your yes, also by date and in several steps. It also answers about storage, file types, places and shared links.
 - Database indexes for every reference and for the file lists.
 - A share link pasted into a chat shows its name and a picture from the shared file or folder. Only links anyone may open do this; whole-drive links keep the standard picture.
@@ -35,6 +36,7 @@ first release is cut.
 
 ### Changed
 
+- Duplicates are reported only within one folder, so a picture filed in two folders stays in both. A switch on the Duplicates page compares across folders.
 - A shared drive opens with its folders first, like a shared folder, instead of one long list of every file.
 - Deleting many files no longer keeps you waiting in the dialog: a message says it is running and another when it is done.
 - The delete question shows the pictures that go instead of their file names. Folders are picked for deleting with a small tick in the sidebar, or Ctrl-click, instead of large checkboxes.
@@ -51,6 +53,7 @@ first release is cut.
 
 ### Fixed
 
+- Uploading hundreds of pictures no longer ends in "Too many requests": the page asks about them in one request, uploads do not use up the general limit, and an upload that has to wait continues by itself.
 - Picture search stopped after about forty matches.
 - The Months timeline no longer jumps or marks the wrong month.
 - Burrow now gives way to the other applications on its server when the processor is busy.

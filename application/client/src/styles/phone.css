@@ -608,3 +608,14 @@
         bottom: calc(60px + env(safe-area-inset-bottom));
     }
 }
+
+@media (max-width: 640px) {
+    /* The folder picker gets its own row, so Move and Copy stay side by side under it. */
+    .bulk-bar.selection .catsel {
+        flex: 1 1 100%;
+    }
+    /* One button beside the folder name: it must not take the width the name needs. */
+    .page-head .head-actions {
+        flex: 0 0 auto;
+    }
+}

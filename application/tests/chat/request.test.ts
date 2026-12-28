@@ -160,4 +160,26 @@ describe('every way of asking, for every subject', () => {
             `draw a diagram about ${english}`,
         ])
             it(`leaves alone: ${text}`, () => assert.equal(read(text), null));
+    for (const [english, german, label] of SUBJECTS) {
+        for (const text of [
+            `copy the pictures of ${english} into Keep`,
+            `copy my ${english} photos to Keep`,
+            `kopiere die Bilder von ${german} nach Keep`,
+        ])
+            it(text, () => {
+                const [step] = parseRequest(text, folders)?.steps ?? [];
+                assert.ok(step && 'topic' in step);
+                assert.deepEqual(
+                    [step.kind, step.topic?.label, step.target, step.copy],
+                    ['move', label, 'Keep', true],
+                );
+            });
+        it(`move is not a copy: ${english}`, () => {
+            const [step] = parseRequest(
+                `move the pictures of ${english} into Keep`,
+                folders,
+            )!.steps;
+            assert.ok(step && 'topic' in step && step.copy === undefined);
+        });
+    }
 });

@@ -249,7 +249,7 @@ export async function listJobs(userId: string): Promise<JobStatus[]> {
         `SELECT ${STATUS} FROM background_jobs
          WHERE user_id = $1 AND name IS NOT NULL
            AND (finished_at IS NULL OR finished_at > now() - interval '10 minutes')
-         ORDER BY created_at DESC LIMIT 100`,
+         ORDER BY created_at DESC LIMIT 1000`,
         [userId],
     );
     return rows as unknown as JobStatus[];

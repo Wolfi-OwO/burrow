@@ -96,7 +96,9 @@ function ActionCard({
             : action.status === 'declined'
               ? 'Left as it was'
               : action.status === 'done'
-                ? kind.titles[0]
+                ? action.copy
+                    ? 'Pictures copied'
+                    : kind.titles[0]
                 : action.status === 'exists'
                   ? kind.titles[1] || 'Already so'
                   : kind.titles[2];

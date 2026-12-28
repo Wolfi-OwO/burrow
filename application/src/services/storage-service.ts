@@ -55,13 +55,18 @@ export const storageService = {
      * @param promised - Disk space already promised to unfinished uploads, of any account.
      * @throws {QuotaExceededError} With a message fit for the person.
      */
-    async assertRoom(userId: string, bytes: number, promised = 0): Promise<void> {
-        const size = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+    /** The account's own limit, without looking at the disk. */
+    async assertQuota(userId: string, bytes: number): Promise<void> {
         const { used, quota } = await storageService.usage(userId);
-        if (quota !== null && used + size > quota)
+        if (quota !== null && used + bytes > quota)
             throw new QuotaExceededError(
                 `Your storage is full: ${gb(used)} of ${gb(quota)} used. Delete files you no longer need to make room.`,
             );
+    },
+
+    async assertRoom(userId: string, bytes: number, promised = 0): Promise<void> {
+        const size = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+        await storageService.assertQuota(userId, size);
         const needed = size + promised;
         let free = await storageService.diskFree();
         if (free - needed < config.quota.diskReserveBytes && isCache()) {

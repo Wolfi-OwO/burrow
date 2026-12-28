@@ -53,6 +53,23 @@ function pickKeeper(files: FileView[]): string {
 }
 
 /** Tells the accounts that own the files just compared that their comparison moved on. */
+/**
+ * Splits copies by the folder they are in. An unsorted copy was not put anywhere on purpose, so it counts as a copy
+ * of the filed one (of the folder with the most, if there are several).
+ */
+function byFolder(files: FileView[]): FileView[][] {
+    const loose = files.filter((f) => f.categoryId === null);
+    const byId = new Map<string, FileView[]>();
+    for (const file of files) {
+        if (file.categoryId === null) continue;
+        byId.set(file.categoryId, [...(byId.get(file.categoryId) ?? []), file]);
+    }
+    const folders = [...byId.values()].sort((a, b) => b.length - a.length);
+    if (folders[0]) folders[0].push(...loose);
+    else folders.push(loose);
+    return folders;
+}
+
 function announceChecked(owners: string[]): void {
     for (const userId of owners) publish(userId, { type: 'duplicates.checked', data: {} });
 }
@@ -72,13 +89,18 @@ export interface CleanStatus {
  * Removes everything `groups` finds, copy by copy, writing the progress down and telling open pages as it goes. Safe to
  * start again after a restart: the groups are looked at again, so what is already gone is not counted twice.
  */
-async function runClean(userId: string, mode: DuplicateMode, total: number): Promise<void> {
+async function runClean(
+    userId: string,
+    mode: DuplicateMode,
+    total: number,
+    across = false,
+): Promise<void> {
     // One cleanup loop per account across all replicas: a database lock instead of a set in this process.
     const unlock = await tryLock(`duplicates:clean:${userId}`);
     if (!unlock) return;
     try {
         const before = await duplicateRepository.cleanRun(userId);
-        const todo = (await duplicateService.groups(userId, mode)).flatMap((g) =>
+        const todo = (await duplicateService.groups(userId, mode, across)).flatMap((g) =>
             g.files.filter((f) => f.id !== g.keepId).map((f) => f.id),
         );
         // A resumed run has already removed part of the total; what is left to do is the rest.
@@ -227,7 +249,11 @@ export const duplicateService = {
         return duplicateRepository.progress(userId);
     },
 
-    async groups(userId: string, mode: DuplicateMode): Promise<DuplicateGroup[]> {
+    /**
+     * Copies count only within one folder: the same picture filed in two categories is there on purpose, so it is
+     * neither listed nor removed. `across` compares the whole drive, for someone who asks for it.
+     */
+    async groups(userId: string, mode: DuplicateMode, across = false): Promise<DuplicateGroup[]> {
         const idGroups =
             mode === 'exact'
                 ? await fileRepository.exactDuplicateIds(userId)
@@ -235,17 +261,18 @@ export const duplicateService = {
         const files = await fileRepository.byIds(userId, idGroups.flat());
         const byId = new Map(files.map((f) => [f.id, f]));
         return idGroups
-            .map((ids) => {
+            .flatMap((ids) => {
                 const members = ids
                     .map((id) => byId.get(id))
                     .filter((f): f is FileView => f !== undefined);
-                return {
-                    id: [...ids].sort()[0] as string,
-                    keepId: pickKeeper(members),
-                    files: members,
-                };
+                return across ? [members] : byFolder(members);
             })
-            .filter((g) => g.files.length > 1)
+            .filter((members) => members.length > 1)
+            .map((members) => ({
+                id: members.map((f) => f.id).sort()[0] as string,
+                keepId: pickKeeper(members),
+                files: members,
+            }))
             .sort((a, b) => b.files.length - a.files.length);
     },
 
@@ -271,16 +298,17 @@ export const duplicateService = {
     async startClean(
         userId: string,
         mode: DuplicateMode,
+        across = false,
     ): Promise<CleanStatus & { started: boolean; reason?: string }> {
         const current = await duplicateService.cleanStatus(userId);
         if (current.running) return { ...current, started: false, reason: 'Already removing.' };
-        const total = (await duplicateService.groups(userId, mode)).reduce(
+        const total = (await duplicateService.groups(userId, mode, across)).reduce(
             (sum, g) => sum + g.files.filter((f) => f.id !== g.keepId).length,
             0,
         );
         if (total === 0) return { ...current, started: false, reason: 'No duplicates to remove.' };
         await duplicateRepository.beginClean(userId, mode, total);
-        void runClean(userId, mode, total);
+        void runClean(userId, mode, total, across);
         return { running: true, mode, total, done: 0, removed: 0, started: true };
     },
 

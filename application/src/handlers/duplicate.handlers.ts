@@ -9,9 +9,9 @@ import { duplicateService } from '../services/duplicate-service.ts';
 const uid = (req: Request): string => (req.user as { sub: string }).sub;
 
 export const list = asyncHandler(async (req, res) => {
-    const { mode } = req.query as unknown as { mode: DuplicateMode };
+    const { mode, across } = req.query as unknown as { mode: DuplicateMode; across: boolean };
     res.json({
-        groups: await duplicateService.groups(uid(req), mode),
+        groups: await duplicateService.groups(uid(req), mode, across),
         progress: await duplicateService.progress(uid(req)),
     });
 });
@@ -22,8 +22,8 @@ export const resolve = asyncHandler(async (req, res) => {
 });
 
 export const clean = asyncHandler(async (req, res) => {
-    const { mode } = req.body as { mode: DuplicateMode };
-    res.json(await duplicateService.startClean(uid(req), mode));
+    const { mode, across } = req.body as { mode: DuplicateMode; across: boolean };
+    res.json(await duplicateService.startClean(uid(req), mode, across));
 });
 
 export const cleanStatus = asyncHandler(async (req, res) => {

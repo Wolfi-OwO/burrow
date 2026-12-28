@@ -505,6 +505,42 @@ export const fileRepository = {
         return rowCount ?? 0;
     },
 
+    /**
+     * A second entry for the same content in another folder: the stored bytes are shared, everything known about the
+     * picture comes along. A file that is in the target folder already is skipped.
+     */
+    async copyMany(
+        userId: string,
+        ids: string[],
+        categoryId: string | null,
+        db: Queryable = getPool(),
+    ): Promise<string[]> {
+        const { rows } = await db.query(
+            `INSERT INTO files (user_id, blob_sha256, name, mime, size, status, confidence, nsfw_score, classified_at,
+                                embedding, latitude, longitude, place, place_score, taken_at, category_id)
+             SELECT user_id, blob_sha256, name, mime, size,
+                    CASE WHEN $3::uuid IS NULL THEN 'unsorted' ELSE 'sorted' END, confidence, nsfw_score,
+                    COALESCE(classified_at, now()), embedding, latitude, longitude, place, place_score, taken_at,
+                    $3::uuid
+             FROM files
+             WHERE id = ANY($1::uuid[]) AND user_id = $2 AND category_id IS DISTINCT FROM $3::uuid
+             RETURNING id`,
+            [ids, userId, categoryId],
+        );
+        const copied = rows.map((r) => (r as { id: string }).id);
+        await recordExamples(db, userId, copied, categoryId);
+        return copied;
+    },
+
+    /** What these files of this user weigh together. */
+    async sizeOf(userId: string, ids: string[], db: Queryable = getPool()): Promise<number> {
+        const { rows } = await db.query(
+            'SELECT coalesce(sum(size), 0)::bigint AS n FROM files WHERE id = ANY($1::uuid[]) AND user_id = $2',
+            [ids, userId],
+        );
+        return Number((rows[0] as { n: string }).n);
+    },
+
     /** Files filed by hand or by accepting a suggestion. `teach: false` as for setCategoryMany. */
     async setCategory(
         userId: string,

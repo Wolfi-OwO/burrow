@@ -26,6 +26,7 @@ export type Request =
           folder: string | null;
           /** For `move`: where the pictures go. */
           target: string | null;
+          copy?: boolean;
       }
     | { kind: 'help' | 'storage' | 'types' | 'places' | 'shares' | 'duplicates' | 'undo' };
 
@@ -95,6 +96,8 @@ const COUNT = /\b(how many|how much|number of|count|wie ?viele|wieviele?|anzahl|
 const DELETE = /\b(delete|remove|erase|trash|get rid of|l[öo]sche?n?|entferne?n?)\b/i;
 const MOVE =
     /\b(move|put|file|sort|collect|gather|group|verschieb\w*|sortier\w*|sammle?n?|pack\w*)\b/i;
+/** A move that leaves the originals where they are. */
+const COPY = /\b(copy|copies|kopier\w*)\b/i;
 const SHOW =
     /\b(show|find|search|look (?:for|up)|list|display|analy[sz]e|check|which|do i have|zeig\w*|finde\w*|such\w*|welche)\b/i;
 const THEM = /\b(them|those|these|all of (?:them|those)|die(?:se)?|sie)\b/i;
@@ -234,7 +237,7 @@ function parseStep(raw: string, folders: string[]): Request | null {
         ? 'delete'
         : COUNT.test(rest)
           ? 'count'
-          : MOVE.test(rest)
+          : MOVE.test(rest) || COPY.test(rest)
             ? 'move'
             : SHOW.test(rest)
               ? 'show'
@@ -249,6 +252,7 @@ function parseStep(raw: string, folders: string[]): Request | null {
         target = to[1].trim();
         subject = rest.slice(0, to.index);
     }
+    const copying = kind === 'move' && COPY.test(rest) ? { copy: true } : {};
     const range = parseRange(subject);
     const known = TOPICS.find(([re]) => re.test(subject));
     // "chats" may stand alone; an everyday word like "cars" only counts when pictures are what is asked about.
@@ -261,13 +265,13 @@ function parseStep(raw: string, folders: string[]): Request | null {
         return null;
     if (!topic && !range) {
         const points = THEM.test(subject) && kind !== 'count';
-        return points ? { kind, topic: null, range: null, folder, target } : null;
+        return points ? { kind, topic: null, range: null, folder, target, ...copying } : null;
     }
-    return { kind, topic, range, folder, target };
+    return { kind, topic, range, folder, target, ...copying };
 }
 
 const NEXT =
-    /\s*(?:;|,?\s*\b(?:and then|then|after that|und dann|danach|anschlie[sß]end)\b|[.!?]\s+(?=\p{Lu})|,?\s*\b(?:and|und)\b(?=\s+(?:also\s+)?(?:delete|remove|erase|move|put|show|find|count|how|l[öo]sch\w*|entfern\w*|verschieb\w*|zeig\w*)\b))\s*/iu;
+    /\s*(?:;|,?\s*\b(?:and then|then|after that|und dann|danach|anschlie[sß]end)\b|[.!?]\s+(?=\p{Lu})|,?\s*\b(?:and|und)\b(?=\s+(?:also\s+)?(?:delete|remove|erase|move|put|copy|show|find|count|how|kopier\w*|l[öo]sch\w*|entfern\w*|verschieb\w*|zeig\w*)\b))\s*/iu;
 
 /** "Analyse the pictures and find out how many …" asks one thing; the lead-in would read as a step of its own. */
 const LEAD_IN =
