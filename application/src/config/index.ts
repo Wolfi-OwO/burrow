@@ -48,7 +48,7 @@ export const config = {
     apiRateLimitMax: Number(process.env.API_RATE_LIMIT_MAX) || 3000,
     loginRateLimitMax: Number(process.env.LOGIN_RATE_LIMIT_MAX) || 10,
     /** Uploads per IP per 15 minutes. Generous on purpose: dropping a folder of photos is one request per file. */
-    uploadRateLimitMax: Number(process.env.UPLOAD_RATE_LIMIT_MAX) || 3000,
+    uploadRateLimitMax: Number(process.env.UPLOAD_RATE_LIMIT_MAX) || 10_000,
     /** Cosine distance under which two different files count as the same picture (0.03 is about 97 % alike). */
     duplicateMaxDistance: Number(process.env.DUPLICATE_MAX_DISTANCE) || 0.03,
     /** Files compared per background step (one a minute), so a big drive is worked through over the day. */

@@ -44,6 +44,7 @@ fileRouter.get('/jobs', file.jobs);
 fileRouter.get('/jobs/:id', validateIdParam(), file.job);
 fileRouter.post('/files/unzip', validateBody(unzipSchema), file.unzip);
 fileRouter.post('/files/move', validateBody(fileMoveManySchema), file.moveMany);
+fileRouter.post('/files/copy', validateBody(fileMoveManySchema), file.copyMany);
 fileRouter.post('/files/delete', validateBody(fileDeleteManySchema), file.removeMany);
 fileRouter.get('/files/:id', validateIdParam(), file.get);
 fileRouter.get('/files/:id/content', validateIdParam(), file.content);

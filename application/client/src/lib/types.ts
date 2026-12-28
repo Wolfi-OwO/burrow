@@ -135,6 +135,8 @@ export interface ChatAction {
     label: string;
     detail?: string;
     categoryId?: string;
+    /** An add_matching card that leaves the originals where they are. */
+    copy?: boolean;
     /** The pictures a pending or finished add_matching card is about. */
     fileIds?: string[];
     fileId?: string;

@@ -21,12 +21,14 @@ export function DuplicatesPage(): ReactNode {
     // The keeper the owner picked per group; groups left alone use the suggested one.
     const [keeper, setKeeper] = useState<Record<string, string>>({});
     const [confirmAll, setConfirmAll] = useState(false);
+    // Off: the same picture in two folders is there on purpose.
+    const [across, setAcross] = useState(false);
     const groups = useQuery({
-        queryKey: ['duplicates', mode],
+        queryKey: ['duplicates', mode, across],
         queryFn: () =>
             api<{ groups: DuplicateGroup[]; progress?: { checked: number; pending: number } }>(
                 'GET',
-                `/api/duplicates?mode=${mode}`,
+                `/api/duplicates?mode=${mode}&across=${String(across)}`,
             ),
         // The events below keep the list live; this only covers a dropped connection.
         refetchInterval: (query) =>
@@ -70,8 +72,8 @@ export function DuplicatesPage(): ReactNode {
                 <div>
                     <h1>Duplicates</h1>
                     <p>
-                        Find copies of the same picture and keep one. The copy that is already
-                        filed, and the biggest one, is kept by default.
+                        Find copies of the same picture in a folder and keep one. The biggest one is
+                        kept by default. A picture you filed in two folders stays in both.
                     </p>
                 </div>
                 {extra > 0 && !run.running ? (
@@ -82,7 +84,7 @@ export function DuplicatesPage(): ReactNode {
                                 className="btn danger sm"
                                 onClick={() => {
                                     setConfirmAll(false);
-                                    run.start(mode);
+                                    run.start(mode, across);
                                 }}
                             >
                                 <Trash2 size={14} />
@@ -127,6 +129,18 @@ export function DuplicatesPage(): ReactNode {
                     Same picture, other size
                 </button>
             </div>
+            <label className="dup-across small">
+                <input
+                    type="checkbox"
+                    checked={across}
+                    onChange={(e) => {
+                        setAcross(e.target.checked);
+                        setConfirmAll(false);
+                        setKeeper({});
+                    }}
+                />
+                Also compare across folders
+            </label>
             {mode === 'similar' ? (
                 <div className="dup-progress" role="status">
                     <p className="muted small">
@@ -164,7 +178,11 @@ export function DuplicatesPage(): ReactNode {
                 <div className="empty">
                     <EmptyFigure kind="duplicates" />
                     <h2>No duplicates</h2>
-                    <p>Every picture in here is there once.</p>
+                    <p>
+                        {across
+                            ? 'Every picture in here is there once.'
+                            : 'No folder holds the same picture twice.'}
+                    </p>
                 </div>
             ) : null}
             <div className="dup-list">

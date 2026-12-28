@@ -154,6 +154,11 @@ export const moveMany = asyncHandler(async (req, res) => {
     res.json({ moved: await fileService.moveMany(uid(req), ids, categoryId) });
 });
 
+export const copyMany = asyncHandler(async (req, res) => {
+    const { ids, categoryId } = req.body as { ids: string[]; categoryId: string | null };
+    res.json({ copied: await fileService.copyMany(uid(req), ids, categoryId) });
+});
+
 export const removeMany = asyncHandler(async (req, res) => {
     const { ids } = req.body as { ids: string[] };
     res.json({ deleted: await fileService.removeMany(uid(req), ids) });
