@@ -26,10 +26,17 @@ x-logging: &logging
 
 services:
   burrow:
+    # Half the default weight: when the host's cores are contended, the other apps on it go first.
+    cpu_shares: 512
     image: ${REGISTRY:?REGISTRY must be set}/burrow-api:${API_TAG:?API_TAG must be set}
     restart: unless-stopped
     env_file: .env
+    # A removed copy finishes its uploads and downloads first: up to 2 hours on scale-down, where the autoscaler only
+    # sends SIGTERM, and up to this long on a deploy.
+    # Docker's default of ten seconds cut them off.
+    stop_grace_period: 4m
     environment: &app-environment
+      SHUTDOWN_TIMEOUT_MS: '7200000'
       NODE_ENV: production
       PORT: '8080'
       DATABASE_URL: postgresql://burrow:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@burrow-db:5432/burrow
@@ -69,6 +76,7 @@ services:
 
   # Stores uploads in the bucket and takes them through preview, tags and sorting, apart from the web server.
   burrow-worker:
+    cpu_shares: 512
     image: ${REGISTRY:?REGISTRY must be set}/burrow-api:${API_TAG:?API_TAG must be set}
     command: ['node', 'dist/worker.js']
     restart: unless-stopped
