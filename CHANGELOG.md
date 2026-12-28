@@ -39,6 +39,7 @@ first release is cut.
 
 ### Changed
 
+- An empty shared folder says so instead of showing a blank page.
 - Choosing a profile picture from the drive is a new dialog: search by part of the name, pick a folder, see the round result before using it, and load more.
 - Duplicates are reported only within one folder, so a picture filed in two folders stays in both. A switch on the Duplicates page compares across folders.
 - A shared drive opens with its folders first, like a shared folder, instead of one long list of every file.

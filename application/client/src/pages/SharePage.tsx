@@ -152,6 +152,16 @@ export function SharePage(): ReactNode {
                             {page.data.files.length} file{page.data.files.length === 1 ? '' : 's'}
                         </p>
                         {drive.bar}
+                        {page.data.folders.length === 0 && page.data.files.length === 0 ? (
+                            <div className="empty">
+                                <h2>Nothing here yet</h2>
+                                <p>
+                                    {drive.canAdd
+                                        ? 'Drop files on this page or choose Add files.'
+                                        : `${page.data.share.owner} has not put anything in here.`}
+                                </p>
+                            </div>
+                        ) : null}
                         {page.data.folders.length > 0 ? (
                             <div className="grid" style={{ marginBottom: 20 }}>
                                 {page.data.folders.map((f) => (
