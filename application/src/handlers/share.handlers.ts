@@ -6,6 +6,7 @@ import type { Request } from 'express';
 import { blobStore } from '../lib/blob-store.ts';
 import { asyncHandler, NotFoundError } from '../lib/errors.ts';
 import { thumbnailPath } from '../lib/thumbnail.ts';
+import { shareActivityRepository } from '../repository/share-activity.repository.ts';
 import { shareService } from '../services/share-service.ts';
 
 const uid = (req: Request): string => (req.user as { sub: string }).sub;
@@ -37,6 +38,11 @@ export const update = asyncHandler(async (req, res) => {
             req.body as Parameters<typeof shareService.update>[2],
         ),
     });
+});
+
+/** What others changed in this account's drive, newest first. */
+export const activity = asyncHandler(async (req, res) => {
+    res.json({ activity: await shareActivityRepository.list(uid(req)) });
 });
 
 export const remove = asyncHandler(async (req, res) => {

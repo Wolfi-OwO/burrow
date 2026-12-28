@@ -10,6 +10,7 @@ first release is cut.
 
 ### Added
 
+- Shared editing, server side: a folder or the whole drive shared with named people can let each of them add, organise or delete, off unless switched on, with a list of who changed what (`/api/s/<token>/drive`, `GET /api/shares/activity`).
 - Files can be copied into another folder, not only moved (`POST /api/files/copy`); the content is stored once. The assistant copies too ("copy the beach photos into Trips").
 - The assistant answers questions about what pictures show ("how many pictures include chats?"), lists them, and moves or deletes them after your yes, also by date and in several steps. It also answers about storage, file types, places and shared links.
 - Database indexes for every reference and for the file lists.

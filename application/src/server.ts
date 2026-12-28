@@ -15,6 +15,7 @@ import { currentTraceId, newTraceId, TRACE_HEADER, traceMiddleware } from './lib
 import { httpRequestDuration } from './lib/metrics.ts';
 import { errorHandler, notFound } from './middlewares/error-handler.ts';
 import { apiRateLimiter } from './middlewares/rate-limit.ts';
+import { sharedDriveRouter } from './routes/shared-drive.routes.ts';
 import { authRouter } from './routes/auth.routes.ts';
 import { categoryRouter } from './routes/category.routes.ts';
 import { chatRouter } from './routes/chat.routes.ts';
@@ -115,6 +116,7 @@ app.use('/api', publicShareRouter);
 app.use('/api', exportDownloadRouter);
 app.use('/api', duplicateRouter);
 app.use('/api', chatRouter);
+app.use('/api', sharedDriveRouter);
 app.use('/api', shareRouter);
 app.use('/api', profileRouter);
 app.use('/api', adminRouter);

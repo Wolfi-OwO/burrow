@@ -9,6 +9,11 @@ const expiresInHours = z
     .max(24 * 365)
     .nullable();
 
+const rights = z.record(
+    z.uuid(),
+    z.object({ add: z.boolean(), organise: z.boolean(), delete: z.boolean() }).strict(),
+);
+
 export const shareCreateSchema = z
     .object({
         fileId: z.uuid().optional(),
@@ -17,6 +22,7 @@ export const shareCreateSchema = z
         access,
         expiresInHours: expiresInHours.default(null),
         userIds: z.array(z.uuid()).max(100).default([]),
+        rights: rights.default({}),
     })
     .strict()
     .refine(
@@ -32,6 +38,7 @@ export const sharePatchSchema = z
         access: access.optional(),
         expiresInHours: expiresInHours.optional(),
         userIds: z.array(z.uuid()).max(100).optional(),
+        rights: rights.optional(),
         revoked: z.boolean().optional(),
     })
     .strict();
