@@ -6,6 +6,7 @@ export const fileListQuerySchema = z.object({
     category: z.union([z.literal('unsorted'), z.uuid()]).optional(),
     status: z.enum(['unsorted', 'sorted', 'review']).optional(),
     type: z.enum(FILE_TYPES).optional(),
+    name: z.string().trim().min(1).max(200).optional(),
     subtree: z
         .enum(['true', 'false'])
         .default('false')

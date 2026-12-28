@@ -24,6 +24,7 @@ export const list = asyncHandler(async (req, res) => {
         category?: string;
         status?: FileListFilter['status'];
         type?: FileListFilter['type'];
+        name?: string;
         subtree: boolean;
         limit: number;
         offset: number;
@@ -32,6 +33,7 @@ export const list = asyncHandler(async (req, res) => {
     if (q.category !== undefined) filter.category = q.category;
     if (q.status !== undefined) filter.status = q.status;
     if (q.type !== undefined) filter.type = q.type;
+    if (q.name !== undefined) filter.name = q.name;
     res.json({ files: await fileService.list(uid(req), filter) });
 });
 

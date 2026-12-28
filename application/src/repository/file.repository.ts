@@ -54,6 +54,8 @@ export interface FileListFilter {
     type?: FileType;
     /** Include the whole subtree of `category`, not only files filed directly in it. */
     subtree?: boolean;
+    /** Part of a file name, any case. */
+    name?: string;
     limit: number;
     offset: number;
 }
@@ -166,6 +168,10 @@ export const fileRepository = {
             where.push(`f.status = $${String(values.length)}`);
         }
         if (filter.type) where.push(typeCondition(filter.type));
+        if (filter.name) {
+            values.push(`%${filter.name.replace(/[\\%_]/g, '\\$&')}%`);
+            where.push(`f.name ILIKE $${String(values.length)}`);
+        }
         if (filter.category === 'unsorted') {
             where.push('f.category_id IS NULL');
         } else if (typeof filter.category === 'string') {
