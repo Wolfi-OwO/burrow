@@ -355,4 +355,62 @@ describe('a shared drive with rights', () => {
         const theirs = await api('GET', '/api/shares/activity', { token: w.guest.token });
         assert.deepEqual(theirs.json.activity, []);
     });
+
+    describe('through an open link', () => {
+        const open = async (
+            link: { add: boolean; organise: boolean; uploadLimit?: number },
+            hours: number | null = 24,
+        ): Promise<World & { status: number }> => {
+            const w = await world({});
+            const made = await api('PATCH', `/api/shares/${w.shareId}`, {
+                token: w.owner,
+                body: { access: 'link', expiresInHours: hours, link },
+            });
+            return { ...w, status: made.status };
+        };
+        const anyone = (method: string, w: World, path: string, body?: unknown) =>
+            api(method, `/api/s/${w.token}/drive${path}`, body ? { body } : {});
+
+        it('needs an end date before it can let anyone change something', async () => {
+            const w = await open({ add: true, organise: false }, null);
+            assert.equal(w.status, 400);
+            assert.equal(await send(w, null), 401);
+        });
+
+        it('lets a signed-out visitor add and rename, and records them', async () => {
+            const w = await open({ add: true, organise: true });
+            assert.equal(await send(w, null), 201);
+            const renamed = await anyone('PATCH', w, `/files/${w.inside}`, { name: 'sea.png' });
+            assert.equal(renamed.status, 204);
+            const list = (await api('GET', '/api/shares/activity', { token: w.owner })).json
+                .activity as { actor: string }[];
+            assert.deepEqual([...new Set(list.map((a) => a.actor))], ['Someone with the link']);
+        });
+
+        it('never deletes and never copies', async () => {
+            const w = await open({ add: true, organise: true });
+            const before = await snapshot(w);
+            for (const [method, path, body] of [
+                ['POST', '/files/delete', { ids: [w.inside] }],
+                ['DELETE', `/folders/${w.below}`, undefined],
+                ['POST', '/files/copy', { ids: [w.inside], categoryId: w.below }],
+            ] as const)
+                assert.equal((await anyone(method, w, path, body)).status, 403);
+            assert.equal(await snapshot(w), before);
+        });
+
+        it('does nothing that was not ticked', async () => {
+            const w = await open({ add: false, organise: false });
+            assert.equal(await send(w, null), 403);
+            const renamed = await anyone('PATCH', w, `/files/${w.inside}`, { name: 'x.png' });
+            assert.equal(renamed.status, 403);
+        });
+
+        it('stops at the upload allowance of the link', async () => {
+            const one = (await png(9)).size;
+            const w = await open({ add: true, organise: false, uploadLimit: one + 10 });
+            assert.equal(await send(w, null, 'first.png'), 201);
+            assert.equal(await send(w, null, 'second.png'), 507);
+        });
+    });
 });

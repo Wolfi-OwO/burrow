@@ -1,8 +1,10 @@
+import { ForbiddenError, QuotaExceededError } from '../lib/errors.ts';
 import type { FileView } from '../models/file.model.ts';
 import type { CategoryNode } from '../models/category.model.ts';
 import { categoryRepository } from '../repository/category.repository.ts';
 import { fileRepository } from '../repository/file.repository.ts';
 import { shareActivityRepository } from '../repository/share-activity.repository.ts';
+import { shareRepository } from '../repository/share.repository.ts';
 import { categoryService } from './category-service.ts';
 import { processStored } from './file-jobs.ts';
 import { fileService } from './file-service.ts';
@@ -56,12 +58,14 @@ export const sharedDriveService = {
     async overview(scope: SharedScope): Promise<{
         owner: string;
         rights: SharedScope['rights'];
+        canCopy: boolean;
         root: string | null;
         folders: DriveFolder[];
     }> {
         return {
             owner: scope.ownerName,
             rights: scope.rights,
+            canCopy: scope.rights.add && scope.rights.organise && !scope.viaLink,
             root: scope.root,
             // The shared folder comes first and is depth 0, like a top-level folder of a shared drive.
             folders: (await folders(scope)).map((c, _i, list) => ({
@@ -164,6 +168,8 @@ export const sharedDriveService = {
 
     async copy(scope: SharedScope, ids: string[], categoryId: string | null): Promise<number> {
         need(scope, 'add', 'organise');
+        // A copy fills the owner's storage without passing the link's allowance.
+        if (scope.viaLink) throw new ForbiddenError('Copying needs a named account.');
         await filesWithin(scope, ids);
         await folderWithin(scope, categoryId);
         const copied = await fileService.copyMany(scope.ownerId, ids, categoryId);
@@ -189,15 +195,23 @@ export const sharedDriveService = {
     ): Promise<{ file: FileView; deduplicated: boolean }> {
         const folder = folderId ?? scope.root;
         await folderWithin(scope, folder);
-        const result = await fileService.upload(
-            scope.ownerId,
-            staged.path,
-            staged.size,
-            staged.name,
-            staged.mime,
-            folder,
-            null,
-        );
+        if (scope.viaLink && !(await shareRepository.reserveUpload(scope.shareId, staged.size)))
+            throw new QuotaExceededError('This link cannot take any more files.');
+        let result: Awaited<ReturnType<typeof fileService.upload>>;
+        try {
+            result = await fileService.upload(
+                scope.ownerId,
+                staged.path,
+                staged.size,
+                staged.name,
+                staged.mime,
+                folder,
+                null,
+            );
+        } catch (error) {
+            if (scope.viaLink) await shareRepository.releaseUpload(scope.shareId, staged.size);
+            throw error;
+        }
         await processStored(scope.ownerId, result.file);
         await record(scope, 'added', result.file.name);
         const depth = rootDepth(scope, await folders(scope));

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { api } from '../lib/api.ts';
-import type { Share, ShareAccess, ShareRights, ShareUser } from '../lib/types.ts';
+import type { Share, ShareAccess, LinkRights, ShareRights, ShareUser } from '../lib/types.ts';
 import { shareUrl } from '../lib/types.ts';
 import { Dialog, useToast } from './ui.tsx';
 
@@ -182,6 +182,60 @@ function RightsList({
     );
 }
 
+const LIMIT_CHOICES = [
+    { label: '100 MB', bytes: 100 * 1024 ** 2 },
+    { label: '1 GB', bytes: 1024 ** 3 },
+    { label: '5 GB', bytes: 5 * 1024 ** 3 },
+];
+
+/** What whoever holds an open link may do; deleting is never one of them. */
+function LinkRightsFields({
+    value,
+    onChange,
+}: {
+    value: LinkRights;
+    onChange: (next: LinkRights) => void;
+}): ReactNode {
+    return (
+        <div className="rights-list">
+            <fieldset>
+                <legend>Anyone with the link may also</legend>
+                {RIGHT_CHOICES.filter((c) => c.right !== 'delete').map(({ right, label }) => (
+                    <label key={right}>
+                        <input
+                            type="checkbox"
+                            checked={value[right as 'add' | 'organise']}
+                            onChange={(event) =>
+                                onChange({ ...value, [right]: event.target.checked })
+                            }
+                        />
+                        {label}
+                    </label>
+                ))}
+            </fieldset>
+            {value.add ? (
+                <div className="field">
+                    <label htmlFor="share-limit">Room for added files</label>
+                    <select
+                        id="share-limit"
+                        className="input"
+                        value={value.uploadLimit}
+                        onChange={(event) =>
+                            onChange({ ...value, uploadLimit: Number(event.target.value) })
+                        }
+                    >
+                        {LIMIT_CHOICES.map((c) => (
+                            <option key={c.label} value={c.bytes}>
+                                {c.label}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
 function ShareForm({
     kind,
     initial,
@@ -199,14 +253,21 @@ function ShareForm({
         expiresInHours: number | null | undefined;
         users: ShareUser[];
         rights: Rights;
+        link: LinkRights;
     }) => void;
 }): ReactNode {
     const [access, setAccess] = useState<ShareAccess>(initial?.access ?? 'link');
-    const [hours, setHours] = useState<string>('never');
+    // An existing link keeps its end date unless another one is picked.
+    const [hours, setHours] = useState<string>(initial ? 'keep' : 'never');
     const [users, setUsers] = useState<ShareUser[]>(initial?.users ?? []);
     const [rights, setRights] = useState<Rights>(() =>
         Object.fromEntries((initial?.users ?? []).map((u) => [u.id, u.rights])),
     );
+    const [link, setLink] = useState<LinkRights>(
+        initial?.linkRights ?? { add: false, organise: false, uploadLimit: 1024 ** 3 },
+    );
+    const writable = access === 'link' && kind !== 'file' && (link.add || link.organise);
+    const endless = hours === 'never' || (hours === 'keep' && initial?.expiresAt === null);
     return (
         <form
             className="share-form"
@@ -218,6 +279,11 @@ function ShareForm({
                     expiresInHours:
                         hours === 'keep' ? undefined : hours === 'never' ? null : Number(hours),
                     users,
+                    link: {
+                        ...link,
+                        add: access === 'link' && kind !== 'file' && link.add,
+                        organise: access === 'link' && kind !== 'file' && link.organise,
+                    },
                     rights:
                         kind === 'file'
                             ? {}
@@ -256,12 +322,15 @@ function ShareForm({
             {access === 'users' && kind !== 'file' && users.length > 0 ? (
                 <RightsList people={users} rights={rights} onChange={setRights} />
             ) : null}
+            {access === 'link' && kind !== 'file' ? (
+                <LinkRightsFields value={link} onChange={setLink} />
+            ) : null}
             <div className="field">
                 <label htmlFor="share-expiry">Link lifetime</label>
                 <select
                     id="share-expiry"
                     className="input"
-                    value={hours === 'never' && initial ? 'keep' : hours}
+                    value={hours}
                     onChange={(event) => setHours(event.target.value)}
                 >
                     {initial ? <option value="keep">{expiryLabel(initial)} (keep)</option> : null}
@@ -272,10 +341,17 @@ function ShareForm({
                     ))}
                 </select>
             </div>
+            {writable && endless ? (
+                <p className="muted small" role="status">
+                    A link that others can change needs an end date: pick a lifetime above.
+                </p>
+            ) : null}
             <button
                 className="btn"
                 type="submit"
-                disabled={busy || (access === 'users' && users.length === 0)}
+                disabled={
+                    busy || (access === 'users' && users.length === 0) || (writable && endless)
+                }
             >
                 {submitLabel}
             </button>
@@ -311,11 +387,13 @@ export function EditShareDialog({
             expiresInHours: number | null | undefined;
             users: ShareUser[];
             rights: Rights;
+            link: LinkRights;
         }) =>
             api('PATCH', `/api/shares/${share.id}`, {
                 access: v.access,
                 userIds: v.users.map((u) => u.id),
                 rights: v.rights,
+                link: v.link,
                 ...(v.expiresInHours === undefined ? {} : { expiresInHours: v.expiresInHours }),
             }),
         onSuccess: () => {
@@ -419,6 +497,7 @@ export function ShareDialog({
             expiresInHours: number | null | undefined;
             users: ShareUser[];
             rights: Rights;
+            link: LinkRights;
         }) =>
             api<{ share: Share }>('POST', '/api/shares', {
                 ...(target.kind === 'file'
@@ -430,6 +509,7 @@ export function ShareDialog({
                 expiresInHours: v.expiresInHours ?? null,
                 userIds: v.users.map((u) => u.id),
                 rights: v.rights,
+                link: v.link,
             }),
         onSuccess: (r) => {
             refresh();

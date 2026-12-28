@@ -87,6 +87,16 @@ export const uploadRateLimiter = rateLimit({
     message: { error: 'TooManyRequestsError', message: 'Too many uploads.', statusCode: 429 },
 });
 
+/** Someone who only holds a link gets far fewer uploads than someone with an account. */
+export const linkUploadRateLimiter = rateLimit({
+    windowMs: UPLOAD_WINDOW_MS,
+    limit: 200,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => req.user !== undefined,
+    message: { error: 'TooManyRequestsError', message: 'Too many uploads.', statusCode: 429 },
+});
+
 const EXPORT_WINDOW_MS = 15 * 60 * 1000;
 
 /** Caps export downloads per IP: each one reads every stored byte of an account, so it is the heaviest call there is. */

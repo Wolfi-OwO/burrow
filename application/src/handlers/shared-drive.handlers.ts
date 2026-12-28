@@ -10,7 +10,8 @@ import { sharedScope } from '../services/share-access.ts';
 import { sharedDriveService } from '../services/shared-drive-service.ts';
 import { folderOf } from './file.handlers.ts';
 
-const actor = (req: Request): string => (req.user as { sub: string }).sub;
+const actor = (req: Request): string | null =>
+    (req.user as { sub: string } | undefined)?.sub ?? null;
 const id = (req: Request): string => req.params.id as string;
 
 /** Every handler starts from the share: who the owner is comes from the token, never from the request body. */

@@ -20,6 +20,13 @@ export interface SharedPerson extends ShareUser {
     rights: ShareRights;
 }
 
+export interface LinkRights {
+    add: boolean;
+    organise: boolean;
+    /** Bytes the link may add in total. */
+    uploadLimit: number;
+}
+
 export interface Share {
     id: string;
     ownerId: string;
@@ -36,9 +43,13 @@ export interface Share {
     targetName: string;
     ownerName: string;
     users: SharedPerson[];
+    linkRights: LinkRights;
+    /** Bytes added through the open link so far. */
+    linkUploaded: number;
 }
 
 const SELECT = `SELECT s.id, s.owner_id, s.token, s.file_id, s.category_id, s.whole_drive, s.access, s.expires_at, s.revoked_at, s.created_at,
+        s.link_add, s.link_organise, s.link_upload_limit, s.link_uploaded,
         CASE WHEN s.whole_drive THEN 'Everything' ELSE COALESCE(f.name, c.name) END AS target_name, o.display_name AS owner_name,
         COALESCE((SELECT json_agg(json_build_object('id', u.id, 'username', u.username, 'displayName', u.display_name,
                                   'rights', json_build_object('add', su.can_add, 'organise', su.can_organise,
@@ -63,6 +74,12 @@ function toShare(row: DatabaseRow): Share {
         targetName: row.target_name as string,
         ownerName: row.owner_name as string,
         users: row.users as SharedPerson[],
+        linkRights: {
+            add: row.link_add as boolean,
+            organise: row.link_organise as boolean,
+            uploadLimit: Number(row.link_upload_limit),
+        },
+        linkUploaded: Number(row.link_uploaded),
     };
 }
 
@@ -125,6 +142,38 @@ export const shareRepository = {
     },
 
     /** Names the people of a share. Someone without an entry in `rights` keeps what they had, or only looks. */
+    async setLinkRights(id: string, rights: LinkRights, db: Queryable = getPool()): Promise<void> {
+        await db.query(
+            'UPDATE shares SET link_add = $2, link_organise = $3, link_upload_limit = $4 WHERE id = $1',
+            [id, rights.add, rights.organise, rights.uploadLimit],
+        );
+    },
+
+    /** Takes room from the link's allowance before the file is stored; false when it does not fit. */
+    async reserveUpload(id: string, bytes: number): Promise<boolean> {
+        const { rows } = await getPool().query(
+            `UPDATE shares SET link_uploaded = link_uploaded + $2
+             WHERE id = $1 AND link_uploaded + $2 <= link_upload_limit RETURNING id`,
+            [id, bytes],
+        );
+        return rows.length > 0;
+    },
+
+    async roomLeft(id: string): Promise<number> {
+        const { rows } = await getPool().query(
+            'SELECT link_upload_limit - link_uploaded AS room FROM shares WHERE id = $1',
+            [id],
+        );
+        return rows[0] ? Math.max(0, Number(rows[0].room)) : 0;
+    },
+
+    async releaseUpload(id: string, bytes: number): Promise<void> {
+        await getPool().query(
+            'UPDATE shares SET link_uploaded = GREATEST(link_uploaded - $2, 0) WHERE id = $1',
+            [id, bytes],
+        );
+    },
+
     async setUsers(
         shareId: string,
         userIds: string[],

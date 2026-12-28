@@ -20,6 +20,7 @@ interface DriveFolder {
 interface Drive {
     owner: string;
     rights: ShareRights;
+    canCopy: boolean;
     /** The shared folder; null when the whole drive is shared. */
     root: string | null;
     folders: DriveFolder[];
@@ -161,7 +162,7 @@ export function useSharedDrive(
         ) : null;
 
     const menu = (item: Item): ReactNode => {
-        const copies = item.kind === 'file' && rights.add && rights.organise;
+        const copies = item.kind === 'file' && drive.data?.canCopy === true;
         if (!rights.organise && !rights.delete) return null;
         return (
             <RowMenu label={`Actions for ${item.name}`}>

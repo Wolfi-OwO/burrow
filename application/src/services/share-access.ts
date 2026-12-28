@@ -1,5 +1,5 @@
 import { getPool } from '../database/connection.ts';
-import { ForbiddenError, NotFoundError } from '../lib/errors.ts';
+import { ForbiddenError, NotFoundError, UnauthorizedError } from '../lib/errors.ts';
 import { shareRepository } from '../repository/share.repository.ts';
 import { userRepository } from '../repository/user.repository.ts';
 
@@ -12,7 +12,10 @@ export interface SharedScope {
     shareId: string;
     ownerId: string;
     ownerName: string;
-    actorId: string;
+    /** Null for someone who came by an open link without signing in. */
+    actorId: string | null;
+    /** Acting only because they hold the link: never deletes, and uploads count against the allowance. */
+    viaLink: boolean;
     actorName: string;
     rights: Rights;
     /** The shared folder; null when the whole drive is shared. */
@@ -21,35 +24,46 @@ export interface SharedScope {
 
 const GONE = 'This link does not exist or has expired.';
 const ALL: Rights = { add: true, organise: true, delete: true };
-const NONE: Rights = { add: false, organise: false, delete: false };
 
 /**
  * Reads the share anew on every request, so a right taken away or a revoked link counts from the next click. A link
- * to a single file has no drive to work in. An anyone-with-the-link share only ever shows.
+ * to a single file has no drive to work in. An open link allows what its owner ticked for it, signed in or not.
  */
-export async function sharedScope(token: string, actorId: string): Promise<SharedScope> {
+export async function sharedScope(token: string, actorId: string | null): Promise<SharedScope> {
     const share = await shareRepository.findByToken(token);
     const alive =
         share &&
         share.revokedAt === null &&
         (share.expiresAt === null || share.expiresAt.getTime() > Date.now());
     if (!alive || share.fileId !== null) throw new NotFoundError(GONE);
-    const actor = await userRepository.findById(actorId);
-    if (!actor || actor.disabledAt) throw new ForbiddenError('This link was not shared with you.');
+    const actor = actorId === null ? null : await userRepository.findById(actorId);
+    if (actorId !== null && (!actor || actor.disabledAt))
+        throw new ForbiddenError('This link was not shared with you.');
 
-    const named = share.users.find((u) => u.id === actorId);
+    const own = actorId === share.ownerId;
+    const viaLink = !own && share.access === 'link';
     let rights: Rights;
-    if (actorId === share.ownerId) rights = ALL;
-    else if (share.access === 'link') rights = NONE;
-    else if (named) rights = named.rights;
-    else throw new ForbiddenError('This link was not shared with you.');
+    if (own) rights = ALL;
+    else if (viaLink)
+        rights = {
+            add: share.expiresAt !== null && share.linkRights.add,
+            organise: share.expiresAt !== null && share.linkRights.organise,
+            delete: false,
+        };
+    else {
+        if (actorId === null) throw new UnauthorizedError('Sign in to open this link.');
+        const named = share.users.find((u) => u.id === actorId);
+        if (!named) throw new ForbiddenError('This link was not shared with you.');
+        rights = named.rights;
+    }
 
     return {
         shareId: share.id,
         ownerId: share.ownerId,
         ownerName: share.ownerName,
         actorId,
-        actorName: actor.displayName,
+        viaLink,
+        actorName: actor?.displayName ?? 'Someone with the link',
         rights,
         root: share.wholeDrive ? null : share.categoryId,
     };

@@ -84,6 +84,12 @@ export interface SharedFolder {
     fileCount: number;
 }
 
+export interface LinkRights {
+    add: boolean;
+    organise: boolean;
+    uploadLimit: number;
+}
+
 export interface Share {
     id: string;
     token: string;
@@ -97,6 +103,8 @@ export interface Share {
     expired: boolean;
     createdAt: string;
     users: (ShareUser & { rights: ShareRights })[];
+    linkRights: LinkRights;
+    linkUploaded: number;
 }
 
 /** The absolute address of a share link, built from where the app is served. */

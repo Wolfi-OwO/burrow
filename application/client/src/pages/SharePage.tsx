@@ -53,10 +53,10 @@ export function SharePage(): ReactNode {
               }
             : undefined,
     };
-    // A link to one file has no drive to work in, and rights exist only for named, signed-in people.
+    // A link to one file has no drive to work in. Whether a visitor may change anything is the server's answer.
     const drive = useSharedDrive(
         token,
-        Boolean(user) && page.data !== undefined && page.data.share.kind !== 'file',
+        page.data !== undefined && page.data.share.kind !== 'file',
         folder,
     );
     const failure = page.error instanceof ApiError ? page.error : null;

@@ -10,6 +10,7 @@ first release is cut.
 
 ### Added
 
+- A link for anyone can be allowed to add files and rename or move them, never delete; it needs an end date and has its own upload allowance.
 - Sharing with named people has three ticks per person (add files, rename and move, delete); on the shared page they can then do that, and the Shared page lists what they changed.
 - Shared editing, server side: a folder or the whole drive shared with named people can let each of them add, organise or delete, off unless switched on, with a list of who changed what (`/api/s/<token>/drive`, `GET /api/shares/activity`).
 - Files can be copied into another folder, not only moved (`POST /api/files/copy`); the content is stored once. The assistant copies too ("copy the beach photos into Trips").

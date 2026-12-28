@@ -12,7 +12,7 @@ export const shareActivityRepository = {
     async add(entry: {
         ownerId: string;
         shareId: string;
-        actorId: string;
+        actorId: string | null;
         actorName: string;
         action: string;
         subject: string;

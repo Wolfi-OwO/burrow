@@ -2,13 +2,19 @@ import { randomBytes } from 'node:crypto';
 
 import { config } from '../config/index.ts';
 import { getPool } from '../database/connection.ts';
-import { ForbiddenError, NotFoundError, UnauthorizedError } from '../lib/errors.ts';
+import {
+    BadRequestError,
+    ForbiddenError,
+    NotFoundError,
+    UnauthorizedError,
+} from '../lib/errors.ts';
 import { ratingOf } from '../lib/rating.ts';
 import type { FileView } from '../models/file.model.ts';
 import type { CategoryNode } from '../models/category.model.ts';
 import { categoryRepository } from '../repository/category.repository.ts';
 import { fileRepository } from '../repository/file.repository.ts';
 import type {
+    LinkRights,
     SharedPerson,
     Share,
     ShareAccess,
@@ -45,6 +51,8 @@ export interface ShareView {
     expired: boolean;
     createdAt: Date;
     users: SharedPerson[];
+    linkRights: LinkRights;
+    linkUploaded: number;
 }
 
 function view(share: Share): ShareView {
@@ -63,8 +71,28 @@ function view(share: Share): ShareView {
         expired: share.expiresAt !== null && share.expiresAt.getTime() <= Date.now(),
         createdAt: share.createdAt,
         users: share.users,
+        linkRights: share.linkRights,
+        linkUploaded: share.linkUploaded,
     };
 }
+
+/**
+ * An open link that others can change has an end date, because it can be passed on without the owner knowing. A link
+ * to one file, or to named people, carries no open rights.
+ */
+function linkRights(
+    wanted: LinkRights,
+    access: ShareAccess,
+    singleFile: boolean,
+    expiresAt: Date | null,
+): LinkRights {
+    if (access !== 'link' || singleFile) return { ...wanted, add: false, organise: false };
+    if ((wanted.add || wanted.organise) && expiresAt === null)
+        throw new BadRequestError('A link that others can change needs an end date.');
+    return wanted;
+}
+
+const NO_LINK_RIGHTS: LinkRights = { add: false, organise: false, uploadLimit: 1024 ** 3 };
 
 const alive = (share: Share): boolean =>
     share.revokedAt === null &&
@@ -93,6 +121,7 @@ export const shareService = {
             expiresInHours: number | null;
             userIds: string[];
             rights?: Record<string, ShareRights>;
+            link?: LinkRights;
         },
     ): Promise<ShareView> {
         if (input.fileId !== undefined && !(await fileRepository.findById(ownerId, input.fileId)))
@@ -102,6 +131,14 @@ export const shareService = {
             !(await categoryRepository.findById(ownerId, input.categoryId))
         )
             throw new NotFoundError('Category not found.');
+
+        const expiresAt = expiry(input.expiresInHours);
+        const open = linkRights(
+            input.link ?? NO_LINK_RIGHTS,
+            input.access,
+            input.fileId !== undefined,
+            expiresAt,
+        );
 
         const id = await getPool().transaction(async (tx) => {
             const created = await shareRepository.create(
@@ -113,11 +150,12 @@ export const shareService = {
                     categoryId: input.categoryId ?? null,
                     wholeDrive: input.drive === true,
                     access: input.access,
-                    expiresAt: expiry(input.expiresInHours),
+                    expiresAt,
                 },
                 tx,
             );
             await shareRepository.setUsers(created, input.userIds, input.rights, tx);
+            await shareRepository.setLinkRights(created, open, tx);
             return created;
         });
         return view((await shareRepository.findById(id)) as Share);
@@ -140,10 +178,18 @@ export const shareService = {
             userIds?: string[];
             rights?: Record<string, ShareRights>;
             revoked?: boolean;
+            link?: LinkRights;
         },
     ): Promise<ShareView> {
         const current = await owned(ownerId, id);
+        const open = linkRights(
+            patch.link ?? current.linkRights,
+            patch.access ?? current.access,
+            current.fileId !== null,
+            patch.expiresInHours === undefined ? current.expiresAt : expiry(patch.expiresInHours),
+        );
         await getPool().transaction(async (tx) => {
+            await shareRepository.setLinkRights(id, open, tx);
             const changes: Parameters<typeof shareRepository.update>[1] = {};
             if (patch.access !== undefined) changes.access = patch.access;
             if (patch.expiresInHours !== undefined)
