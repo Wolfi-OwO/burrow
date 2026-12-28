@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
 
+import { config } from '../config/index.ts';
 import { getPool } from '../database/connection.ts';
 import { ForbiddenError, NotFoundError, UnauthorizedError } from '../lib/errors.ts';
+import { ratingOf } from '../lib/rating.ts';
 import type { FileView } from '../models/file.model.ts';
 import type { CategoryNode } from '../models/category.model.ts';
 import { categoryRepository } from '../repository/category.repository.ts';
@@ -224,6 +226,37 @@ export const shareService = {
                 .filter((c) => c.id === root.id || c.path.startsWith(`${root.path}.`))
                 .map(pick),
         };
+    },
+
+    /**
+     * What a chat app may show for a link: its name and one picture out of what it shares. Asked for without a sign-in,
+     * so only an open "anyone with the link" share answers. A whole-drive link gets no picture: it would put an
+     * arbitrary private photo into a channel. Pictures rated as explicit are never used.
+     *
+     * @returns null when the link shows nothing to strangers (restricted, revoked, expired, unknown).
+     */
+    async preview(token: string): Promise<{ name: string; picture: FileView | null } | null> {
+        const share = await shareRepository.findByToken(token);
+        if (!share || !alive(share) || share.access !== 'link') return null;
+        let files: FileView[] = [];
+        if (share.fileId) {
+            const file = await fileRepository.findById(share.ownerId, share.fileId);
+            files = file ? [file] : [];
+        } else if (share.categoryId !== null) {
+            files = await fileRepository.list(share.ownerId, {
+                category: share.categoryId,
+                subtree: true,
+                limit: SHARED_PAGE,
+                offset: 0,
+            });
+        }
+        const picture = files.find(
+            (f) =>
+                f.mime.startsWith('image/') &&
+                (f.nsfwScore ?? 0) < config.sorting.nsfwThreshold &&
+                !f.categoryPath.some((name) => ratingOf(name) === 'explicit'),
+        );
+        return { name: share.targetName, picture: picture ?? null };
     },
 
     async content(token: string, viewerId: string | null, fileId: string): Promise<FileView> {

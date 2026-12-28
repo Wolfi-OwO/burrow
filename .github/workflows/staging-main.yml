@@ -21,7 +21,8 @@ concurrency:
 jobs:
   decide:
     name: Decide
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    # A release lands its version number on main as "set version to X"; a release must not bring staging up.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && !startsWith(github.event.workflow_run.head_commit.message, 'set version to ')) }}
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.d.outputs.sha }}

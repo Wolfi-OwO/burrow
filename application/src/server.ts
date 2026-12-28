@@ -35,7 +35,8 @@ import { isDraining, startDraining } from './lib/lifecycle.ts';
 import { schedulerService } from './services/scheduler-service.ts';
 import { isKnownRoute } from './lib/known-routes.ts';
 import { PAGES, SEO_ALIASES } from './seo/pages.ts';
-import { renderIndex } from './seo/render.ts';
+import { renderIndex, renderShare } from './seo/render.ts';
+import { shareService } from './services/share-service.ts';
 
 /**
  * The one startup file: it configures the app at module scope and only listens when run directly, so a test
@@ -169,7 +170,24 @@ if (existsSync(frontendDist)) {
             res.sendFile(join(frontendDist, 'index.html'));
             return;
         }
-        res.type('html').send(renderIndex(indexTemplate, seoPath));
+        const token = /^\/s\/([\w-]{20,80})$/.exec(normalised)?.[1];
+        if (token === undefined) {
+            res.type('html').send(renderIndex(indexTemplate, seoPath));
+            return;
+        }
+        const template = indexTemplate;
+        // A failed lookup must not take the page down: it then has the standard tags.
+        shareService
+            .preview(token)
+            .catch(() => null)
+            .then((found) => {
+                res.type('html').send(
+                    found
+                        ? renderShare(template, token, found.name, found.picture !== null)
+                        : template,
+                );
+            })
+            .catch(next);
     });
 }
 

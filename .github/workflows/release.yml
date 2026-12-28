@@ -7,9 +7,8 @@ name: Release
 #   vision  vision, the AI detector. Heavy, so it is replaced only when asked for: put [vision] in the release
 #           notes, or run this workflow by hand with "vision" ticked. Otherwise the vision image on the server stays.
 #
-# Order: notes (generated when the description is empty) -> plan -> images -> staging -> production. The `staging` job sits behind
-# its own reviewer gate, then boots the planned API image on a throwaway stack on the VPS (own tmpfs database, no hostname) and smoke-tests it;
-# the deploy job sits behind the `production` environment, whose required reviewer is the owner: a release builds
+# Order: notes (generated when the description is empty) -> plan -> images -> production. A release touches production only:
+# staging gets every commit on main once its CI is green (staging-main.yml). The deploy job sits behind the `production` environment, whose required reviewer is the owner: a release builds
 # straight away, then waits for one approval before anything touches the live server. workflow_dispatch redeploys any
 # existing release tag, which is also the rollback path.
 
@@ -265,31 +264,9 @@ jobs:
       context: vision
       cache-scope: vision
 
-  staging:
-    name: Staging
-    needs: [plan, web, vision]
-    if: ${{ !cancelled() && !failure() }}
-    runs-on: ubuntu-latest
-    environment: staging
-    steps:
-      - name: Boot the planned image on a throwaway stack and smoke-test it
-        env:
-          TAG: ${{ needs.plan.outputs.tag }}
-          SHA: ${{ needs.plan.outputs.sha }}
-          WEB_TAG: ${{ needs.plan.outputs.web_tag }}
-          VPS_HOST: ${{ vars.VPS_HOST }}
-          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-        run: |
-          set -euo pipefail
-          install -m 700 -d ~/.ssh
-          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/staging_key)
-          ssh-keyscan -t ed25519 "$VPS_HOST" >> ~/.ssh/known_hosts
-          # The key on the box is bound to /opt/burrow-staging/deploy.sh; it never touches the live stack.
-          ssh -i ~/.ssh/staging_key -o IdentitiesOnly=yes "deploy@${VPS_HOST}" "deploy api=$WEB_TAG version=$TAG revision=$SHA"
-
   deploy:
     name: Deploy to the VPS
-    needs: [plan, web, vision, staging]
+    needs: [plan, web, vision]
     # The build jobs are skipped when nothing changed; only a failed or cancelled one stops the deploy.
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest

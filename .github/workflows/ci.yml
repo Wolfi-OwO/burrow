@@ -12,7 +12,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Only a pull request's older run is dropped. On main every push is tested to the end: the release's version commit
+  # once cancelled the run of the commit before it, which then never reached staging.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Which parts of the repository this change touches. A job whose files did not change is skipped, which counts as

@@ -84,3 +84,29 @@ export function renderIndex(template: string, rawPath: string): string {
         () => `<div id="root">${snapshot(page.heading, page.intro)}</div>`,
     );
 }
+
+/** The share tags of a pasted link. Without a picture the site's standard image stays. */
+export function renderShare(template: string, token: string, name: string, picture: boolean): string {
+    const title = escape(`${name} · shared with burrow`);
+    let html = template.replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`);
+    html = setAttr(html, /(<meta\s+property="og:title"\s+content=")[^"]*(")/, title);
+    html = setAttr(
+        html,
+        /(<meta\s+property="og:description"\s+content=")[^"]*(")/,
+        'Open the link to see what was shared.',
+    );
+    html = setAttr(
+        html,
+        /(<meta\s+property="og:url"\s+content=")[^"]*(")/,
+        `${ORIGIN}/s/${encodeURIComponent(token)}`,
+    );
+    if (!picture) return html;
+    html = setAttr(
+        html,
+        /(<meta\s+property="og:image"\s+content=")[^"]*(")/,
+        `${ORIGIN}/api/s/${encodeURIComponent(token)}/preview`,
+    );
+    html = setAttr(html, /(<meta\s+property="og:image:width"\s+content=")[^"]*(")/, '320');
+    html = setAttr(html, /(<meta\s+property="og:image:height"\s+content=")[^"]*(")/, '320');
+    return setAttr(html, /(<meta\s+property="og:image:alt"\s+content=")[^"]*(")/, title);
+}

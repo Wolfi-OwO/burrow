@@ -100,3 +100,18 @@ export const thumbnail = asyncHandler(async (req, res) => {
     });
     res.sendFile(resolve(path));
 });
+
+/** The picture a chat app shows under a pasted link. */
+export const preview = asyncHandler(async (req, res) => {
+    const found = await shareService.preview(req.params.token as string);
+    const path = found?.picture ? await thumbnailPath(found.picture.blobSha256) : null;
+    if (!path) throw new NotFoundError('No preview for this link.');
+    const { size } = await stat(path);
+    res.type('image/webp').set({
+        'Content-Length': String(size),
+        // Short, so revoking a link also takes the picture away soon.
+        'Cache-Control': 'public, max-age=300',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
+    });
+    res.sendFile(resolve(path));
+});
