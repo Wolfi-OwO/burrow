@@ -1,7 +1,9 @@
 import { rm } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
 
 import type { Request, Response } from 'express';
 
+import { config } from '../config/index.ts';
 import { asyncHandler, BadRequestError } from '../lib/errors.ts';
 import type { SharedScope } from '../services/share-access.ts';
 import { sharedScope } from '../services/share-access.ts';
@@ -93,6 +95,7 @@ export const upload = inDrive(async (scope, req, res) => {
         );
     } finally {
         // Gone already when it was stored; left behind when the folder was not allowed.
-        await rm(staged.path, { force: true });
+        const safe = resolve(staged.path);
+        if (safe.startsWith(resolve(config.storage.dir) + sep)) await rm(safe, { force: true });
     }
 });
