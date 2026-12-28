@@ -7,6 +7,7 @@ import { useUploads } from '../lib/uploads.tsx';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     CalendarDays,
+    CheckSquare,
     Download,
     Ellipsis,
     FileText,
@@ -39,6 +40,7 @@ import { UnzipDialog } from '../components/UnzipDialog.tsx';
 import { ShareDialog } from '../components/ShareDialog.tsx';
 import { GettingStarted } from '../components/GettingStarted.tsx';
 import { Spinner, ProtectedImage, useToast, CardSkeletons } from '../components/ui.tsx';
+import { DeleteFilesDialog } from '../components/DeleteFilesDialog.tsx';
 import { CategorySelect } from '../components/CategorySelect.tsx';
 import { api, downloadExport, fetchBlob } from '../lib/api.ts';
 import { isId } from '../lib/ids.ts';
@@ -98,6 +100,9 @@ export function DrivePage(): ReactNode {
     // Ticked files, for a bulk move (the box on a card, or ctrl/shift-click).
     const [picked, setPicked] = useState<Set<string>>(new Set());
     const anchor = useRef(-1);
+    // Select mode: a plain click ticks instead of opening. Ctrl/shift-click and the box on a card work without it.
+    const [selecting, setSelecting] = useState(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
     const [moveTarget, setMoveTarget] = useState('');
     const [viewId, setViewId] = useState<string | null>(null);
     const [over, setOver] = useState(false);
@@ -157,20 +162,32 @@ export function DrivePage(): ReactNode {
     }, [filesQuery.data, timelineOn]);
     useEffect(() => {
         setPicked(new Set());
+        setSelecting(false);
         anchor.current = -1;
     }, [category, kind]);
     useEffect(() => {
         const clear = (): void => setPicked(new Set());
         const onKey = (event: KeyboardEvent): void => {
-            if (event.key === 'Escape') clear();
+            // Escape in an open dialog closes that dialog only; the selection behind it stays.
+            if (document.querySelector('[aria-modal="true"]')) return;
+            if (event.key === 'Escape') {
+                clear();
+                setSelecting(false);
+            }
+            const typing = (event.target as HTMLElement).closest('input, textarea, select');
+            if (event.key === 'Delete' && !typing) setConfirmingDelete(true);
         };
         window.addEventListener('burrow:files-moved', clear);
-        window.addEventListener('keydown', onKey);
+        // Capture phase: it has to look for the dialog before the dialog's own handler closes it.
+        window.addEventListener('keydown', onKey, true);
         return () => {
             window.removeEventListener('burrow:files-moved', clear);
-            window.removeEventListener('keydown', onKey);
+            window.removeEventListener('keydown', onKey, true);
         };
     }, []);
+    useEffect(() => {
+        if (picked.size === 0) setConfirmingDelete(false);
+    }, [picked, confirmingDelete]);
     const counts = useQuery({
         queryKey: ['types', category ?? 'all'],
         queryFn: () =>
@@ -260,6 +277,32 @@ export function DrivePage(): ReactNode {
         },
         onError: (e: Error) => toast.say(e.message),
     });
+    const deleteSelection = useMutation({
+        mutationFn: async (ids: string[]) => {
+            let deleted = 0;
+            // The server takes at most 1000 ids at a time.
+            for (let i = 0; i < ids.length; i += 1000)
+                deleted += (
+                    await api<{ deleted: number }>('POST', '/api/files/delete', {
+                        ids: ids.slice(i, i + 1000),
+                    })
+                ).deleted;
+            return deleted;
+        },
+        onSuccess: (deleted, ids) => {
+            toast.say(deleted === 1 ? 'Deleted 1 file.' : `Deleted ${String(deleted)} files.`);
+            if (openId !== null && ids.includes(openId)) setOpenId(null);
+            setPicked(new Set());
+            setSelecting(false);
+            setConfirmingDelete(false);
+        },
+        onError: (e: Error) => toast.say(e.message),
+        // Also after a failure: an earlier batch may already be gone.
+        onSettled: () => {
+            for (const key of ['tree', 'files', 'sorting', 'types', 'review'])
+                void client.invalidateQueries({ queryKey: [key] });
+        },
+    });
     const makeTypeFolders = useMutation({
         mutationFn: () => api<{ created: string[] }>('POST', '/api/sorting/type-folders'),
         onSuccess: (r) => {
@@ -314,6 +357,14 @@ export function DrivePage(): ReactNode {
             icon: <FolderOpen size={20} />,
             tone: 'sun',
             run: () => setUnzipping(zipsHere.map((z) => z.id)),
+        });
+    if (listed.length > 0)
+        sheetActions.push({
+            label: 'Select files',
+            hint: 'Move or delete several at once',
+            icon: <CheckSquare size={20} />,
+            tone: 'sea',
+            run: () => setSelecting(true),
         });
     sheetActions.push({
         label: 'Import from a link',
@@ -550,6 +601,20 @@ export function DrivePage(): ReactNode {
                         <span className="n">{counts.data?.counts[k.key] ?? 0}</span>
                     </button>
                 ))}
+                {!phone && (listed.length > 0 || selecting) ? (
+                    <button
+                        type="button"
+                        className="kinds-action"
+                        aria-pressed={selecting}
+                        onClick={() => {
+                            if (selecting) setPicked(new Set());
+                            setSelecting(!selecting);
+                        }}
+                    >
+                        <CheckSquare size={15} aria-hidden="true" />
+                        {selecting ? 'Done' : 'Select'}
+                    </button>
+                ) : null}
                 {phone ? null : unzip}
             </div>
             <TourStop id="drop">
@@ -684,9 +749,9 @@ export function DrivePage(): ReactNode {
                     </p>
                 </div>
             ) : null}
-            {picked.size > 0 ? (
+            {picked.size > 0 || selecting ? (
                 <div className="bulk-bar selection" role="toolbar" aria-label="Selected files">
-                    <strong>{picked.size} selected</strong>
+                    <strong aria-live="polite">{picked.size} selected</strong>
                     <button
                         className="btn sm ghost"
                         onClick={() => setPicked(new Set(listed.map((f) => f.id)))}
@@ -694,8 +759,14 @@ export function DrivePage(): ReactNode {
                         Select all {listed.length}
                         {filesQuery.hasNextPage ? ' loaded' : ''}
                     </button>
-                    <button className="btn sm ghost" onClick={() => setPicked(new Set())}>
-                        Clear
+                    <button
+                        className="btn sm ghost"
+                        onClick={() => {
+                            setPicked(new Set());
+                            setSelecting(false);
+                        }}
+                    >
+                        {selecting ? 'Done' : 'Clear'}
                     </button>
                     <CategorySelect
                         id="move-selection"
@@ -707,7 +778,7 @@ export function DrivePage(): ReactNode {
                     />
                     <button
                         className="btn sm"
-                        disabled={moveTarget === '' || moveSelection.isPending}
+                        disabled={moveTarget === '' || picked.size === 0 || moveSelection.isPending}
                         onClick={() =>
                             moveSelection.mutate({
                                 ids: [...picked],
@@ -720,10 +791,18 @@ export function DrivePage(): ReactNode {
                     </button>
                     <button
                         className="btn sm ghost"
-                        disabled={moveSelection.isPending}
+                        disabled={picked.size === 0 || moveSelection.isPending}
                         onClick={() => moveSelection.mutate({ ids: [...picked], categoryId: null })}
                     >
                         Unsort
+                    </button>
+                    <button
+                        className="btn sm danger"
+                        disabled={picked.size === 0}
+                        onClick={() => setConfirmingDelete(true)}
+                    >
+                        <Trash2 size={15} />
+                        Delete
                     </button>
                     <span className="muted small grow drag-hint">
                         Or drag any ticked file onto a folder on the left: only the ticked ones
@@ -738,6 +817,7 @@ export function DrivePage(): ReactNode {
                     withSubfolders
                     openId={openId}
                     picked={picked}
+                    selecting={selecting}
                     onOpen={(file) => {
                         setOpenedFromTimeline(file);
                         setOpenId(file.id);
@@ -752,7 +832,10 @@ export function DrivePage(): ReactNode {
                     }
                 />
             ) : null}
-            <div className={`grid${picked.size > 0 ? ' picking' : ''}`} hidden={timelineOn}>
+            <div
+                className={`grid${picked.size > 0 || selecting ? ' picking' : ''}`}
+                hidden={timelineOn}
+            >
                 {(timelineOn ? [] : listed).map((file, index) => (
                     <FileCard
                         key={file.id}
@@ -765,7 +848,13 @@ export function DrivePage(): ReactNode {
                         onPick={(event) => pick(index, event)}
                         onOpen={(event) => {
                             // With files ticked a plain click ticks too, like a file manager; ctrl/shift always tick.
-                            if (event.shiftKey || event.ctrlKey || event.metaKey || picked.size > 0)
+                            if (
+                                selecting ||
+                                event.shiftKey ||
+                                event.ctrlKey ||
+                                event.metaKey ||
+                                picked.size > 0
+                            )
                                 pick(index, event);
                             else setOpenId(file.id);
                         }}
@@ -788,6 +877,15 @@ export function DrivePage(): ReactNode {
                 <FolderSheet title={crumbs.at(-1) ?? 'Drive'} onClose={() => setMoreOpen(false)}>
                     {(close) => <ActionList actions={sheetActions} close={close} />}
                 </FolderSheet>
+            ) : null}
+            {confirmingDelete && picked.size > 0 ? (
+                <DeleteFilesDialog
+                    count={picked.size}
+                    names={listed.filter((f) => picked.has(f.id)).map((f) => f.name)}
+                    busy={deleteSelection.isPending}
+                    onCancel={() => setConfirmingDelete(false)}
+                    onConfirm={() => deleteSelection.mutate([...picked])}
+                />
             ) : null}
             {unzipping ? <UnzipDialog ids={unzipping} onClose={() => setUnzipping(null)} /> : null}
             {viewing ? (

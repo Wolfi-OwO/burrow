@@ -19,6 +19,7 @@ export const fileMoveManySchema = z
         categoryId: z.uuid().nullable(),
     })
     .strict();
+export const fileDeleteManySchema = z.object({ ids: z.array(z.uuid()).min(1).max(1000) }).strict();
 export const filePatchSchema = z
     .object({
         name: z.string().trim().min(1).max(255).optional(),

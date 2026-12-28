@@ -26,6 +26,7 @@ export function TimelineView({
     withSubfolders,
     openId,
     picked,
+    selecting,
     onOpen,
     onToggle,
 }: {
@@ -34,6 +35,7 @@ export function TimelineView({
     withSubfolders: boolean;
     openId: string | null;
     picked: Set<string>;
+    selecting: boolean;
     onOpen: (file: FileItem) => void;
     onToggle: (file: FileItem) => void;
 }): ReactNode {
@@ -232,6 +234,7 @@ export function TimelineView({
                                             event.shiftKey ||
                                             event.ctrlKey ||
                                             event.metaKey ||
+                                            selecting ||
                                             picked.size > 0
                                         )
                                             onToggle(file);

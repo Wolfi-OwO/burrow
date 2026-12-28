@@ -64,13 +64,14 @@ export const send = asyncHandler(async (req, res) => {
 
 /** The person's yes or no to an action that changes or removes something and was waiting for it. */
 export const answerAction = asyncHandler(async (req, res) => {
-    const { decision } = req.body as { decision: 'confirm' | 'decline' };
+    const { decision, ids } = req.body as { decision: 'confirm' | 'decline'; ids?: string[] };
     res.json({
         action: await chatService.resolveAction(
             uid(req),
             req.params.id as string,
             Number(req.params.index),
             decision,
+            ids,
         ),
     });
 });

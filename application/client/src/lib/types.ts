@@ -123,6 +123,7 @@ export interface ChatAction {
         | 'create_category'
         | 'rename_category'
         | 'add_hint'
+        | 'delete_matching'
         | 'add_matching'
         | 'unsort_category'
         | 'unsort_all'

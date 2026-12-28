@@ -10,6 +10,8 @@ first release is cut.
 
 ### Added
 
+- Several files can be deleted at once: a Select button in the drive (under More on a phone), a Delete button in the selection bar and the Delete key, with a question first (`POST /api/files/delete`).
+- The assistant can delete pictures by what they show ("delete the screenshots with chat messages"). It lists every match, you untick what should stay, and only the button deletes them; a typed "yes" does not. Before, it could answer such a request by removing the folder.
 - Uploads go through a queue that survives restarts: each file is stored, previewed, tagged and sorted one step at a time, a failed step is tried again after a growing pause, and the upload tray shows where every file stands.
 - A separate worker process (`burrow-worker`) can do that work outside the web server.
 - A guided tour for new accounts: it lights the part of the page it talks about, shows how far along it is, has Back and Next, and moves on by itself when the person adds a file or makes a folder. It offers itself once on the first visit and can be started again from the account menu ("Take the tour").
