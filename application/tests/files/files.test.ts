@@ -51,6 +51,22 @@ describe('files', () => {
         assert.equal(content.status, 200);
     });
 
+    it('lists files by a part of their name, taking % and _ literally', async () => {
+        const { token } = await registerOwner();
+        await upload(token, 'photo-12.png', await png(1));
+        await upload(token, 'photo-120.png', await png(2));
+        await upload(token, 'cat.png', await png(3));
+        const named = async (part: string): Promise<number> => {
+            const reply = await api('GET', `/api/files?name=${encodeURIComponent(part)}`, {
+                token,
+            });
+            return (reply.json.files as unknown[]).length;
+        };
+        assert.equal(await named('PHOTO-12'), 2);
+        assert.equal(await named('%'), 0);
+        assert.equal(await named('_at'), 0);
+    });
+
     it('uploads a file and reports the content as new (FR-016)', async () => {
         const { token } = await registerOwner();
         const reply = await upload(token, 'wolf.png', await png(1));
