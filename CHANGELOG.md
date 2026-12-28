@@ -10,6 +10,8 @@ first release is cut.
 
 ### Added
 
+- The assistant answers questions about what pictures show ("how many pictures include chats?"), lists them, and moves or deletes them after your yes, also by date and in several steps. It also answers about storage, file types, places and shared links.
+- Database indexes for every reference and for the file lists.
 - A share link pasted into a chat shows its name and a picture from the shared file or folder. Only links anyone may open do this; whole-drive links keep the standard picture.
 - Several files can be deleted at once: a Select button in the drive (under More on a phone), a Delete button in the selection bar and the Delete key, with a question first (`POST /api/files/delete`).
 - The assistant can delete pictures by what they show ("delete the screenshots with chat messages"). It lists every match, you untick what should stay, and only the button deletes them; a typed "yes" does not. Before, it could answer such a request by removing the folder.
@@ -33,6 +35,8 @@ first release is cut.
 
 ### Changed
 
+- A shared drive opens with its folders first, like a shared folder, instead of one long list of every file.
+- Deleting many files no longer keeps you waiting in the dialog: a message says it is running and another when it is done.
 - The delete question shows the pictures that go instead of their file names. Folders are picked for deleting with a small tick in the sidebar, or Ctrl-click, instead of large checkboxes.
 - A release deploys production only. Staging gets each commit on main once its tests pass.
 - A large upload needs about a third of the memory it did (630 MB to 229 MB for 1 GB): it is sent to the bucket in smaller parts, still encrypted by the server, and the request no longer waits for it.
@@ -47,6 +51,7 @@ first release is cut.
 
 ### Fixed
 
+- Picture search stopped after about forty matches.
 - The Months timeline no longer jumps or marks the wrong month.
 - Burrow now gives way to the other applications on its server when the processor is busy.
 - A web copy that is removed now finishes running uploads and downloads instead of cutting them off after 10 seconds (up to 2 hours on scale-down, 4 minutes on a deploy).

@@ -8,6 +8,7 @@ import { categoryRepository } from '../repository/category.repository.ts';
 import type { ChatAction, ChatMessage } from '../repository/chat.repository.ts';
 import { chatRepository } from '../repository/chat.repository.ts';
 import { fileRepository } from '../repository/file.repository.ts';
+import { parseRequest } from '../lib/chat-request.ts';
 import { answerCount, parseCountQuestion } from '../lib/count-question.ts';
 import { answerFileQuestion, parseFileQuestion } from '../lib/file-question.ts';
 import { parseOutline } from '../lib/outline.ts';
@@ -15,6 +16,7 @@ import { finalReply, yesOrNo } from './chat-text.ts';
 import { HISTORY, TURN_SCHEMA, systemPrompt } from './chat-prompt.ts';
 import type { DriveSummary } from './chat-prompt.ts';
 import { execute, perform } from './chat-actions.ts';
+import { answerRequest } from './chat-requests.ts';
 import type { RawAction } from './chat-actions.ts';
 import { acquire } from './chat-queue.ts';
 
@@ -109,11 +111,28 @@ export const chatService = {
             });
             return;
         }
+        // Questions about what is in the pictures are understood by code: the small model gets them wrong too often.
+        const names = (await categoryRepository.listAll(userId)).map((c) => c.name);
+        const request = parseRequest(text, names);
+        if (request) {
+            await chatRepository.add(userId, 'user', text);
+            const answer = await answerRequest(userId, request, (action) =>
+                emit({ type: 'action', action }),
+            );
+            emit({ type: 'delta', text: answer.reply });
+            emit({
+                type: 'done',
+                message: await chatRepository.add(
+                    userId,
+                    'assistant',
+                    answer.reply,
+                    answer.actions,
+                ),
+            });
+            return;
+        }
         // "How many pictures are in review?" is answered from the database, with or without the model running.
-        const counting = parseCountQuestion(
-            text,
-            (await categoryRepository.listAll(userId)).map((c) => c.name),
-        );
+        const counting = parseCountQuestion(text, names);
         if (counting) {
             const tree = await categoryRepository.listTree(userId);
             const total = (await fileRepository.typeCounts(userId)).all ?? 0;

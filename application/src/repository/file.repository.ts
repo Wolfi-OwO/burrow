@@ -352,6 +352,105 @@ export const fileRepository = {
     },
 
     /**
+     * The pictures closer to `target` than to any of `others` and at least `floor` close to it. An exact scan over the
+     * person's own pictures; there is no approximate index that could silently cut the result short.
+     */
+    async matching(
+        userId: string,
+        target: number[],
+        others: number[][],
+        options: {
+            floor: number;
+            under: string | null;
+            range: { from: Date; to: Date } | null;
+            limit: number;
+        },
+        db: Queryable = getPool(),
+    ): Promise<string[]> {
+        const vector = (v: number[]): string => `[${v.join(',')}]`;
+        const { rows } = await db.query(
+            `SELECT f.id FROM files f
+             WHERE f.user_id = $1 AND f.embedding IS NOT NULL AND f.mime LIKE 'image/%'
+               AND 1 - (f.embedding <=> $2::vector) >= $3
+               AND NOT EXISTS (SELECT 1 FROM unnest($4::text[]) o
+                   WHERE (f.embedding <=> o::vector) < (f.embedding <=> $2::vector))
+               AND ($5::uuid IS NULL OR f.category_id IN (
+                   SELECT id FROM categories WHERE user_id = $1
+                   AND path <@ (SELECT path FROM categories WHERE id = $5::uuid AND user_id = $1)))
+               AND ($6::timestamptz IS NULL OR COALESCE(f.taken_at, f.created_at) >= $6)
+               AND ($7::timestamptz IS NULL OR COALESCE(f.taken_at, f.created_at) < $7)
+             ORDER BY 1 - (f.embedding <=> $2::vector) DESC
+             LIMIT $8`,
+            [
+                userId,
+                vector(target),
+                options.floor,
+                others.map(vector),
+                options.under,
+                options.range?.from ?? null,
+                options.range?.to ?? null,
+                options.limit,
+            ],
+        );
+        return rows.map((r: DatabaseRow) => r.id as string);
+    },
+
+    /** Pictures by the day they were taken (else uploaded), newest first. */
+    async picturesTaken(
+        userId: string,
+        range: { from: Date; to: Date } | null,
+        under: string | null,
+        limit: number,
+        db: Queryable = getPool(),
+    ): Promise<string[]> {
+        const { rows } = await db.query(
+            `SELECT f.id FROM files f
+             WHERE f.user_id = $1 AND f.mime LIKE 'image/%'
+               AND ($2::timestamptz IS NULL OR COALESCE(f.taken_at, f.created_at) >= $2)
+               AND ($3::timestamptz IS NULL OR COALESCE(f.taken_at, f.created_at) < $3)
+               AND ($4::uuid IS NULL OR f.category_id IN (
+                   SELECT id FROM categories WHERE user_id = $1
+                   AND path <@ (SELECT path FROM categories WHERE id = $4::uuid AND user_id = $1)))
+             ORDER BY COALESCE(f.taken_at, f.created_at) DESC
+             LIMIT $5`,
+            [userId, range?.from ?? null, range?.to ?? null, under, limit],
+        );
+        return rows.map((r: DatabaseRow) => r.id as string);
+    },
+
+    /** Pictures the search cannot find yet because nothing has looked at them. */
+    async unreadPictures(userId: string, db: Queryable = getPool()): Promise<number> {
+        const { rows } = await db.query(
+            `SELECT count(*)::int AS n FROM files WHERE user_id = $1 AND embedding IS NULL AND mime LIKE 'image/%'`,
+            [userId],
+        );
+        return Number((rows[0] as DatabaseRow).n);
+    },
+
+    async totalSize(userId: string, db: Queryable = getPool()): Promise<number> {
+        const { rows } = await db.query(
+            `SELECT coalesce(sum(b.size), 0)::bigint AS n FROM files f JOIN blobs b ON b.sha256 = f.blob_sha256
+             WHERE f.user_id = $1`,
+            [userId],
+        );
+        return Number((rows[0] as DatabaseRow).n);
+    },
+
+    /** Recognised places over the whole drive, most common first. */
+    async places(
+        userId: string,
+        limit: number,
+        db: Queryable = getPool(),
+    ): Promise<{ place: string; count: number }[]> {
+        const { rows } = await db.query(
+            `SELECT place, count(*)::int AS count FROM files WHERE user_id = $1 AND place IS NOT NULL
+             GROUP BY place ORDER BY count DESC, place LIMIT $2`,
+            [userId, limit],
+        );
+        return rows.map((r: DatabaseRow) => ({ place: String(r.place), count: Number(r.count) }));
+    },
+
+    /**
      * The pictures nearest to a description's embedding (cosine similarity, best first), leaving out those already in
      * `exceptCategory`. Only pictures that have an embedding can be found.
      */
@@ -371,7 +470,9 @@ export const fileRepository = {
                AND ($5::uuid IS NULL OR f.category_id IN (
                    SELECT id FROM categories WHERE user_id = $1
                    AND path <@ (SELECT path FROM categories WHERE id = $5::uuid AND user_id = $1)))
-             ORDER BY f.embedding <=> $2::vector
+             -- Ordered by similarity, not by distance: the latter is answered from the approximate (HNSW) index,
+             -- which stops after about forty rows however high the limit is.
+             ORDER BY similarity DESC
              LIMIT $4`,
             [userId, `[${vector.join(',')}]`, exceptCategory, limit, onlyUnder],
         );

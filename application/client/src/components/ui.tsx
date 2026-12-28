@@ -62,7 +62,8 @@ export function RowSkeletons({ count = 4, label }: { count?: number; label: stri
 }
 
 interface Toasts {
-    say: (message: string) => void;
+    /** `busy` keeps the message, with a spinner, until the next one replaces it. */
+    say: (message: string, busy?: boolean) => void;
 }
 const ToastContext = createContext<Toasts>({ say: () => undefined });
 
@@ -76,11 +77,14 @@ function referenceOf(text: string): { text: string; id: string } | null {
 export function ToastProvider({ children }: { children: ReactNode }): ReactNode {
     const [message, setMessage] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
+    const [working, setWorking] = useState(false);
     const timer = useRef<number | undefined>(undefined);
-    const say = useCallback((text: string) => {
+    const say = useCallback((text: string, busy = false) => {
         setMessage(text);
+        setWorking(busy);
         setCopied(false);
         window.clearTimeout(timer.current);
+        if (busy) return;
         timer.current = window.setTimeout(
             () => setMessage(null),
             referenceOf(text) ? 15_000 : 3500,
@@ -93,6 +97,7 @@ export function ToastProvider({ children }: { children: ReactNode }): ReactNode 
             <div role="status" aria-live="polite">
                 {message ? (
                     <div className="toast">
+                        {working ? <Spinner /> : null}
                         {reference ? reference.text : message}
                         {reference ? (
                             <button

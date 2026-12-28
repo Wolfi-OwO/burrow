@@ -11,6 +11,7 @@ import {
     Info,
     Minus,
     Sparkles,
+    Search,
     Trash2,
     Undo2,
     X,
@@ -51,6 +52,7 @@ const KIND = {
     create_category: { icon: FolderPlus, titles: ['Folder made', 'Folder exists', 'Not made'] },
     rename_category: { icon: FolderPlus, titles: ['Folder renamed', 'Same name', 'Not renamed'] },
     add_matching: { icon: ImagePlus, titles: ['Pictures filed', '', 'Nothing filed'] },
+    find_matching: { icon: Search, titles: ['Pictures found', '', 'Nothing found'] },
     delete_matching: { icon: Trash2, titles: ['Pictures deleted', '', 'Nothing deleted'] },
     add_hint: { icon: BookOpenCheck, titles: ['Sorter taught', 'Already known', 'Not taught'] },
     unsort_category: { icon: Undo2, titles: ['Folder unsorted', '', 'Not unsorted'] },
@@ -120,11 +122,19 @@ function ActionCard({
                 </b>
                 <span>{action.label}</span>
                 {action.detail ? <small>{action.detail}</small> : null}
-                {action.type === 'add_matching' && action.fileIds && action.fileIds.length > 0 ? (
+                {(action.type === 'add_matching' || action.type === 'find_matching') &&
+                action.fileIds &&
+                action.fileIds.length > 0 ? (
                     <span className="chat-card-thumbs">
-                        {action.fileIds.slice(0, 8).map((id) => (
-                            <ProtectedImage key={id} path={`/api/files/${id}/thumbnail`} alt="" />
-                        ))}
+                        {action.fileIds
+                            .slice(0, action.type === 'find_matching' ? 24 : 8)
+                            .map((id) => (
+                                <ProtectedImage
+                                    key={id}
+                                    path={`/api/files/${id}/thumbnail`}
+                                    alt=""
+                                />
+                            ))}
                     </span>
                 ) : null}
                 {choosing ? (
@@ -358,12 +368,19 @@ export function ChatPage(): ReactNode {
     };
 
     const answer: Answer = async (messageId, index, decision, ids) => {
+        const deleting = decision === 'confirm' && ids !== undefined;
+        if (deleting)
+            toast.say(
+                `Deleting ${String(ids.length)} files. Carry on, you will be told when it is done.`,
+                true,
+            );
         try {
             await api('POST', `/api/chat/messages/${String(messageId)}/actions/${String(index)}`, {
                 decision,
                 ...(ids ? { ids } : {}),
             });
             await client.invalidateQueries({ queryKey: ['chat'] });
+            if (deleting) toast.say(`Done: ${String(ids.length)} files deleted.`);
             if (decision === 'confirm')
                 for (const key of ['tree', 'files', 'sorting', 'review', 'types'])
                     void client.invalidateQueries({ queryKey: [key] });

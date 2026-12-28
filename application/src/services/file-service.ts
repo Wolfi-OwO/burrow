@@ -367,10 +367,14 @@ export const fileService = {
                 if ((await fileRepository.blobReferences(hash, tx)) === 0) unused.push(hash);
             return { deleted: hashes.length, orphans: unused };
         });
-        for (const sha256 of orphans) {
-            await getPool().query('DELETE FROM blobs WHERE sha256 = $1', [sha256]);
-            await blobStore.remove(sha256);
-        }
+        // A few at a time: with remote storage each removal is a round trip, one after another took minutes.
+        for (let i = 0; i < orphans.length; i += 16)
+            await Promise.all(
+                orphans.slice(i, i + 16).map(async (sha256) => {
+                    await getPool().query('DELETE FROM blobs WHERE sha256 = $1', [sha256]);
+                    await blobStore.remove(sha256);
+                }),
+            );
         return deleted;
     },
 

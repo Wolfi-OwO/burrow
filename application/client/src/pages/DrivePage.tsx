@@ -103,6 +103,7 @@ export function DrivePage(): ReactNode {
     // Select mode: a plain click ticks instead of opening. Ctrl/shift-click and the box on a card work without it.
     const [selecting, setSelecting] = useState(false);
     const [confirmingDelete, setConfirmingDelete] = useState(false);
+    const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
     const [moveTarget, setMoveTarget] = useState('');
     const [viewId, setViewId] = useState<string | null>(null);
     const [over, setOver] = useState(false);
@@ -130,7 +131,7 @@ export function DrivePage(): ReactNode {
             ? { files: filesQuery.data.pages.flatMap((p) => p.files) }
             : undefined,
     };
-    const listed = files.data?.files ?? [];
+    const listed = (files.data?.files ?? []).filter((f) => !leaving.has(f.id));
     const pick = (index: number, event: { shiftKey: boolean } | null): void => {
         const file = listed[index];
         if (!file) return;
@@ -289,18 +290,30 @@ export function DrivePage(): ReactNode {
                 ).deleted;
             return deleted;
         },
-        onSuccess: (deleted, ids) => {
-            toast.say(deleted === 1 ? 'Deleted 1 file.' : `Deleted ${String(deleted)} files.`);
-            if (openId !== null && ids.includes(openId)) setOpenId(null);
-            setPicked(new Set());
-            setSelecting(false);
+        // Nobody waits on a dialog: the files leave the page at once, and a second message says when they are gone.
+        onMutate: (ids) => {
             setConfirmingDelete(false);
+            setSelecting(false);
+            setPicked(new Set());
+            setLeaving(new Set(ids));
+            if (openId !== null && ids.includes(openId)) setOpenId(null);
+            const what = ids.length === 1 ? '1 file' : `${String(ids.length)} files`;
+            toast.say(`Deleting ${what}. Carry on, you will be told when it is done.`, true);
+        },
+        onSuccess: (deleted) => {
+            toast.say(
+                deleted === 1 ? 'Done: 1 file deleted.' : `Done: ${String(deleted)} files deleted.`,
+            );
         },
         onError: (e: Error) => toast.say(e.message),
         // Also after a failure: an earlier batch may already be gone.
-        onSettled: () => {
-            for (const key of ['tree', 'files', 'sorting', 'types', 'review'])
-                void client.invalidateQueries({ queryKey: [key] });
+        onSettled: async () => {
+            await Promise.all(
+                ['tree', 'files', 'sorting', 'types', 'review'].map((key) =>
+                    client.invalidateQueries({ queryKey: [key] }),
+                ),
+            );
+            setLeaving(new Set());
         },
     });
     const makeTypeFolders = useMutation({

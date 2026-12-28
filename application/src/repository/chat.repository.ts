@@ -6,6 +6,7 @@ export type ChatActionType =
     | 'rename_category'
     | 'add_hint'
     | 'delete_matching'
+    | 'find_matching'
     | 'add_matching'
     | 'unsort_category'
     | 'unsort_all'

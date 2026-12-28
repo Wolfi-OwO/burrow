@@ -674,6 +674,36 @@ describe('the assistant finding pictures and filing them', () => {
         return { near: ids[0] as string, also: ids[1] as string, far: ids[2] as string };
     }
 
+    it('answers by content without the model: counts, lists, then deletes what "them" means', async () => {
+        const { token } = await registerOwner();
+        const { near, also } = await pictures(token);
+        healthy = false;
+        type Card = { type: string; status: string; fileIds?: string[] };
+        const say = async (content: string): Promise<{ content: string; actions: Card[] }> =>
+            (await talk(token, content)).at(-1)?.data.message as {
+                content: string;
+                actions: Card[];
+            };
+        const counted = await say('how much pictures include chats?');
+        assert.match(counted.content, /found \d+ picture/);
+        const card = counted.actions[0]!;
+        assert.equal(card.type, 'find_matching');
+        assert.ok(card.fileIds!.includes(near) && card.fileIds!.includes(also));
+        const gone = await say('delete them');
+        const pending = gone.actions[0]!;
+        assert.deepEqual([pending.type, pending.status], ['delete_matching', 'pending']);
+        assert.deepEqual(pending.fileIds, card.fileIds);
+        for (const content of [
+            'how much storage do I use?',
+            'which places are in my pictures?',
+            'what did I share?',
+            'how many videos do I have?',
+            'what can you do?',
+        ])
+            assert.ok((await say(content)).content.length > 10, content);
+        healthy = true;
+    });
+
     it('offers matching pictures for deletion, never touches the folder, and deletes only what stays ticked', async () => {
         const { token } = await registerOwner();
         const { near, also, far } = await pictures(token);
