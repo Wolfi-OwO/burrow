@@ -78,7 +78,8 @@ export function validateIdParam() {
             next(new NotFoundError());
             return;
         }
-        req.params = result.data;
+        // Only the id is checked here: a route may carry more than it (a share token), which stays.
+        req.params = { ...req.params, ...result.data };
         next();
     };
 }

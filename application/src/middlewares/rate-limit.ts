@@ -42,7 +42,8 @@ export const apiRateLimiter = rateLimit({
             /\/(thumbnail|content|avatar)$/.test(path) ||
             /\/chunks\/\d+$/.test(path) ||
             // Uploads have their own cap below; counted here as well, a pile of photos locked the whole page out.
-            (req.method === 'POST' && /^\/api\/(files|uploads(\/[^/]+\/complete)?)$/.test(path))
+            (req.method === 'POST' &&
+                /^\/api\/(s\/[^/]+\/drive\/files|files|uploads(\/[^/]+\/complete)?)$/.test(path))
         );
     },
     message: {

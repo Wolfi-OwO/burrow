@@ -8,7 +8,13 @@ import type { FileView } from '../models/file.model.ts';
 import type { CategoryNode } from '../models/category.model.ts';
 import { categoryRepository } from '../repository/category.repository.ts';
 import { fileRepository } from '../repository/file.repository.ts';
-import type { Share, ShareAccess, ShareUser } from '../repository/share.repository.ts';
+import type {
+    SharedPerson,
+    Share,
+    ShareAccess,
+    ShareRights,
+    ShareUser,
+} from '../repository/share.repository.ts';
 import { shareRepository } from '../repository/share.repository.ts';
 
 const HOUR_MS = 3_600_000;
@@ -38,7 +44,7 @@ export interface ShareView {
     revoked: boolean;
     expired: boolean;
     createdAt: Date;
-    users: ShareUser[];
+    users: SharedPerson[];
 }
 
 function view(share: Share): ShareView {
@@ -86,6 +92,7 @@ export const shareService = {
             access: ShareAccess;
             expiresInHours: number | null;
             userIds: string[];
+            rights?: Record<string, ShareRights>;
         },
     ): Promise<ShareView> {
         if (input.fileId !== undefined && !(await fileRepository.findById(ownerId, input.fileId)))
@@ -110,7 +117,7 @@ export const shareService = {
                 },
                 tx,
             );
-            await shareRepository.setUsers(created, input.userIds, tx);
+            await shareRepository.setUsers(created, input.userIds, input.rights, tx);
             return created;
         });
         return view((await shareRepository.findById(id)) as Share);
@@ -131,10 +138,11 @@ export const shareService = {
             access?: ShareAccess;
             expiresInHours?: number | null;
             userIds?: string[];
+            rights?: Record<string, ShareRights>;
             revoked?: boolean;
         },
     ): Promise<ShareView> {
-        await owned(ownerId, id);
+        const current = await owned(ownerId, id);
         await getPool().transaction(async (tx) => {
             const changes: Parameters<typeof shareRepository.update>[1] = {};
             if (patch.access !== undefined) changes.access = patch.access;
@@ -142,7 +150,10 @@ export const shareService = {
                 changes.expiresAt = expiry(patch.expiresInHours);
             if (patch.revoked !== undefined) changes.revoked = patch.revoked;
             await shareRepository.update(id, changes, tx);
-            if (patch.userIds !== undefined) await shareRepository.setUsers(id, patch.userIds, tx);
+            if (patch.userIds !== undefined || patch.rights !== undefined) {
+                const people = patch.userIds ?? current.users.map((u) => u.id);
+                await shareRepository.setUsers(id, people, patch.rights, tx);
+            }
         });
         return view((await shareRepository.findById(id)) as Share);
     },

@@ -39,24 +39,32 @@ function rejectOversize(maxBytes: number): RequestHandler {
 }
 
 /** Refuses an upload that would not fit the account or the disk, from its Content-Length, before anything is read. */
-const requireRoom: RequestHandler = (req, _res, next) => {
-    const userId = (req.user as { sub: string } | undefined)?.sub;
-    if (!userId) {
-        next();
-        return;
-    }
-    storageService
-        .assertRoom(userId, Number(req.header('content-length')))
-        .then(() => next(), next);
-};
+/** Asks for room in the drive the file will land in, before the file is received. */
+const requireRoom =
+    (ownerOf: (req: Request, res: Response) => string | undefined): RequestHandler =>
+    (req, res, next) => {
+        const userId = ownerOf(req, res);
+        if (!userId) {
+            next();
+            return;
+        }
+        storageService
+            .assertRoom(userId, Number(req.header('content-length')))
+            .then(() => next(), next);
+    };
 
-/** Stages one file field called `file`, up to `MAX_UPLOAD_MB`. */
-export const uploadFile: RequestHandler[] = [
+export const uploadFileFor = (
+    ownerOf: (req: Request, res: Response) => string | undefined,
+): RequestHandler[] => [
     rejectOversize(config.maxUploadBytes),
-    requireRoom,
+    requireRoom(ownerOf),
     stage(config.maxUploadBytes),
 ];
-/** Same for an avatar, with a much lower cap. */
+
+export const uploadFile: RequestHandler[] = uploadFileFor(
+    (req) => (req.user as { sub: string } | undefined)?.sub,
+);
+
 export const uploadAvatar: RequestHandler[] = [
     rejectOversize(config.maxAvatarBytes),
     stage(config.maxAvatarBytes),

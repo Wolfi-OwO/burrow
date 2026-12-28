@@ -17,6 +17,7 @@ shareRouter.patch(
     share.update,
 );
 shareRouter.delete('/shares/:id', requireAuth, validateIdParam(), share.remove);
+shareRouter.get('/shares/activity', requireAuth, share.activity);
 shareRouter.get('/shared-with-me', requireAuth, share.sharedWithMe);
 shareRouter.get('/users/search', requireAuth, validateQuery(userSearchSchema), share.searchUsers);
 
