@@ -44,9 +44,7 @@ describe('shares', () => {
             page.json.files.map((f: { id: string }) => f.id),
             [inside],
         );
-        const bytes = await fetch(
-            `${base}/api/s/${token}/files/${inside}/content`,
-        );
+        const bytes = await fetch(`${base}/api/s/${token}/files/${inside}/content`);
         assert.equal(bytes.status, 200);
         assert.equal(
             (await api('GET', `/api/s/${token}/files/${outside}/content`)).status,

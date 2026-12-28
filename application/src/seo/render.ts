@@ -86,7 +86,12 @@ export function renderIndex(template: string, rawPath: string): string {
 }
 
 /** The share tags of a pasted link. Without a picture the site's standard image stays. */
-export function renderShare(template: string, token: string, name: string, picture: boolean): string {
+export function renderShare(
+    template: string,
+    token: string,
+    name: string,
+    picture: boolean,
+): string {
     const title = escape(`${name} · shared with burrow`);
     let html = template.replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`);
     html = setAttr(html, /(<meta\s+property="og:title"\s+content=")[^"]*(")/, title);
