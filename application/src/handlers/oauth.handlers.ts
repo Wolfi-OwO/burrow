@@ -3,8 +3,8 @@ import type { Request, Response } from 'express';
 import { config } from '../config/index.ts';
 import { BadRequestError, NotFoundError, asyncHandler } from '../lib/errors.ts';
 import { buildAuthorizeUrl, getProvider, isProviderConfigured } from '../lib/oauth-providers.ts';
-import { signOAuthState, verifyOAuthState } from '../lib/oauth-state.ts';
-import { setRefreshCookie } from '../lib/refresh-cookie.ts';
+import { newBrowserKey, signOAuthState, verifyOAuthState } from '../lib/oauth-state.ts';
+import { readOAuthCookie, setOAuthCookie, setRefreshCookie } from '../lib/refresh-cookie.ts';
 import type { Provider } from '../models/user.model.ts';
 import { authService } from '../services/auth-service.ts';
 import { oauthService } from '../services/oauth-service.ts';
@@ -36,18 +36,24 @@ export function frontendBase(req: Request): string {
 /** `GET /api/auth/:provider` — sends the browser to the provider; `state` is this round trip's CSRF protection. */
 export function oauthStart(req: Request, res: Response): void {
     const provider = parseProvider(req.params.provider ?? '');
-    res.redirect(buildAuthorizeUrl(provider, callbackUrl(req, provider), signOAuthState(provider)));
+    const key = newBrowserKey();
+    setOAuthCookie(res, key);
+    res.redirect(
+        buildAuthorizeUrl(provider, callbackUrl(req, provider), signOAuthState(provider, key)),
+    );
 }
 
 /** `POST /api/me/identities/:provider/link` — the signed-in user starts linking a provider (FR-009). */
 export function linkStart(req: Request, res: Response): void {
     const provider = parseProvider(req.params.provider ?? '');
     const userId = (req.user as { sub: string }).sub;
+    const key = newBrowserKey();
+    setOAuthCookie(res, key);
     res.json({
         url: buildAuthorizeUrl(
             provider,
             callbackUrl(req, provider),
-            signOAuthState(provider, userId),
+            signOAuthState(provider, key, userId),
         ),
     });
 }
@@ -63,14 +69,15 @@ export const oauthCallback = asyncHandler(async (req, res) => {
         const { linkUserId } = verifyOAuthState(
             typeof req.query.state === 'string' ? req.query.state : undefined,
             provider,
+            readOAuthCookie(req),
         );
         const code = req.query.code;
         if (typeof code !== 'string' || code.length === 0)
             throw new BadRequestError('Missing authorization code.');
 
         const adapter = getProvider(provider);
-        const token = await adapter.exchangeCode(code, callbackUrl(req, provider));
-        const profile = await adapter.fetchProfile(token);
+        const granted = await adapter.exchangeCode(code, callbackUrl(req, provider));
+        const profile = await adapter.fetchProfile(granted);
 
         if (linkUserId) {
             await oauthService.link(linkUserId, provider, profile);

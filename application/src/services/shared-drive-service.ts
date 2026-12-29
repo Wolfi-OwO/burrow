@@ -216,6 +216,9 @@ export const sharedDriveService = {
         await record(scope, 'added', result.file.name);
         const depth = rootDepth(scope, await folders(scope));
         const stored = await fileService.get(scope.ownerId, result.file.id);
-        return { file: withinPath(stored, depth), deduplicated: result.deduplicated };
+        // "Already there" answers for the owner's whole drive, so only the owner is told: anyone else could use it to
+        // test whether the owner holds a given file.
+        const deduplicated = scope.actorId === scope.ownerId && result.deduplicated;
+        return { file: withinPath(stored, depth), deduplicated };
     },
 };

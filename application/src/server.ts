@@ -9,6 +9,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
 import { config, validateConfig } from './config/index.ts';
+import { loggedRequest } from './lib/log-redaction.ts';
 import { logger } from './lib/logger.ts';
 import { REVALIDATE, staticCache } from './lib/static-cache.ts';
 import { currentTraceId, newTraceId, TRACE_HEADER, traceMiddleware } from './lib/trace.ts';
@@ -93,15 +94,26 @@ app.use(cors(corsOptions));
 app.options('/api/uploads/:id/chunks/:index', (_req, res) => {
     res.status(204).end();
 });
-app.use(pinoHttp({ logger, genReqId: () => currentTraceId() ?? newTraceId() }));
+app.use(
+    pinoHttp({
+        logger,
+        genReqId: () => currentTraceId() ?? newTraceId(),
+        serializers: { req: loggedRequest },
+    }),
+);
 app.use(express.json({ limit: '100kb' }));
 
-// Latency per matched route pattern (not raw path), so /files/<a> and /files/<b> are one series.
+// Latency per matched route pattern (not raw path), so /files/<a> and /files/<b> are one series. Anything no route
+// matched is one series too: its path is picked by the caller, and a label per made-up address grows without end.
 app.use((req, res, next) => {
     const stop = httpRequestDuration.startTimer();
     res.on('finish', () => {
         const route = req.route as { path?: string } | undefined;
-        stop({ method: req.method, route: route?.path ?? req.path, status_code: res.statusCode });
+        stop({
+            method: req.method,
+            route: route?.path === undefined ? 'unmatched' : String(route.path),
+            status_code: res.statusCode,
+        });
     });
     next();
 });

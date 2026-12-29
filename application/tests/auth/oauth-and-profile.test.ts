@@ -103,14 +103,14 @@ describe('OIDC login and linking (FR-006 to FR-009)', () => {
     });
 
     it('signs the state per provider and carries who is linking; a state for another provider is rejected', () => {
-        const state = signOAuthState('github', 'user-1');
-        assert.deepEqual(verifyOAuthState(state, 'github'), { linkUserId: 'user-1' });
-        assert.deepEqual(verifyOAuthState(signOAuthState('github'), 'github'), {
+        const state = signOAuthState('github', 'key', 'user-1');
+        assert.deepEqual(verifyOAuthState(state, 'github', 'key'), { linkUserId: 'user-1' });
+        assert.deepEqual(verifyOAuthState(signOAuthState('github', 'key'), 'github', 'key'), {
             linkUserId: null,
         });
-        assert.throws(() => verifyOAuthState(state, 'google'));
-        assert.throws(() => verifyOAuthState(undefined, 'github'));
-        assert.throws(() => verifyOAuthState('garbage', 'github'));
+        assert.throws(() => verifyOAuthState(state, 'google', 'key'));
+        assert.throws(() => verifyOAuthState(undefined, 'github', 'key'));
+        assert.throws(() => verifyOAuthState('garbage', 'github', 'key'));
     });
 
     it('builds the provider authorize URL with the callback and state', () => {

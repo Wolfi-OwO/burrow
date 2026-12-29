@@ -22,10 +22,30 @@ export function clearRefreshCookie(res: Response): void {
 }
 
 /** @returns The refresh token from the request's Cookie header, or undefined. */
-export function readRefreshCookie(req: Request): string | undefined {
+function readCookie(req: Request, name: string): string | undefined {
     for (const part of (req.header('cookie') ?? '').split(';')) {
         const [key, ...rest] = part.trim().split('=');
-        if (key === NAME) return decodeURIComponent(rest.join('='));
+        if (key === name) return rest.join('=');
     }
     return undefined;
 }
+
+export function readRefreshCookie(req: Request): string | undefined {
+    const value = readCookie(req, NAME);
+    return value === undefined ? undefined : decodeURIComponent(value);
+}
+
+const OAUTH_NAME = 'burrow_oauth';
+
+// Lax, not Strict: the provider sends the browser back here from another site, and Strict would withhold it.
+export function setOAuthCookie(res: Response, key: string): void {
+    res.cookie(OAUTH_NAME, key, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isProduction,
+        path: PATH,
+        maxAge: 10 * 60 * 1000,
+    });
+}
+
+export const readOAuthCookie = (req: Request): string | undefined => readCookie(req, OAUTH_NAME);

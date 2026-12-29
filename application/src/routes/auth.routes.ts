@@ -6,7 +6,7 @@ import * as passkey from '../handlers/passkey.handlers.ts';
 import { requireAuth } from '../middlewares/auth.ts';
 import { requireCsrfHeader } from '../middlewares/csrf.ts';
 import { loginRateLimiter } from '../middlewares/rate-limit.ts';
-import { validateBody } from '../middlewares/validate.ts';
+import { validateBody, validateIdParam } from '../middlewares/validate.ts';
 import {
     changePasswordSchema,
     loginSchema,
@@ -25,7 +25,7 @@ authRouter.post('/password', requireAuth, validateBody(changePasswordSchema), au
 
 // Passkeys: registered before `/:provider` for the same reason as /providers below.
 authRouter.get('/passkeys', requireAuth, passkey.list);
-authRouter.delete('/passkeys/:id', requireAuth, passkey.remove);
+authRouter.delete('/passkeys/:id', requireAuth, validateIdParam(), passkey.remove);
 authRouter.post('/passkeys/register/options', requireAuth, passkey.registrationOptions);
 authRouter.post(
     '/passkeys/register',
