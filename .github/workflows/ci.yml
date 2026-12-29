@@ -63,7 +63,7 @@ jobs:
           fetch-depth: 0
 
       - name: Lint markdown
-        uses: DavidAnson/markdownlint-cli2-action@v25
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
         with:
           globs: '**/*.md'
 
@@ -135,7 +135,7 @@ jobs:
       # Codecov hosts the number and draws the README badge. fail_ci_if_error is false so a Codecov hiccup cannot fail
       # the required check; the upload needs the CODECOV_TOKEN repository secret.
       - name: Upload API coverage to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: application/coverage/lcov.info
@@ -176,7 +176,7 @@ jobs:
           pip install -r requirements-dev.txt
           python -m pytest -q --cov=app --cov-report=xml
       - name: Upload vision coverage to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: vision/coverage.xml
@@ -198,7 +198,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build the images
         env:

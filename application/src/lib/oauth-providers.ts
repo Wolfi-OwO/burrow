@@ -25,14 +25,35 @@ export interface OAuthProfile {
     pictureUrl: string | null;
 }
 
+export interface ProviderTokens {
+    accessToken: string;
+    idToken?: string;
+}
+
+/** Every personal Microsoft account lives in this tenant, and Microsoft verifies those addresses. */
+const MICROSOFT_CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad';
+
+/**
+ * The claims of an id token. Only for one that came straight from the provider's token endpoint over TLS, which
+ * OpenID Connect (3.1.3.7) accepts in place of checking the signature.
+ */
+function claimsOf(idToken: string | undefined): Record<string, unknown> {
+    try {
+        const payload = Buffer.from(idToken?.split('.')[1] ?? '', 'base64url').toString('utf8');
+        return JSON.parse(payload) as Record<string, unknown>;
+    } catch {
+        return {};
+    }
+}
+
 interface OAuthProviderAdapter {
     clientId: string | undefined;
     clientSecret: string | undefined;
     scope: string;
     authorizeUrl: string;
     buildAuthorizeParams: (redirectUri: string, state: string) => Record<string, string>;
-    exchangeCode: (code: string, redirectUri: string) => Promise<string>;
-    fetchProfile: (accessToken: string) => Promise<OAuthProfile>;
+    exchangeCode: (code: string, redirectUri: string) => Promise<ProviderTokens>;
+    fetchProfile: (tokens: ProviderTokens) => Promise<OAuthProfile>;
     /**
      * Best-effort binary photo fetch for providers with no public avatar
      * URL in their profile response. Only `microsoft` implements this
@@ -111,9 +132,9 @@ const github: OAuthProviderAdapter = {
         if (typeof body.access_token !== 'string') {
             throw new Error('GitHub token response missing access_token.');
         }
-        return body.access_token;
+        return { accessToken: body.access_token };
     },
-    fetchProfile: async (accessToken) => {
+    fetchProfile: async ({ accessToken }) => {
         const user = await getJson('https://api.github.com/user', accessToken);
         // GitHub's /user.email is null when the user's email is private —
         // /user/emails (needs the same user:email scope) always has the
@@ -163,9 +184,9 @@ const google: OAuthProviderAdapter = {
         if (typeof body.access_token !== 'string') {
             throw new Error('Google token response missing access_token.');
         }
-        return body.access_token;
+        return { accessToken: body.access_token };
     },
-    fetchProfile: async (accessToken) => {
+    fetchProfile: async ({ accessToken }) => {
         const profile = await getJson(
             'https://openidconnect.googleapis.com/v1/userinfo',
             accessToken,
@@ -207,9 +228,12 @@ const microsoft: OAuthProviderAdapter = {
         if (typeof body.access_token !== 'string') {
             throw new Error('Microsoft token response missing access_token.');
         }
-        return body.access_token;
+        return {
+            accessToken: body.access_token,
+            ...(typeof body.id_token === 'string' ? { idToken: body.id_token } : {}),
+        };
     },
-    fetchProfile: async (accessToken) => {
+    fetchProfile: async ({ accessToken, idToken }) => {
         const profile = await getJson('https://graph.microsoft.com/oidc/userinfo', accessToken);
         const email = typeof profile.email === 'string' ? profile.email : null;
         return {
@@ -220,7 +244,13 @@ const microsoft: OAuthProviderAdapter = {
             // unlike GitHub/Google where a secondary, unverified address
             // could otherwise be attached.
             email,
-            emailVerified: email !== null,
+            // Microsoft sends no email_verified. In a work or school tenant the admin can set any address, so a
+            // hostile tenant could claim someone else's and be joined to their account ("nOAuth"). Only a
+            // personal account, or a tenant that proved it owns the domain (xms_edov), is believed.
+            emailVerified:
+                email !== null &&
+                (claimsOf(idToken).tid === MICROSOFT_CONSUMER_TENANT ||
+                    claimsOf(idToken).xms_edov === true),
             displayName:
                 typeof profile.name === 'string' ? profile.name : (email ?? 'Microsoft user'),
             // Microsoft's OIDC userinfo has no picture claim — a real photo

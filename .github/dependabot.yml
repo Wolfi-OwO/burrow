@@ -1,60 +1,10 @@
+# Actions are pinned to commit SHAs, which never move by themselves: this keeps them current.
 version: 2
-
-# Monthly, and a single pull request for everything: the multi-ecosystem group folds npm, pip, Docker and the
-# workflow actions into one PR per month. Majors stay ignored for the language ecosystems, where they are real
-# migrations; Action bumps are always major (v4 -> v5), so those are not ignored.
-multi-ecosystem-groups:
-  monthly:
-    schedule:
-      interval: monthly
-    labels:
-      - dependencies
-
 updates:
-  - package-ecosystem: npm
-    directory: /
-    multi-ecosystem-group: monthly
-    patterns: ['*']
-    ignore:
-      - dependency-name: '*'
-        update-types: [version-update:semver-major]
-
   - package-ecosystem: github-actions
     directory: /
-    multi-ecosystem-group: monthly
-    patterns: ['*']
-
-  - package-ecosystem: pip
-    directory: /vision
-    multi-ecosystem-group: monthly
-    patterns: ['*']
-    ignore:
-      - dependency-name: '*'
-        update-types: [version-update:semver-major]
-      # numpy 2.5 needs Python 3.12; the vision image is on 3.11 (onnxruntime wheels), so its pull request can never
-      # install. Lift this together with the Python base image.
-      - dependency-name: numpy
-        versions: ['>=2.5']
-      # opentelemetry-api 1.46 breaks fastapi 0.165's health check (see requirements.txt); lift with a fixed fastapi.
-      - dependency-name: opentelemetry-api
-        versions: ['>=1.46']
-
-  - package-ecosystem: docker
-    directory: /vision
-    multi-ecosystem-group: monthly
-    patterns: ['*']
-    ignore:
-      - dependency-name: '*'
-        update-types: [version-update:semver-major]
-      # The Python minor of the base image is a runtime upgrade, not a patch: onnxruntime and the other wheels lag
-      # behind it (3.15-slim had no onnxruntime at all and broke the image build). Move it by hand once they exist.
-      - dependency-name: python
-        update-types: [version-update:semver-minor]
-
-  - package-ecosystem: docker
-    directory: /infrastructure
-    multi-ecosystem-group: monthly
-    patterns: ['*']
-    ignore:
-      - dependency-name: '*'
-        update-types: [version-update:semver-major]
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

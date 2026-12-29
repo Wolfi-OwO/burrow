@@ -70,7 +70,7 @@ export const open = asyncHandler(async (req, res) => {
         folder,
     );
     res.set('Cache-Control', 'private, no-store');
-    res.json({ share: shareService.view(share), files, hasMore, folders, trail });
+    res.json({ share: shareService.view(share, viewer(req)), files, hasMore, folders, trail });
 });
 
 export const content = asyncHandler(async (req, res) => {

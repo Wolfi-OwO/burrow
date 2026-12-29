@@ -55,7 +55,9 @@ export interface ShareView {
     linkUploaded: number;
 }
 
-function view(share: Share): ShareView {
+/** Who else was named, and how much a link has taken in, is shown to the owner only. */
+function view(share: Share, viewerId: string | null): ShareView {
+    const own = viewerId === share.ownerId;
     return {
         id: share.id,
         token: share.token,
@@ -70,9 +72,9 @@ function view(share: Share): ShareView {
         revoked: share.revokedAt !== null,
         expired: share.expiresAt !== null && share.expiresAt.getTime() <= Date.now(),
         createdAt: share.createdAt,
-        users: share.users,
+        users: own ? share.users : [],
         linkRights: share.linkRights,
-        linkUploaded: share.linkUploaded,
+        linkUploaded: own ? share.linkUploaded : 0,
     };
 }
 
@@ -158,15 +160,15 @@ export const shareService = {
             await shareRepository.setLinkRights(created, open, tx);
             return created;
         });
-        return view((await shareRepository.findById(id)) as Share);
+        return view((await shareRepository.findById(id)) as Share, ownerId);
     },
 
     async listMine(ownerId: string): Promise<ShareView[]> {
-        return (await shareRepository.listByOwner(ownerId)).map(view);
+        return (await shareRepository.listByOwner(ownerId)).map((s) => view(s, ownerId));
     },
 
     async listSharedWithMe(userId: string): Promise<ShareView[]> {
-        return (await shareRepository.listForUser(userId)).map(view);
+        return (await shareRepository.listForUser(userId)).map((s) => view(s, userId));
     },
 
     async update(
@@ -201,7 +203,7 @@ export const shareService = {
                 await shareRepository.setUsers(id, people, patch.rights, tx);
             }
         });
-        return view((await shareRepository.findById(id)) as Share);
+        return view((await shareRepository.findById(id)) as Share, ownerId);
     },
 
     async remove(ownerId: string, id: string): Promise<void> {

@@ -1,10 +1,10 @@
-fastapi==0.168.4
+fastapi==0.170.1
 uvicorn[standard]==0.58.0
 python-multipart==0.0.37
 onnxruntime==1.32.0
 numpy==2.4.6
 pillow==13.0.0
 tokenizers==0.23.3
-# fastapi 0.165 calls opentelemetry's _logs.get_logger positionally, which 1.46 made keyword-only: every request, /health
-# included, answers 500. Hold 1.45 (the version in the running image) until a fastapi release works with 1.46.
-opentelemetry-api==1.45.3
+# Pinned because fastapi only asks for a minimum: 1.46 once made fastapi 0.165 answer every request with a 500. Move the
+# two together and check /health.
+opentelemetry-api==1.46.2

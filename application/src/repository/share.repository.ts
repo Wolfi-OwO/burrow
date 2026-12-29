@@ -118,7 +118,10 @@ export const shareRepository = {
     },
 
     async findByToken(token: string, db: Queryable = getPool()): Promise<Share | null> {
-        const { rows } = await db.query(`${SELECT} WHERE s.token = $1`, [token]);
+        // A disabled account takes its links down with it: this is the one lookup every visitor goes through.
+        const { rows } = await db.query(`${SELECT} WHERE s.token = $1 AND o.disabled_at IS NULL`, [
+            token,
+        ]);
         return rows[0] ? toShare(rows[0]) : null;
     },
 
@@ -133,7 +136,7 @@ export const shareRepository = {
     /** Live user-restricted shares naming this account. */
     async listForUser(userId: string, db: Queryable = getPool()): Promise<Share[]> {
         const { rows } = await db.query(
-            `${SELECT} WHERE s.access = 'users' AND s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at > now())
+            `${SELECT} WHERE s.access = 'users' AND s.revoked_at IS NULL AND o.disabled_at IS NULL AND (s.expires_at IS NULL OR s.expires_at > now())
                AND EXISTS (SELECT 1 FROM share_users x WHERE x.share_id = s.id AND x.user_id = $1)
              ORDER BY s.created_at DESC`,
             [userId],
