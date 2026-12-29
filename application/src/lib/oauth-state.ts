@@ -6,7 +6,7 @@
 // its own `purpose` claim, so a state token can never be replayed as (or
 // confused with) a real session token even though they share a signer.
 
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
 import jwt from 'jsonwebtoken';
 
@@ -21,7 +21,7 @@ const ALGORITHM = 'HS256';
 interface OAuthStatePayload {
     purpose: 'oauth_state';
     provider: OAuthProviderName;
-    /** Hash of the value the starting browser holds in a cookie. */
+    /** The value the starting browser also holds in a cookie. */
     browser: string;
     /** Set when a signed-in user is linking another provider (FR-009) instead of logging in. */
     linkUserId?: string;
@@ -32,8 +32,6 @@ interface OAuthStatePayload {
  * @param linkUserId - The signed-in user when this round trip links a provider to an existing account.
  * @returns A short-lived signed state, the request's CSRF protection.
  */
-const hashOf = (value: string): string => createHash('sha256').update(value).digest('base64url');
-
 export const newBrowserKey = (): string => randomBytes(24).toString('base64url');
 
 export function signOAuthState(
@@ -44,7 +42,7 @@ export function signOAuthState(
     const payload: OAuthStatePayload = {
         purpose: 'oauth_state',
         provider,
-        browser: hashOf(browserKey),
+        browser: browserKey,
         ...(linkUserId ? { linkUserId } : {}),
     };
     return jwt.sign(payload, config.jwtSecret as string, {
@@ -81,7 +79,7 @@ export function verifyOAuthState(
     // A signature alone proves only that burrow issued the state, not that this browser asked for it: without this
     // an attacker could finish their own flow in someone else's browser, signing that person into the attacker's
     // account or linking their provider account to it.
-    if (!browserKey || decoded.browser !== hashOf(browserKey)) {
+    if (!browserKey || decoded.browser !== browserKey) {
         throw new Error('OAuth state belongs to another browser.');
     }
     return { linkUserId: typeof decoded.linkUserId === 'string' ? decoded.linkUserId : null };
