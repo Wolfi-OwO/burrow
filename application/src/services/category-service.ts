@@ -24,7 +24,9 @@ export interface RemovedTree {
 /** A folder's place in the tree is its parent, never its name, so "A > B" is stored as "B". */
 export function plainName(name: string): string {
     // Only a spaced ">" is a path: "a->b" or "<draft>" is a name someone typed.
-    return (name.split(/\s+>\s+/).pop() ?? '').trim() || name.trim();
+    // One space each side is matched and the rest trimmed: a repeated \s+ here can be made to backtrack for a long
+    // time by a crafted name.
+    return (name.split(/\s>\s/).pop() ?? '').trim() || name.trim();
 }
 
 export const categoryService = {
