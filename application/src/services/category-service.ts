@@ -8,7 +8,7 @@ const UNIQUE_VIOLATION = '23505';
 
 function mapDuplicate(error: unknown): never {
     if ((error as { code?: string }).code === UNIQUE_VIOLATION) {
-        throw new ConflictError('A category with that name already exists here.');
+        throw new ConflictError('A folder with that name already exists here.');
     }
     throw error;
 }
@@ -23,7 +23,10 @@ export interface RemovedTree {
 
 /** A folder's place in the tree is its parent, never its name, so "A > B" is stored as "B". */
 export function plainName(name: string): string {
-    return (name.split('>').pop() ?? '').trim() || name.trim();
+    // Only a spaced ">" is a path: "a->b" or "<draft>" is a name someone typed.
+    // One space each side is matched and the rest trimmed: a repeated \s+ here can be made to backtrack for a long
+    // time by a crafted name.
+    return (name.split(/\s>\s/).pop() ?? '').trim() || name.trim();
 }
 
 export const categoryService = {
@@ -51,7 +54,7 @@ export const categoryService = {
     ): Promise<Category> {
         const name = plainName(rawName);
         if (parentId !== null && !(await categoryRepository.findById(userId, parentId)))
-            throw new NotFoundError('Parent category not found.');
+            throw new NotFoundError('Parent folder not found.');
         try {
             return await getPool().transaction((tx) =>
                 categoryRepository.create(userId, parentId, name, publicPreview, tx),
@@ -66,7 +69,7 @@ export const categoryService = {
         const name = plainName(rawName);
         try {
             const updated = await categoryRepository.rename(userId, id, name);
-            if (!updated) throw new NotFoundError('Category not found.');
+            if (!updated) throw new NotFoundError('Folder not found.');
             return updated;
         } catch (error) {
             return mapDuplicate(error);
@@ -75,7 +78,7 @@ export const categoryService = {
 
     async setPublicPreview(userId: string, id: string, value: boolean): Promise<void> {
         if (!(await categoryRepository.findById(userId, id)))
-            throw new NotFoundError('Category not found.');
+            throw new NotFoundError('Folder not found.');
         await categoryRepository.setPublicPreview(userId, id, value);
     },
 
@@ -89,7 +92,7 @@ export const categoryService = {
             const moved = await getPool().transaction((tx) =>
                 categoryRepository.move(userId, id, newParentId, tx),
             );
-            if (!moved) throw new NotFoundError('Category not found.');
+            if (!moved) throw new NotFoundError('Folder not found.');
             return moved;
         } catch (error) {
             if (error instanceof Error && error.message === 'INVALID_MOVE') {
@@ -109,7 +112,7 @@ export const categoryService = {
      */
     async remove(userId: string, id: string, onNonEmpty: 'block' | 'moveUp'): Promise<void> {
         const node = await categoryRepository.findById(userId, id);
-        if (!node) throw new NotFoundError('Category not found.');
+        if (!node) throw new NotFoundError('Folder not found.');
 
         await getPool().transaction(async (tx) => {
             const children = await categoryRepository.countChildren(userId, id, tx);
@@ -140,7 +143,7 @@ export const categoryService = {
         const all = await categoryRepository.listAll(userId);
         const byId = new Map(all.map((c) => [c.id, c]));
         const asked = [...new Set(ids)];
-        for (const id of asked) if (!byId.has(id)) throw new NotFoundError('Category not found.');
+        for (const id of asked) if (!byId.has(id)) throw new NotFoundError('Folder not found.');
         // Only the topmost of the folders asked for matter; the rest are inside one of them.
         const tops = asked
             .map((id) => byId.get(id) as Category)

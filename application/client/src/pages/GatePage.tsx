@@ -80,6 +80,9 @@ export function GatePage(): ReactNode {
         }
     };
 
+    // Only what this server can really do: a greyed-out button the visitor cannot act on was read as something broken.
+    const offered = PROVIDERS.filter((p) => providers.data?.providers.includes(p) === true);
+
     return (
         <div className="gate">
             <header className="gate-brand">
@@ -93,21 +96,21 @@ export function GatePage(): ReactNode {
                     <div className="gate-intro">
                         <p className="gate-tag">Your files, sorted while you sleep.</p>
                         <p className="gate-about">
-                            A private drive. You dig the rooms, an AI model on your own server files
-                            things into them.
+                            A private drive. You dig the folders, an AI model on your own server
+                            files things into them.
                         </p>
                     </div>
                     <div className="gate-title">
-                        <h1>{mode === 'login' ? 'Sign in' : 'Dig your first room'}</h1>
+                        <h1>{mode === 'login' ? 'Sign in' : 'Create your account'}</h1>
                         {username.length >= 3 ? (
                             <p className="gate-room" aria-hidden="true">
-                                Room for <b>{username}</b>
+                                Burrow for <b>{username}</b>
                             </p>
                         ) : (
                             <p className="gate-room">
                                 {mode === 'register'
                                     ? 'Free, and it takes a few seconds.'
-                                    : 'Your rooms are where you left them.'}
+                                    : 'Your folders are where you left them.'}
                             </p>
                         )}
                     </div>
@@ -159,50 +162,41 @@ export function GatePage(): ReactNode {
                             {mode === 'login' ? 'Sign in' : 'Create account'}
                         </button>
                     </form>
-                    <div className="divider">or continue with</div>
-                    <div className="provider-row">
-                        {mode === 'login' && passkeysSupported() ? (
-                            <button
-                                className="provider passkey"
-                                type="button"
-                                disabled={busy}
-                                aria-label="Sign in with a passkey"
-                                title="Sign in with a passkey"
-                                onClick={() => void passkey()}
-                            >
-                                <KeyRound size={18} aria-hidden="true" />
-                                Passkey
-                            </button>
-                        ) : null}
-                        {PROVIDERS.map((p) => {
-                            const label = `Continue with ${LABELS[p] ?? p}`;
-                            const ready = providers.data?.providers.includes(p) === true;
-                            return ready ? (
-                                <a
-                                    key={p}
-                                    className="provider"
-                                    href={`/api/auth/${p}`}
-                                    aria-label={label}
-                                    title={label}
-                                    data-tip={label}
-                                >
-                                    <BrandIcon provider={p} />
-                                </a>
-                            ) : (
-                                <span
-                                    key={p}
-                                    className="provider"
-                                    role="img"
-                                    aria-disabled="true"
-                                    aria-label={`${LABELS[p] ?? p} is not set up on this server`}
-                                    data-tip={`${LABELS[p] ?? p}: not set up yet`}
-                                    tabIndex={0}
-                                >
-                                    <BrandIcon provider={p} />
-                                </span>
-                            );
-                        })}
-                    </div>
+                    {offered.length > 0 || (mode === 'login' && passkeysSupported()) ? (
+                        <>
+                            <div className="divider">or continue with</div>
+                            <div className="provider-row">
+                                {mode === 'login' && passkeysSupported() ? (
+                                    <button
+                                        className="provider passkey"
+                                        type="button"
+                                        disabled={busy}
+                                        aria-label="Sign in with a passkey"
+                                        title="Sign in with a passkey"
+                                        onClick={() => void passkey()}
+                                    >
+                                        <KeyRound size={18} aria-hidden="true" />
+                                        Passkey
+                                    </button>
+                                ) : null}
+                                {offered.map((p) => {
+                                    const label = `Continue with ${LABELS[p] ?? p}`;
+                                    return (
+                                        <a
+                                            key={p}
+                                            className="provider"
+                                            href={`/api/auth/${p}`}
+                                            aria-label={label}
+                                            title={label}
+                                            data-tip={label}
+                                        >
+                                            <BrandIcon provider={p} />
+                                        </a>
+                                    );
+                                })}
+                            </div>
+                        </>
+                    ) : null}
                     <div className="gate-links">
                         <button
                             type="button"

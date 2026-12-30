@@ -148,7 +148,7 @@ export function Shell(): ReactNode {
                                 onDoubleClick={rail.reset}
                                 title="Drag to resize, double-click to reset"
                             />
-                            <p className="rail-title">Categories</p>
+                            <p className="rail-title">Folders</p>
                             <div className="tree-wrap">
                                 <Tree selected={marked} onSelect={open} />
                             </div>

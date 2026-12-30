@@ -113,7 +113,6 @@ export function DuplicatesPage(): ReactNode {
                 <button
                     role="tab"
                     type="button"
-                    aria-checked={mode === 'exact'}
                     aria-selected={mode === 'exact'}
                     onClick={() => setMode('exact')}
                 >
@@ -122,7 +121,6 @@ export function DuplicatesPage(): ReactNode {
                 <button
                     role="tab"
                     type="button"
-                    aria-checked={mode === 'similar'}
                     aria-selected={mode === 'similar'}
                     onClick={() => setMode('similar')}
                 >

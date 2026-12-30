@@ -338,7 +338,8 @@
         background var(--dur) var(--ease),
         color var(--dur) var(--ease);
 }
-.segmented button[aria-checked='true'] {
+.segmented button[aria-checked='true'],
+.segmented button[aria-selected='true'] {
     background: var(--surface);
     color: var(--text);
     box-shadow: 0 0 0 1px var(--line);

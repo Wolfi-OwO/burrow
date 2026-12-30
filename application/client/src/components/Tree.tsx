@@ -163,7 +163,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
     });
     const removed = (r: { categories: number; files: number }): void => {
         toast.say(
-            `Deleted ${String(r.categories)} categor${r.categories === 1 ? 'y' : 'ies'}. ${
+            `Deleted ${String(r.categories)} folder${r.categories === 1 ? '' : 's'}. ${
                 r.files > 0
                     ? `${String(r.files)} file${r.files === 1 ? '' : 's'} moved up, none deleted.`
                     : 'No files were in them.'
@@ -268,8 +268,8 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
         <>
             <button
                 className="tool"
-                aria-label={`Add a subcategory to ${node.name}`}
-                title={`Add a subcategory to ${node.name}`}
+                aria-label={`Add a subfolder to ${node.name}`}
+                title={`Add a subfolder to ${node.name}`}
                 onClick={() => setModal({ kind: 'create', parent: node })}
             >
                 <Plus size={14} />
@@ -347,7 +347,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
     };
 
     const list = (
-        <nav className="drill" aria-label="Categories">
+        <nav className="drill" aria-label="Folders">
             {here ? (
                 <button className="drill-back" onClick={() => go(here.parentId, 'out')}>
                     <ChevronLeft size={18} />
@@ -480,7 +480,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                             setModal({ kind: 'create', parent: drill ? (here ?? null) : null })
                         }
                     >
-                        <Plus size={15} /> New category
+                        <Plus size={15} /> New folder
                     </button>
                 </TourStop>
                 {nodes.length > 0 ? (
@@ -494,7 +494,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                 ) : null}
             </div>
             {selecting ? (
-                <div className="tree-bulk" role="toolbar" aria-label="Selected categories">
+                <div className="tree-bulk" role="toolbar" aria-label="Selected folders">
                     <span className={`small${picked.size === 0 ? ' hint' : ''}`}>
                         {picked.size === 0
                             ? drill
@@ -522,7 +522,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
             {drill ? (
                 list
             ) : (
-                <nav className="tree" aria-label="Categories">
+                <nav className="tree" aria-label="Folders">
                     <button
                         className={`room ${selected === null ? 'active' : ''}`}
                         onClick={() => onSelect(null)}
@@ -567,21 +567,6 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                                     // No text selection while shift-clicking a range.
                                     if (selecting && event.shiftKey) event.preventDefault();
                                 }}
-                                role="button"
-                                tabIndex={0}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Enter' || event.key === ' ') {
-                                        event.preventDefault();
-                                        if (selecting) pick(node, event);
-                                        else onSelect(node.id);
-                                    }
-                                }}
-                                aria-current={selected === node.id}
-                                aria-pressed={
-                                    selecting
-                                        ? picked.has(node.id) || impliedByPick(node)
-                                        : undefined
-                                }
                             >
                                 {hasChildren.has(node.id) ? (
                                     <span
@@ -607,7 +592,20 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                                 ) : (
                                     <span className="fold-space" />
                                 )}
-                                <span className="name">{node.name}</span>
+                                {/* A click bubbles to the row, which selects or opens. */}
+                                <button
+                                    type="button"
+                                    className="name"
+                                    title={node.name}
+                                    aria-current={selected === node.id}
+                                    aria-pressed={
+                                        selecting
+                                            ? picked.has(node.id) || impliedByPick(node)
+                                            : undefined
+                                    }
+                                >
+                                    {node.name}
+                                </button>
                                 {selecting ? null : (
                                     <span
                                         className="acts"
@@ -663,7 +661,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
             ) : null}
             {modal?.kind === 'create' ? (
                 <PromptDialog
-                    title={modal.parent ? `New category in "${modal.parent.name}"` : 'New category'}
+                    title={modal.parent ? `New folder in "${modal.parent.name}"` : 'New folder'}
                     label="Name"
                     confirm="Create"
                     tour="name-folder"
@@ -676,7 +674,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
             ) : null}
             {modal?.kind === 'rename' ? (
                 <PromptDialog
-                    title="Rename category"
+                    title="Rename folder"
                     label="Name"
                     initial={modal.node.name}
                     confirm="Rename"
@@ -705,7 +703,7 @@ export function Tree({ selected, onSelect, drill = false }: Props): ReactNode {
                     parentName={nodes.find((n) => n.id === modal.node.parentId)?.name ?? null}
                     busy={remove.isPending}
                     confirmLabel={
-                        impact([modal.node.id]).folders > 1 ? 'Delete with subcategories' : 'Delete'
+                        impact([modal.node.id]).folders > 1 ? 'Delete with subfolders' : 'Delete'
                     }
                     onCancel={() => setModal(null)}
                     onConfirm={() => remove.mutate(modal.node)}
@@ -741,7 +739,7 @@ function MoveDialog(props: {
         <Dialog title={`Move "${props.node.name}"`} onClose={props.onClose}>
             <div className="field">
                 <label htmlFor="move-target">
-                    New parent (its subcategories and files come along)
+                    New parent (its subfolders and files come along)
                 </label>
                 <CategorySelect
                     id="move-target"

@@ -42,7 +42,7 @@ export const ratingFix = asyncHandler(async (req, res) => {
 export const resort = asyncHandler(async (req, res) => {
     const { categoryId } = req.body as { categoryId: string };
     if (!(await categoryRepository.findById(uid(req), categoryId)))
-        throw new NotFoundError('Category not found.');
+        throw new NotFoundError('Folder not found.');
     res.json({ queued: await fileRepository.requeueCategory(uid(req), categoryId) });
 });
 

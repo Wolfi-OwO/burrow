@@ -140,7 +140,12 @@ export function Masthead({
             </nav>
 
             <TourStop id="search">
-                <form className="mast-search" role="search" onSubmit={submit}>
+                <form
+                    className="mast-search"
+                    role="search"
+                    aria-label="All files"
+                    onSubmit={submit}
+                >
                     <Search size={16} aria-hidden="true" />
                     <input
                         ref={search}
@@ -171,6 +176,7 @@ export function Masthead({
                 <button
                     type="button"
                     className="btn sm mast-upload"
+                    aria-label="Upload"
                     onClick={() => picker.current?.click()}
                 >
                     <UploadCloud size={16} aria-hidden="true" />

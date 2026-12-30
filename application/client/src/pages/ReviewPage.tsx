@@ -105,7 +105,7 @@ export function ReviewPage(): ReactNode {
         for (const f of files) {
             if (f.suggestedCategoryId === null) continue;
             const entry = byId.get(f.suggestedCategoryId) ?? {
-                name: f.suggestedName ?? `Category ${String(f.suggestedCategoryId)}`,
+                name: f.suggestedName ?? `Folder ${String(f.suggestedCategoryId)}`,
                 count: 0,
             };
             entry.count += 1;
@@ -257,7 +257,7 @@ export function ReviewPage(): ReactNode {
                 <RatingCheck />
                 {status.data && status.data.categories === 0 ? (
                     <p className="muted">
-                        Create a few categories first; the sorter files into the tree you build.
+                        Create a few folders first; the sorter files into the tree you build.
                     </p>
                 ) : null}
             </section>
@@ -339,14 +339,14 @@ export function ReviewPage(): ReactNode {
                                 Accept guesses
                             </button>
                             <label className="sr" htmlFor="bulk-target">
-                                Category for the selected files
+                                Folder for the selected files
                             </label>
                             <CategorySelect
                                 id="bulk-target"
                                 value={bulkTarget}
                                 onChange={setBulkTarget}
                                 categories={tree.data?.categories ?? []}
-                                emptyLabel="Another category..."
+                                emptyLabel="Another folder..."
                                 width="13rem"
                             />
                             <button
@@ -470,14 +470,14 @@ function ReviewItem({
                     </button>
                 ) : null}
                 <label className="sr" htmlFor={`pick-${file.id}`}>
-                    Pick another category
+                    Pick another folder
                 </label>
                 <CategorySelect
                     id={`pick-${file.id}`}
                     value={other}
                     onChange={setOther}
                     categories={categories}
-                    emptyLabel="Another category..."
+                    emptyLabel="Another folder..."
                     width="13rem"
                 />
                 <button

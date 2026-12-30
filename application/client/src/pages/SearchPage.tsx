@@ -121,7 +121,12 @@ export function SearchPage(): ReactNode {
                             </span>
                         </span>
                         <span className="search-aside">
-                            <span className="meter" title="relevance" aria-label="relevance">
+                            <span
+                                className="meter"
+                                role="img"
+                                title="relevance"
+                                aria-label="relevance"
+                            >
                                 <i
                                     style={{
                                         width: `${String(Math.max(8, Math.round(((file.rank ?? 0) / best) * 100)))}%`,

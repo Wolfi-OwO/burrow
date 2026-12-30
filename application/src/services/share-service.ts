@@ -132,7 +132,7 @@ export const shareService = {
             input.categoryId !== undefined &&
             !(await categoryRepository.findById(ownerId, input.categoryId))
         )
-            throw new NotFoundError('Category not found.');
+            throw new NotFoundError('Folder not found.');
 
         const expiresAt = expiry(input.expiresInHours);
         const open = linkRights(

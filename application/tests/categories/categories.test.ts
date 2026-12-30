@@ -48,6 +48,13 @@ describe('category tree', () => {
         assert.equal((await tree(token))[0]?.name, '🐺 Wolf stuff / Café Photos');
     });
 
+    it('takes only a spaced ">" for a tree path, so typed names keep their arrows and brackets', async () => {
+        const { token } = await registerOwner();
+        await make(token, 'a->b <x>');
+        await make(token, 'Trips > Italy');
+        assert.deepEqual((await tree(token)).map((n) => n.name).sort(), ['Italy', 'a->b <x>']);
+    });
+
     it('rejects a duplicate sibling name case-insensitively but allows it under another parent', async () => {
         const { token } = await registerOwner();
         const a = await make(token, 'A');

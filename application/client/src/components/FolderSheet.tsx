@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useBackClose } from '../lib/use-back-close.ts';
 
 /**
  * A phone's sheet from the bottom edge, where a thumb reaches: the folder picker and the "More" actions. It
@@ -10,7 +11,7 @@ import { createPortal } from 'react-dom';
 export function FolderSheet({
     children,
     onClose,
-    title = 'Categories',
+    title = 'Folders',
 }: {
     children: (close: () => void) => ReactNode;
     onClose: () => void;
@@ -20,6 +21,7 @@ export function FolderSheet({
     const panel = useRef<HTMLDivElement>(null);
     const drag = useRef<{ y: number; at: number } | null>(null);
     const close = useCallback(() => setClosing(true), []);
+    useBackClose(close);
 
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;

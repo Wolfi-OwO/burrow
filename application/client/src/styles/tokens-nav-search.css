@@ -69,6 +69,20 @@ html {
     /* One step below the browser default: the interface is dense and the pictures are the content. */
     font-size: 0.9375rem;
 }
+/*
+ * Everything is sized in rem, so one step here scales the whole interface. A 4K or very wide screen at 100 % is read
+ * from further away (often a television), and 13 px text was lost on it.
+ */
+@media (min-width: 2500px) and (min-height: 1300px) {
+    html {
+        font-size: 112.5%;
+    }
+}
+@media (min-width: 3400px) and (min-height: 1800px) {
+    html {
+        font-size: 137.5%;
+    }
+}
 body {
     margin: 0;
     padding-bottom: var(--footer-h);
@@ -534,6 +548,8 @@ textarea.input {
 /* ---- the burrow: category tree as nested tunnel rooms ---- */
 .tree {
     display: grid;
+    /* One long folder name must shorten with an ellipsis, not widen every row and let the list scroll sideways. */
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: 2px;
     overflow-x: hidden;
@@ -611,6 +627,13 @@ textarea.input {
 }
 .room .name {
     flex: 1;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: inherit;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

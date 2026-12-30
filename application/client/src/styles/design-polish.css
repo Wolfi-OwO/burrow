@@ -233,7 +233,8 @@ svg.lucide {
 .segmented button {
     border-radius: 5px;
 }
-.segmented button[aria-checked='true'] {
+.segmented button[aria-checked='true'],
+.segmented button[aria-selected='true'] {
     background: var(--surface-2);
     box-shadow: none;
 }
@@ -627,4 +628,45 @@ svg.lucide {
     place-items: center;
     width: 24px;
     min-height: 24px;
+}
+
+/* Before the script has run there is nothing to see; on a slow line that read as a dead page. */
+#root:empty::after,
+#root:has(> [data-prerender])::after {
+    content: 'Loading burrow';
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    animation: boot-in 0.2s ease-out 0.4s backwards;
+}
+@keyframes boot-in {
+    from {
+        opacity: 0;
+    }
+}
+.update-notice {
+    position: fixed;
+    z-index: 90;
+    left: 50%;
+    bottom: calc(var(--footer-h, 0px) + 16px);
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    min-height: 52px;
+    padding: 8px 8px 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-l);
+    background: var(--surface);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+}
+/* Above the bottom bar, and clear of the headings at the top. */
+@media (max-width: 880px) {
+    .update-notice {
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
+    }
 }

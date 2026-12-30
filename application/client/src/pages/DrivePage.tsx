@@ -40,10 +40,11 @@ import { Lightbox } from '../components/Lightbox.tsx';
 import { UnzipDialog } from '../components/UnzipDialog.tsx';
 import { ShareDialog } from '../components/ShareDialog.tsx';
 import { GettingStarted } from '../components/GettingStarted.tsx';
+import { useBackClose } from '../lib/use-back-close.ts';
 import { Spinner, ProtectedImage, useToast, CardSkeletons } from '../components/ui.tsx';
 import { DeleteFilesDialog } from '../components/DeleteFilesDialog.tsx';
 import { CategorySelect } from '../components/CategorySelect.tsx';
-import { api, downloadExport, fetchBlob } from '../lib/api.ts';
+import { api, downloadExport, fetchBlob, ApiError } from '../lib/api.ts';
 import { isId } from '../lib/ids.ts';
 import { formatBytes } from '../lib/format.ts';
 import { FILE_KINDS } from '../lib/types.ts';
@@ -647,7 +648,7 @@ export function DrivePage(): ReactNode {
                             ? `They will be filed in "${crumbs.at(-1) ?? ''}". `
                             : ''}
                         or click to choose. Zip files are unpacked. The AI sorts the rest into your
-                        categories.
+                        folders.
                     </span>
                 </button>
             </TourStop>
@@ -713,7 +714,10 @@ export function DrivePage(): ReactNode {
                 />
             ) : null}
             {category === undefined && tree.data ? (
-                <GettingStarted categories={tree.data.categories} />
+                <GettingStarted
+                    categories={tree.data.categories}
+                    hasFiles={Object.values(counts.data?.counts ?? {}).some((n) => n > 0)}
+                />
             ) : null}
             {typeof category === 'string' && category !== 'unsorted' ? (
                 <div className="view-bar">
@@ -762,8 +766,8 @@ export function DrivePage(): ReactNode {
                     </h2>
                     <p>
                         {phone
-                            ? 'Upload a few photos with the button at the top. Make categories under the folder name and the sorter will start filing them for you.'
-                            : 'Drop a few photos above. Create categories on the left and the sorter will start filing them for you.'}
+                            ? 'Upload a few photos with the button at the top. Make folders under the folder name and the sorter will start filing them for you.'
+                            : 'Drop a few photos above. Create folders on the left and the sorter will start filing them for you.'}
                     </p>
                 </div>
             ) : null}
@@ -996,6 +1000,27 @@ function Details({
     const leaving = useExit<HTMLElement>(
         useMediaQuery(PHONE) ? 'translateY(40px)' : 'translateX(100%)',
     );
+    useBackClose(onClose);
+    const [deleting, setDeleting] = useState(false);
+    const closing = useRef(onClose);
+    closing.current = onClose;
+    // The panel sits after every card in the page, so a keyboard would have to walk all of them to reach it.
+    useEffect(() => {
+        const panel = leaving.current;
+        const from = document.activeElement as HTMLElement | null;
+        panel?.focus({ preventScroll: true });
+        const onKey = (event: KeyboardEvent): void => {
+            // A dialog or the full-screen view above the panel takes Escape first.
+            if (event.key === 'Escape' && !document.querySelector('[aria-modal="true"]'))
+                closing.current();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            if (panel?.contains(document.activeElement) || document.activeElement === document.body)
+                from?.focus();
+        };
+    }, [file.id, leaving]);
     const client = useQueryClient();
     const toast = useToast();
     const [name, setName] = useState(file.name);
@@ -1009,7 +1034,14 @@ function Details({
         mutationFn: (body: { name?: string; categoryId?: string | null }) =>
             api('PATCH', `/api/files/${file.id}`, body),
         onSuccess: done,
-        onError: (e: Error) => toast.say(e.message),
+        onError: (e: Error) => {
+            toast.say(e.message);
+            // Deleted in another tab or on another device: the panel would keep offering a file that is gone.
+            if (e instanceof ApiError && e.status === 404) {
+                done();
+                closing.current();
+            }
+        },
     });
     const remove = useMutation({
         mutationFn: () => api('DELETE', `/api/files/${file.id}`),
@@ -1029,7 +1061,12 @@ function Details({
     const copy = useCopyFiles();
 
     return (
-        <aside ref={leaving} className="details" aria-label={`Details of ${file.name}`}>
+        <aside
+            ref={leaving}
+            tabIndex={-1}
+            className="details"
+            aria-label={`Details of ${file.name}`}
+        >
             <div className="row" style={{ justifyContent: 'space-between' }}>
                 <h2>Details</h2>
                 <button
@@ -1091,7 +1128,7 @@ function Details({
                 />
             </form>
             <div className="field">
-                <label htmlFor="file-cat">Category</label>
+                <label htmlFor="file-cat">Folder</label>
                 <CategorySelect
                     id="file-cat"
                     value={file.categoryId === null ? '' : String(file.categoryId)}
@@ -1125,7 +1162,7 @@ function Details({
                 <dd>{new Date(file.createdAt).toLocaleString(undefined, WHEN)}</dd>
                 {file.takenAt ? (
                     <>
-                        <dt>Taken</dt>
+                        <dt>{/^(image|video)\//.test(file.mime) ? 'Taken' : 'Changed'}</dt>
                         <dd>{new Date(file.takenAt).toLocaleString(undefined, WHEN)}</dd>
                     </>
                 ) : null}
@@ -1179,11 +1216,20 @@ function Details({
                     <Share2 size={16} />
                     Share
                 </button>
-                <button className="btn danger" onClick={() => remove.mutate()}>
+                <button className="btn danger" onClick={() => setDeleting(true)}>
                     <Trash2 size={16} />
                     Delete
                 </button>
             </div>
+            {deleting ? (
+                <DeleteFilesDialog
+                    count={1}
+                    files={[file]}
+                    busy={remove.isPending}
+                    onCancel={() => setDeleting(false)}
+                    onConfirm={() => remove.mutate()}
+                />
+            ) : null}
             {sharing ? (
                 <ShareDialog
                     target={{ kind: 'file', id: file.id, name: file.name }}

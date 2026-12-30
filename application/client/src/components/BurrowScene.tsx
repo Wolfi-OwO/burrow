@@ -206,7 +206,7 @@ export function BurrowScene({
             viewBox="0 0 400 600"
             preserveAspectRatio={side === 'left' ? 'xMaxYMid meet' : 'xMinYMid meet'}
             role="img"
-            aria-label={`Files travelling into the rooms ${rooms.map((r) => r.name).join(' and ')}`}
+            aria-label={`Files travelling into the folders ${rooms.map((r) => r.name).join(' and ')}`}
         >
             <g className="tunnels">
                 {rooms.map((room) => (
