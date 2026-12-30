@@ -19,7 +19,14 @@ function dismissed(): boolean {
  * A checklist rather than a tour: it sits beside the work, lets people start anywhere, and ticks itself from what is
  * really in the drive, so there is no separate progress state to drift out of date.
  */
-export function GettingStarted({ categories }: { categories: CategoryNode[] }): ReactNode {
+export function GettingStarted({
+    categories,
+    hasFiles,
+}: {
+    categories: CategoryNode[];
+    /** Any file at all: one that no folder holds yet is in no category's count. */
+    hasFiles: boolean;
+}): ReactNode {
     const [hidden, setHidden] = useState(dismissed);
     const placed = categories.filter((c) => c.name !== 'Unsorted');
     const phone = useMediaQuery(PHONE);
@@ -29,18 +36,18 @@ export function GettingStarted({ categories }: { categories: CategoryNode[] }): 
             hint: phone
                 ? 'Use the upload button at the top. Zip files are unpacked.'
                 : 'Drop them on the box below. Zip files are unpacked.',
-            done: categories.some((c) => c.fileCount > 0),
+            done: hasFiles,
         },
         {
-            title: 'Make a category',
+            title: 'Make a folder',
             hint: phone
-                ? 'Tap the name at the top of the page, then New category.'
+                ? 'Tap the name at the top of the page, then New folder.'
                 : 'Use the plus in the list on the left, for example Holidays or Invoices.',
             done: placed.length > 0,
         },
         {
             title: 'Let the sorter file them',
-            hint: 'New uploads are filed into your categories automatically.',
+            hint: 'New uploads are filed into your folders automatically.',
             done: placed.some((c) => c.fileCount > 0),
         },
     ];

@@ -174,7 +174,7 @@ export const importService = {
             input.categoryId !== null &&
             !(await categoryRepository.findById(userId, input.categoryId))
         )
-            throw new NotFoundError('Category not found.');
+            throw new NotFoundError('Folder not found.');
         try {
             await checkTarget(input.url, config.importUrl.allowPrivate);
         } catch (error) {

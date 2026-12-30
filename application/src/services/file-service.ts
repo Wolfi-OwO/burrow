@@ -318,7 +318,7 @@ export const fileService = {
     /** Files a file by hand under a category (or back to unsorted with null). */
     async move(userId: string, id: string, categoryId: string | null): Promise<FileView> {
         if (categoryId !== null && !(await categoryRepository.findById(userId, categoryId)))
-            throw new NotFoundError('Category not found.');
+            throw new NotFoundError('Folder not found.');
         if (!(await fileRepository.setCategory(userId, id, categoryId)))
             throw new NotFoundError('File not found.');
         return this.get(userId, id);
@@ -332,7 +332,7 @@ export const fileService = {
      */
     async moveMany(userId: string, ids: string[], categoryId: string | null): Promise<number> {
         if (categoryId !== null && !(await categoryRepository.findById(userId, categoryId)))
-            throw new NotFoundError('Category not found.');
+            throw new NotFoundError('Folder not found.');
         return fileRepository.setCategoryMany(userId, [...new Set(ids)], categoryId);
     },
 
@@ -342,7 +342,7 @@ export const fileService = {
      */
     async copyMany(userId: string, ids: string[], categoryId: string | null): Promise<number> {
         if (categoryId !== null && !(await categoryRepository.findById(userId, categoryId)))
-            throw new NotFoundError('Category not found.');
+            throw new NotFoundError('Folder not found.');
         const unique = [...new Set(ids)];
         await storageService.assertQuota(userId, await fileRepository.sizeOf(userId, unique));
         return (await fileRepository.copyMany(userId, unique, categoryId)).length;

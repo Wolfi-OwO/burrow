@@ -57,7 +57,7 @@ export function SharesPage(): ReactNode {
                     <div className="empty">
                         <EmptyFigure kind="shares" />
                         <h2>Nothing shared yet</h2>
-                        <p>Open a file or hover a category and choose Share to make a link.</p>
+                        <p>Open a file or hover a folder and choose Share to make a link.</p>
                     </div>
                 ) : null}
                 {[...groups.values()].map((list) => (

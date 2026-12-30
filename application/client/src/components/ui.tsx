@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 
 import { useProtectedImage } from '../lib/blob.ts';
 import { useExit } from '../lib/use-exit.ts';
+import { useBackClose } from '../lib/use-back-close.ts';
 
 // Pictures already shown once. They come from the cache afterwards, and fading them in again at every folder
 // switch reads as flicker.
@@ -136,6 +137,7 @@ export function Dialog({ title, children, onClose }: DialogProps): ReactNode {
     // first button and the dialog jumped back to the top while someone was in the middle of it.
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
+    useBackClose(() => closeRef.current());
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;
         ref.current?.querySelector<HTMLElement>('input, select, button')?.focus();

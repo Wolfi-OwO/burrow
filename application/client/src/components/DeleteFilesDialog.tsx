@@ -33,7 +33,7 @@ export function DeleteFilesDialog(props: {
                                 alt={file.name}
                             />
                         ) : (
-                            <TypeIcon name={file.name} mime={file.mime} />
+                            <TypeIcon size={30} name={file.name} mime={file.mime} />
                         )}
                     </li>
                 ))}

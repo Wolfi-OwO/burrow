@@ -75,7 +75,7 @@ function Session(): ReactNode {
                     <Route path="profile" element={<ProfilePage />} />
                     <Route
                         path="admin"
-                        element={user?.role === 'admin' ? <AdminPage /> : <NotFoundPage />}
+                        element={user?.role === 'admin' ? <AdminPage /> : <NotFoundPage inShell />}
                     />
                 </Route>
             ) : null}

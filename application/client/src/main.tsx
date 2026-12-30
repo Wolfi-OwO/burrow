@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { UpdateNotice } from './components/UpdateNotice.tsx';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
@@ -18,6 +19,10 @@ const client = new QueryClient({
 const root = document.getElementById('root');
 if (!root) throw new Error('#root is missing');
 
+// Only in a built app: under the dev server a worker would serve yesterday's files.
+if (import.meta.env.PROD && 'serviceWorker' in navigator)
+    window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js'));
+
 createRoot(root).render(
     <StrictMode>
         <QueryClientProvider client={client}>
@@ -28,6 +33,7 @@ createRoot(root).render(
                         <EventsProvider>
                             <UploadsProvider>
                                 <App />
+                                <UpdateNotice />
                             </UploadsProvider>
                         </EventsProvider>
                     </AuthProvider>

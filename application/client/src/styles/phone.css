@@ -191,7 +191,7 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        max-width: 70%;
+        max-width: min(70%, 16rem);
         min-height: 48px;
         padding: 0 14px;
         border: 1px solid var(--line);
@@ -617,5 +617,26 @@
     /* One button beside the folder name: it must not take the width the name needs. */
     .page-head .head-actions {
         flex: 0 0 auto;
+    }
+}
+
+/* A finger needs 44 px; the header, filter and tour controls were 32 to 41. */
+@media (pointer: coarse) {
+    header.mast .brand,
+    header.mast .mast-search-open,
+    header.mast .mast-upload,
+    header.mast .usermenu-trigger,
+    .head-actions .btn,
+    .kinds button,
+    .tour-card button,
+    .tour-card .btn.sm {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    /* The tick stays 24 px; only the area that answers the finger grows. */
+    .card-pick::before {
+        content: '';
+        position: absolute;
+        inset: -10px;
     }
 }

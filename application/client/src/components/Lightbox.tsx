@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { FilePreview } from './FilePreview.tsx';
 import { ProtectedImage } from './ui.tsx';
 import { useExit } from '../lib/use-exit.ts';
+import { useBackClose } from '../lib/use-back-close.ts';
 
 /**
  * Full-screen viewer for the original file. Click the picture to switch between "fit the screen" and its real pixel
@@ -35,6 +36,7 @@ export function Lightbox({
     const leaving = useExit<HTMLDivElement>('scale(0.96)');
     const isImage = mime.startsWith('image/');
     useEffect(() => setActual(false), [path]);
+    useBackClose(onClose);
     useEffect(() => {
         const onKey = (event: KeyboardEvent): void => {
             if (event.key === 'Escape') onClose();

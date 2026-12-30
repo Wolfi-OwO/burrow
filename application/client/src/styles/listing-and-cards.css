@@ -119,6 +119,8 @@ html[data-theme='dark'] .thumb::after {
     display: grid;
     gap: 16px;
     align-content: start;
+    /* Without this a short window squeezes the preview's row and the fields below slide under the picture. */
+    grid-auto-rows: max-content;
 }
 @keyframes slide {
     from {

@@ -54,7 +54,7 @@ const STEPS: Step[] = [
         target: 'new-category',
         or: 'open-folders',
         title: 'Make a folder',
-        body: 'Folders are yours, and one can sit inside another. Press New category to make your first.',
+        body: 'Folders are yours, and one can sit inside another. Press New folder to make your first.',
         goal: {
             hint: 'Press the button and this moves on by itself.',
             met: (now, start) => now.naming || now.folders > start.folders,
@@ -153,6 +153,18 @@ export function Tour(): ReactNode {
         enabled: key !== null,
     });
 
+    // The assistant step is left out where no model is set up, so the tour never points at something that cannot work.
+    const chat = useQuery({
+        queryKey: ['chat-enabled'],
+        queryFn: () => api<{ enabled: boolean }>('GET', '/api/chat'),
+        enabled: key !== null,
+    });
+    const assistant = chat.data?.enabled === true;
+    const steps = useMemo(
+        () => STEPS.filter((s) => s.id !== 'assistant' || assistant),
+        [assistant],
+    );
+
     const [open, setOpen] = useState(false);
     const [index, setIndex] = useState(0);
     const [flash, setFlash] = useState(false);
@@ -179,7 +191,7 @@ export function Tour(): ReactNode {
     const nowRef = useRef(now);
     nowRef.current = now;
     const ready = tree.data !== undefined;
-    const step = STEPS[index] as Step;
+    const step = steps[index] as Step;
 
     const finish = useCallback((): void => {
         if (key)
@@ -191,11 +203,14 @@ export function Tour(): ReactNode {
         setOpen(false);
     }, [key]);
 
-    const go = useCallback((to: number): void => {
-        setFlash(false);
-        start.current = nowRef.current;
-        setIndex(Math.min(STEPS.length - 1, Math.max(0, to)));
-    }, []);
+    const go = useCallback(
+        (to: number): void => {
+            setFlash(false);
+            start.current = nowRef.current;
+            setIndex(Math.min(steps.length - 1, Math.max(0, to)));
+        },
+        [steps],
+    );
 
     // First visit of an account: it offers itself once the page has settled. Later visits stay quiet.
     useEffect(() => {
@@ -373,15 +388,15 @@ export function Tour(): ReactNode {
                     className="tour-bar"
                     role="progressbar"
                     aria-valuemin={1}
-                    aria-valuemax={STEPS.length}
+                    aria-valuemax={steps.length}
                     aria-valuenow={index + 1}
                     aria-label="Tour progress"
                 >
-                    <i style={{ width: `${String(((index + 1) / STEPS.length) * 100)}%` }} />
+                    <i style={{ width: `${String(((index + 1) / steps.length) * 100)}%` }} />
                 </div>
                 <header>
                     <span className="tour-count">
-                        {index + 1} of {STEPS.length}
+                        {index + 1} of {steps.length}
                     </span>
                     <button
                         className="tool"
@@ -417,7 +432,16 @@ export function Tour(): ReactNode {
                         <button className="btn sm" type="button" onClick={finish}>
                             Finish
                         </button>
-                    ) : byHand ? null : (
+                    ) : byHand ? (
+                        // A step that waits for the person must not trap one who does not want to do it now.
+                        <button
+                            className="btn sm ghost"
+                            type="button"
+                            onClick={() => go(index + 1)}
+                        >
+                            Skip
+                        </button>
+                    ) : (
                         <button className="btn sm" type="button" onClick={() => go(index + 1)}>
                             Next <ArrowRight size={15} aria-hidden="true" />
                         </button>

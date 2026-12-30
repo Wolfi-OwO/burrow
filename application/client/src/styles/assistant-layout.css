@@ -126,10 +126,6 @@ a.btn {
     transform: translateY(1px);
     box-shadow: var(--inset);
 }
-.provider[aria-disabled='true'] {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
 .provider[data-tip]:hover::after,
 .provider[data-tip]:focus-visible::after {
     content: attr(data-tip);

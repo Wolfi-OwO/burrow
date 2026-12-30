@@ -31,7 +31,7 @@ export const start = asyncHandler(async (req, res) => {
         fingerprint?: string;
     };
     if (categoryId !== undefined && !(await categoryRepository.findById(uid(req), categoryId)))
-        throw new NotFoundError('Category not found.');
+        throw new NotFoundError('Folder not found.');
     const limit = await maxBytesFor(req);
     // Checking and creating happen one at a time: started together, every upload would see the same free disk.
     const release = await startSlot();

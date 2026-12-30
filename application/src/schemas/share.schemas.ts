@@ -44,7 +44,7 @@ export const shareCreateSchema = z
             [v.fileId !== undefined, v.categoryId !== undefined, v.drive !== undefined].filter(
                 Boolean,
             ).length === 1,
-        { message: 'Share either a file, a category or the whole drive.' },
+        { message: 'Share either a file, a folder or the whole drive.' },
     );
 
 export const sharePatchSchema = z

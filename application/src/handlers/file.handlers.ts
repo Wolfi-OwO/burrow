@@ -56,7 +56,7 @@ export async function ingest(
         if (!safe.startsWith(resolve(config.storage.dir) + sep))
             throw new Error('Path is outside its folder.');
         await rm(safe, { force: true });
-        throw new NotFoundError('Category not found.');
+        throw new NotFoundError('Folder not found.');
     }
     if (/\.zip$/i.test(staged.name)) {
         const job = queued ?? randomUUID();

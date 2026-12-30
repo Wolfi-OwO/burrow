@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { FileText, Folder } from 'lucide-react';
+import { FileText, Folder, Download } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
@@ -151,6 +151,17 @@ export function SharePage(): ReactNode {
                                 : ''}
                             {page.data.files.length} file{page.data.files.length === 1 ? '' : 's'}
                         </p>
+                        {page.data.share.kind === 'file' && page.data.files[0] ? (
+                            <p style={{ marginBottom: 20 }}>
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    onClick={() => void download(page.data?.files[0] as FileItem)}
+                                >
+                                    <Download size={16} aria-hidden="true" /> Download
+                                </button>
+                            </p>
+                        ) : null}
                         {drive.bar}
                         {page.data.folders.length === 0 && page.data.files.length === 0 ? (
                             <div className="empty">

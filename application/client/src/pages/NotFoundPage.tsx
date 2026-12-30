@@ -5,16 +5,20 @@ import { Link } from 'react-router';
 import { Mark } from '../components/Masthead.tsx';
 
 /** Any address the app has no page for. RouteSeo already marks every non-public path noindex. */
-export function NotFoundPage(): ReactNode {
+export function NotFoundPage({ inShell = false }: { inShell?: boolean }): ReactNode {
+    // The shell already has the page's main landmark and its skip link's target.
+    const Frame = inShell ? 'div' : 'main';
     return (
         <div className="legal">
-            <header className="row" style={{ justifyContent: 'space-between' }}>
-                <Link to="/" className="brand">
-                    <Mark />
-                    burrow
-                </Link>
-            </header>
-            <main id="main" className="prose not-found">
+            {inShell ? null : (
+                <header className="row" style={{ justifyContent: 'space-between' }}>
+                    <Link to="/" className="brand">
+                        <Mark />
+                        burrow
+                    </Link>
+                </header>
+            )}
+            <Frame {...(inShell ? {} : { id: 'main' })} className="prose not-found">
                 {/* A drawer that slides out with nothing in it: this address leads to an empty slot. */}
                 <div className="not-found-art">
                     <Drawer label="A cabinet drawer sliding out, empty" />
@@ -35,7 +39,7 @@ export function NotFoundPage(): ReactNode {
                         </Link>
                     </p>
                 </div>
-            </main>
+            </Frame>
         </div>
     );
 }
