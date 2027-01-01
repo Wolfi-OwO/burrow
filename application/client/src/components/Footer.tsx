@@ -78,7 +78,7 @@ export function Footer(): ReactNode {
             <div className="app-footer-grid">
                 <p className="footer-copy">
                     <span className="nowrap">
-                        <span className="mono">© {new Date().getFullYear()}</span>{' '}
+                        <span className="mono">© 2026–{new Date().getFullYear()}</span>{' '}
                         Woofi-Developments
                     </span>
                     <span className="nowrap footer-rights">All Rights Reserved.</span>
