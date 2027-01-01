@@ -53,8 +53,9 @@ const PRIVATE_PATHS = [
 function Session(): ReactNode {
     const { user } = useAuth();
     if (user === undefined) {
+        // A full screen tall, or the footer is drawn right under this line and then jumps away.
         return (
-            <p className="muted" style={{ padding: 32 }}>
+            <p className="muted" style={{ padding: 32, minHeight: '100dvh' }}>
                 <Spinner /> Opening the burrow
             </p>
         );
