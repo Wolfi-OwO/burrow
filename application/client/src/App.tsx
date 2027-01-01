@@ -49,6 +49,14 @@ const PRIVATE_PATHS = [
     '/admin',
 ];
 
+/* `Navigate` draws nothing until the sign-in page is there. Without a screen of height around it the
+   footer is painted at the top for that moment and jumps down again. */
+const toSignIn = (
+    <div style={{ minHeight: '100dvh' }}>
+        <Navigate to="/login" replace />
+    </div>
+);
+
 /** Everything that needs to know whether someone is signed in. */
 function Session(): ReactNode {
     const { user } = useAuth();
@@ -83,12 +91,10 @@ function Session(): ReactNode {
             {/* A signed-out visitor who opens a private page (a bookmarked /search) is sent to sign in; an address
                 that is no page at all says so, for both. */}
             {/* The root is a page too: a signed-out visitor lands on sign-in, not on "page not found". */}
-            {user ? null : <Route path="/" element={<Navigate to="/login" replace />} />}
+            {user ? null : <Route path="/" element={toSignIn} />}
             {user
                 ? null
-                : PRIVATE_PATHS.map((path) => (
-                      <Route key={path} path={path} element={<Navigate to="/login" replace />} />
-                  ))}
+                : PRIVATE_PATHS.map((path) => <Route key={path} path={path} element={toSignIn} />)}
             <Route path="*" element={<NotFoundPage />} />
         </Routes>
     );
