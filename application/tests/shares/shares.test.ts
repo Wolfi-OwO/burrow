@@ -53,6 +53,44 @@ describe('shares', () => {
         );
     });
 
+    it('does not tell a visitor where a shared photo was taken', async () => {
+        const { token: owner } = await registerOwner();
+        const sharp = (await import('sharp')).default;
+        // Invented coordinates.
+        const buffer = await sharp({
+            create: { width: 8, height: 8, channels: 3, background: { r: 31, g: 90, b: 40 } },
+        })
+            .withExif({
+                IFD3: {
+                    GPSLatitudeRef: 'N',
+                    GPSLatitude: '10/1 30/1 0/1',
+                    GPSLongitudeRef: 'E',
+                    GPSLongitude: '20/1 15/1 0/1',
+                },
+            })
+            .jpeg()
+            .toBuffer();
+        const id = (
+            await upload(
+                owner,
+                'place.jpg',
+                new Blob([new Uint8Array(buffer)], { type: 'image/jpeg' }),
+            )
+        ).json.file.id as string;
+        const token = (
+            await api('POST', '/api/shares', {
+                token: owner,
+                body: { fileId: id, access: 'link', expiresInHours: null },
+            })
+        ).json.share.token as string;
+
+        const visitor = (await api('GET', `/api/s/${token}`)).json.files[0];
+        assert.equal(visitor.latitude, null);
+        assert.equal(visitor.longitude, null);
+        const own = (await api('GET', `/api/s/${token}`, { token: owner })).json.files[0];
+        assert.equal(own.latitude, 10.5);
+    });
+
     it('shares a whole category: its own files, and every folder below it that opens in turn', async () => {
         const { owner, categoryId, inside } = await setup();
         const sub = (
