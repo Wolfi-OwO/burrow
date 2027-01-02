@@ -81,7 +81,13 @@ export const open = asyncHandler(async (req, res) => {
                   place: null,
                   placeScore: null,
               }));
-    res.json({ share: shareService.view(share, viewer(req)), files: shown, hasMore, folders, trail });
+    res.json({
+        share: shareService.view(share, viewer(req)),
+        files: shown,
+        hasMore,
+        folders,
+        trail,
+    });
 });
 
 export const content = asyncHandler(async (req, res) => {
