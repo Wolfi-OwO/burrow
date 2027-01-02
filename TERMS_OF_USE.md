@@ -1,8 +1,6 @@
 # Terms of Use — burrow
 
-Published in the app at `/terms`. Last reviewed 2026-11-04.
-
-> Compliance draft, not legal advice. Not reviewed by a Rechtsanwalt.
+Last reviewed 2026-11-04.
 
 ## 1. What burrow Is
 

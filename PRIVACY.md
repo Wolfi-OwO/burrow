@@ -1,10 +1,6 @@
 # Privacy Policy — burrow
 
-Published in the app at `/privacy`. Last reviewed 2026-11-04. This file states
-what the system does today and what applies if its shape changes; it does not
-claim a legal review has taken place.
-
-> Compliance draft, not legal advice. Not reviewed by a Rechtsanwalt.
+Last reviewed 2026-11-04.
 
 ## 1. Controller
 
