@@ -1,7 +1,7 @@
 {
   "name": "@burrow/frontend",
   "private": true,
-  "version": "1.33.7",
+  "version": "1.33.8",
   "type": "module",
   "description": "The web client: React, Vite, TypeScript, talking to apps/api.",
   "scripts": {
