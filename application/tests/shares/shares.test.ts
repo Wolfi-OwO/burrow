@@ -89,6 +89,20 @@ describe('shares', () => {
         assert.equal(visitor.longitude, null);
         const own = (await api('GET', `/api/s/${token}`, { token: owner })).json.files[0];
         assert.equal(own.latitude, 10.5);
+
+        // A drive link lists the same files through another route.
+        const drive = (
+            await api('POST', '/api/shares', {
+                token: owner,
+                body: { drive: true, access: 'link', expiresInHours: null },
+            })
+        ).json.share.token as string;
+        const listed = (await api('GET', `/api/s/${drive}/drive/files`)).json.files[0];
+        assert.equal(listed.latitude, null);
+        assert.equal(listed.longitude, null);
+        const mine = (await api('GET', `/api/s/${drive}/drive/files`, { token: owner })).json
+            .files[0];
+        assert.equal(mine.latitude, 10.5);
     });
 
     it('shares a whole category: its own files, and every folder below it that opens in turn', async () => {

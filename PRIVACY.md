@@ -102,7 +102,8 @@ Art 9 attaches to the nature of the data, not to audience size, which is why the
 
 Whoever you share a file with gets the file as you uploaded it. A photo's own data, including the place it was taken,
 stays inside the file, so remove it before uploading if others must not see it. The page behind a share link does not
-list the position. Members of a shared drive see the same file details as you do, position included.
+list the position, also for a shared drive. People you invite to a shared drive by name see the same file details as
+you do, position included.
 
 ## 6. Retention
 
