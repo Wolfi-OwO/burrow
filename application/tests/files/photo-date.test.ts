@@ -32,6 +32,33 @@ describe('the date of a picture', () => {
         assert.match(String(reply.json.file.takenAt), /^2026-08-28T2[02]:28:42/);
     });
 
+    it('keeps the place a photo says it was taken', async () => {
+        const { token } = await registerOwner();
+        const sharp = (await import('sharp')).default;
+        // Invented coordinates, written the way a phone camera writes them (GPS sub-directory).
+        const buffer = await sharp({
+            create: { width: 8, height: 8, channels: 3, background: { r: 31, g: 90, b: 40 } },
+        })
+            .withExif({
+                IFD3: {
+                    GPSLatitudeRef: 'N',
+                    GPSLatitude: '10/1 30/1 0/1',
+                    GPSLongitudeRef: 'E',
+                    GPSLongitude: '20/1 15/1 0/1',
+                },
+            })
+            .jpeg()
+            .toBuffer();
+        const reply = await upload(
+            token,
+            'place.jpg',
+            new Blob([new Uint8Array(buffer)], { type: 'image/jpeg' }),
+        );
+        assert.equal(reply.status, 201, JSON.stringify(reply.json));
+        assert.equal(reply.json.file.latitude, 10.5);
+        assert.equal(reply.json.file.longitude, 20.25);
+    });
+
     it('falls back to the date in the name when the picture has no metadata', async () => {
         const { token } = await registerOwner();
         const reply = await upload(token, 'Screenshot_20260827_105434_App.png', await png(12));

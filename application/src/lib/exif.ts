@@ -32,7 +32,14 @@ export async function readExif(path: string): Promise<ExifInfo | null> {
     try {
         const data = (await exifr.parse(await head(path), {
             gps: true,
-            pick: ['DateTimeOriginal', 'latitude', 'longitude'],
+            // latitude and longitude are computed from these raw tags, so picking only the computed names drops them.
+            pick: [
+                'DateTimeOriginal',
+                'GPSLatitude',
+                'GPSLatitudeRef',
+                'GPSLongitude',
+                'GPSLongitudeRef',
+            ],
         })) as { latitude?: number; longitude?: number; DateTimeOriginal?: Date } | undefined;
         if (!data) return null;
         const latitude = typeof data.latitude === 'number' ? data.latitude : null;
