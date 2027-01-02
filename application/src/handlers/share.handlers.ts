@@ -70,7 +70,18 @@ export const open = asyncHandler(async (req, res) => {
         folder,
     );
     res.set('Cache-Control', 'private, no-store');
-    res.json({ share: shareService.view(share, viewer(req)), files, hasMore, folders, trail });
+    // Where a photo was taken is the owner's business: a visitor gets the file, not a ready-made map point.
+    const shown =
+        viewer(req) === share.ownerId
+            ? files
+            : files.map((f) => ({
+                  ...f,
+                  latitude: null,
+                  longitude: null,
+                  place: null,
+                  placeScore: null,
+              }));
+    res.json({ share: shareService.view(share, viewer(req)), files: shown, hasMore, folders, trail });
 });
 
 export const content = asyncHandler(async (req, res) => {
