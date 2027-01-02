@@ -1,6 +1,6 @@
 # Privacy Policy — burrow
 
-Last reviewed 2026-11-04.
+Last reviewed 2027-01-02.
 
 ## 1. Controller
 
@@ -23,15 +23,15 @@ deleted on request.
 
 ## 3. What Is Collected
 
-| Data                                                                                                                                          | Where it lives                                                                                                     | Legal basis                                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Username, Argon2id password hash, linked provider ids, the email the provider confirmed, and whether the NSFW check is switched on            | PostgreSQL on the VPS                                                                                              | Art 6(1)(b): needed to give the account holder the service they asked for                                       |
-| Active sessions: user agent, creation and expiry time                                                                                         | PostgreSQL                                                                                                         | Art 6(1)(f): keeping the account secure and letting a user end a session                                        |
-| Profile: display name, bio, avatar                                                                                                            | PostgreSQL, avatar in the blob store                                                                               | Art 6(1)(b)                                                                                                     |
-| Uploaded files and the category tree                                                                                                          | Metadata in PostgreSQL, bytes in `/opt/burrow/data` on the VPS, plus an encrypted copy in an Azure container (§ 5) | Art 6(1)(b)                                                                                                     |
-| Per-file sorter output: suggested category, confidence, NSFW score, a 512-number image embedding                                              | PostgreSQL, in the same row as the file                                                                            | Art 6(1)(b), and see § 4 for the Art 9 question                                                                 |
-| Assistant chat: what the account holder wrote to the assistant, what it answered and did, and the phrases it taught the sorter about a folder | PostgreSQL                                                                                                         | Art 6(1)(b): the feature the account holder uses; deleted with the account, or by "Clear chat" for the messages |
-| Server logs: request line, status, correlation id; no request bodies, no passwords                                                            | The container log, rotated at 3 x 10 MB                                                                            | Art 6(1)(f)                                                                                                     |
+| Data                                                                                                                                          | Where it lives                                                                                                        | Legal basis                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Username, Argon2id password hash, linked provider ids, the email the provider confirmed, and whether the NSFW check is switched on            | PostgreSQL on the VPS                                                                                                 | Art 6(1)(b): needed to give the account holder the service they asked for                                       |
+| Active sessions: user agent, creation and expiry time                                                                                         | PostgreSQL                                                                                                            | Art 6(1)(f): keeping the account secure and letting a user end a session                                        |
+| Profile: display name, bio, avatar                                                                                                            | PostgreSQL, avatar in the blob store                                                                                  | Art 6(1)(b)                                                                                                     |
+| Uploaded files and the category tree                                                                                                          | Metadata in PostgreSQL, the files themselves encrypted in Contabo object storage, with an encrypted backup copy (§ 5) | Art 6(1)(b)                                                                                                     |
+| Per-file sorter output: suggested category, confidence, NSFW score, a 512-number image embedding                                              | PostgreSQL, in the same row as the file                                                                               | Art 6(1)(b), and see § 4 for the Art 9 question                                                                 |
+| Assistant chat: what the account holder wrote to the assistant, what it answered and did, and the phrases it taught the sorter about a folder | PostgreSQL                                                                                                            | Art 6(1)(b): the feature the account holder uses; deleted with the account, or by "Clear chat" for the messages |
+| Server logs: request line, status, correlation id; no request bodies, no passwords                                                            | The container log, rotated at 3 x 10 MB                                                                               | Art 6(1)(f)                                                                                                     |
 
 The last column is the legal basis relied on for each row.
 
@@ -67,35 +67,18 @@ Art 9 attaches to the nature of the data, not to audience size, which is why the
   sent to it and nowhere else; no third-party AI service is involved, so no third-country transfer arises here either.
 - **Vision processing (`apps/vision`) runs locally on the operator's own
   Contabo VPS.** No file, photo, or classification request is sent to a
-  third-party or cloud vision API — this was an explicit design constraint
-  (see README.md), and it means no Chapter V third-country transfer
+  third-party or cloud vision API — this was a deliberate design choice,
+  and it means no Chapter V third-country transfer
   question arises for the classification step itself.
-- **User-uploaded file storage is the VPS disk** (`/opt/burrow/data` on the Contabo server), the same place as the
-  database. Unless the object store below is switched on, uploads are not sent to any third-party storage service while
-  they are in use.
-- **Object storage for the files: Contabo Object Storage (Contabo GmbH, Germany), region European Union, once the
-  operator switches it on (`S3_*` settings).** Then the VPS disk is only a cache and the bucket holds every file. Each file
-  is **encrypted on the VPS before it is sent** (AES-256-GCM, a fresh random IV per file, a key that exists only on the VPS
-  and in the operator's password manager), so Contabo stores opaque bytes it cannot read, classify or act on, and the
-  content of an NSFW category does not depend on Contabo's content policy. The file names, folders, accounts and
-  everything else stay in the database on the VPS. Contabo is the same EU provider that hosts the VPS and the bucket is in
-  the EU, so storing the files there is not a transfer to a third country.
-- **Offsite backup: Microsoft Azure Blob Storage, West Europe (Netherlands), Standard LRS.** Every night the database
-  dump (GPG-encrypted to a public key whose private half is not on the server) and any new blobs (encrypted
-  with rclone `crypt`, which encrypts both contents and file names) are copied to a private container. Microsoft
-  therefore stores opaque data it cannot read or classify, which is also why the content of an NSFW category does not
-  depend on Microsoft's content policy.
-  - **Transfer mechanism, checked live on 2026-10-24** against the U.S. Department of Commerce's Data Privacy
-    Framework list (<https://www.dataprivacyframework.gov/list>): Microsoft Corporation, Redmond, is an **active**
-    participant in the EU-U.S. Data Privacy Framework, which covers the access question for a US-headquartered
-    provider. The data is in an EU region, and encryption with keys that Microsoft does not hold is the additional
-    safeguard. It is a snapshot, not a guarantee: re-checked at each release (`organizational/release-checklist.md`).
-  - **Art 28:** the backup is stored under the operator's existing Azure account, on Microsoft's standard online
-    services terms, which include its data protection addendum.
-  - **Protection against loss and tampering:** the backup credential is a container-scoped SAS token that can read,
-    add, create, write and list but **cannot delete**; blob soft delete and versioning (30 days) are on; database dumps
-    are expired by a lifecycle rule after 30 days.
-  - **Sub-processor disclosure.** Azure is named here as a sub-processor of backup copies for every account.
+- **Database: a second server rented from Contabo (Contabo GmbH, Germany).** Accounts, file names, folders and everything
+  else except the file contents are stored there. The app server reaches it over an encrypted private connection.
+- **File storage: Contabo Object Storage, region European Union.** The VPS disk is only a cache; the bucket holds every
+  file. Each file is **encrypted on the VPS before it is sent** (AES-256-GCM, a fresh random IV per file, a key that exists
+  only on the VPS and in the operator's password manager), so Contabo stores bytes it cannot read or classify.
+- **Backups: the same Contabo Object Storage, in a separate folder.** Every night each database is dumped and encrypted
+  (GPG, to a public key whose private half is not on the server), and new files are copied with a second layer of
+  encryption that also hides their names (rclone `crypt`). No other provider receives backup copies. The servers and the
+  storage are all in the European Union and with the same provider, so no third-country transfer is involved.
 - **OIDC login (GitHub, Microsoft, Google)** is a third-party data flow: the
   chosen provider receives the OAuth handshake and, depending on scopes,
   identity/profile fields. These are US-headquartered providers. All three are offered as options and each is
@@ -120,12 +103,9 @@ Art 9 attaches to the nature of the data, not to audience size, which is why the
   database row (and with it the category, scores and embedding), and removes the stored bytes from the VPS disk once
   no other file uses the same content. Identical uploads share one stored copy, so the
   bytes are only removed with the last file that references them.
-- **Backups:** a nightly encrypted database dump is kept for 30 days (a lifecycle rule deletes older ones); blob copies
-  in the backup container are content-addressed and are not deleted by the backup job. The container keeps deleted
-  and overwritten versions for 30 days (soft delete and versioning) as protection against mistakes. A deleted file's
-  encrypted bytes therefore remain in the backup container, unreadable without the operator's keys, until the container
-  is purged; erasure from the backups means deleting those blobs from the container, which the operator can do from the
-  Azure portal.
+- **Backups:** database dumps are kept for 14 days on the database server and for 30 days in the object storage. The
+  backup copies of files are not removed automatically: a deleted file's encrypted copy stays there, unreadable without
+  the operator's keys, until the operator deletes it. Ask at the contact in § 9 if you want it removed.
 - **Account deletion:** removes the account's rows and every blob no other account uses at once; see § 7 for the backups.
 - **Sessions:** a session row is deleted 7 days after it expired or was revoked.
 - **Logs:** the container log keeps three files of 10 MB and overwrites the oldest.
@@ -149,12 +129,11 @@ If DSGVO applies, Art 33 (72-hour notification to the Datenschutzbehörde
 where risk is likely) and Art 34 (direct notification to affected data
 subjects where risk is high) apply. Procedure, written for a single operator: (1) contain it: end all sessions
 (`UPDATE sessions SET revoked_at = now()`), rotate `JWT_SECRET` and any key that may be exposed, and
-take the service offline if needed; (2) establish what was reachable, using the container log and the Azure
-storage account's activity log; (3) if personal data of a person other than the operator was affected and a risk to them is likely,
+take the service offline if needed; (2) establish what was reachable, using the container logs and the Contabo account; (3) if personal data of a person other than the operator was affected and a risk to them is likely,
 notify the Datenschutzbehörde within 72 hours of becoming aware, and the affected people directly if the risk is
 high; (4) write down what happened, what was done and when, whether or not notification was required.
 
 ## 9. Contact
 
-Phillip Kofler, <KoflerPhillip@outlook.com>. Operator details are in `IMPRESSUM.md`.
+Phillip Kofler, <KoflerPhillip@outlook.com>. Operator details are on the [Impressum](IMPRESSUM.md) page.
 Complaints can also go to the Österreichische Datenschutzbehörde (<https://www.dsb.gv.at>).
