@@ -93,7 +93,13 @@ export const sharedDriveService = {
         });
         const depth = rootDepth(scope, await folders(scope));
         return {
-            files: found.slice(0, DRIVE_PAGE).map((f) => withinPath(f, depth)),
+            files: found.slice(0, DRIVE_PAGE).map((f) => {
+                const file = withinPath(f, depth);
+                // A link is open to anyone who has it, so it gets no map point; invited members do.
+                return scope.viaLink && scope.actorId !== scope.ownerId
+                    ? { ...file, latitude: null, longitude: null, place: null, placeScore: null }
+                    : file;
+            }),
             hasMore: found.length > DRIVE_PAGE,
         };
     },
